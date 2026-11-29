@@ -234,6 +234,17 @@ def test_selfcheck_messages_name_the_agent_and_version() -> None:
     )
 
 
+def test_the_upgrade_done_message_names_the_resume_command() -> None:
+    assert (
+        message("upgrade_done", target="sample")
+        == "orch upgrade_done target=sample next=orch open sample --resume"
+    )
+    assert message("upgrade_done") == "orch upgrade_done"
+    assert message("upgrade_failed", target="sample") == (
+        "orch upgrade_failed target=sample"
+    )
+
+
 def test_message_refuses_unknown_events() -> None:
     with pytest.raises(ValueError):
         message("other")

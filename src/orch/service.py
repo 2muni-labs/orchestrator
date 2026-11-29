@@ -17,6 +17,7 @@ LABELS: Final = (
     "orch.gc",
     "orch.track",
     "orch.fulltest",
+    "orch.upgrade",
 )
 LAUNCHCTL: Final = "/bin/launchctl"
 PLUTIL: Final = "/usr/bin/plutil"
@@ -49,15 +50,11 @@ def run_command(argv: Sequence[str]) -> subprocess.CompletedProcess[str]:
     )
 
 
-def agent_path(*, orch: Path, tmux: Path) -> str:
-    directories = [
-        str(orch.parent),
-        str(tmux.parent),
-        "/usr/bin",
-        "/bin",
-        "/usr/sbin",
-        "/sbin",
-    ]
+def agent_path(*, orch: Path, tmux: Path, uv: Path | None = None) -> str:
+    directories = [str(orch.parent), str(tmux.parent)]
+    if uv is not None:
+        directories.append(str(uv.parent))
+    directories.extend(("/usr/bin", "/bin", "/usr/sbin", "/sbin"))
     return ":".join(dict.fromkeys(directories))
 
 
@@ -68,6 +65,7 @@ def agent_plist(
     tmux: Path,
     hub: Path,
     orch_home: Path,
+    uv: Path | None = None,
     custom_orch_home: bool = False,
 ) -> dict[str, object]:
     match label:
@@ -86,9 +84,15 @@ def agent_plist(
         case "orch.fulltest":
             arguments = [str(orch), "fulltest", "--all"]
             schedule = {"StartCalendarInterval": {"Hour": 3, "Minute": 0}}
+        case "orch.upgrade":
+            arguments = [str(orch), "upgrade", "--auto"]
+            schedule = {"StartInterval": 600}
         case _:
             raise ValueError(f"Unknown agent label: {label}")
-    environment = {"ORCH_HUB": str(hub), "PATH": agent_path(orch=orch, tmux=tmux)}
+    environment = {
+        "ORCH_HUB": str(hub),
+        "PATH": agent_path(orch=orch, tmux=tmux, uv=uv),
+    }
     if custom_orch_home:
         environment["ORCH_HOME"] = str(orch_home)
     log = str(orch_home / "service" / f"{label}.log")
@@ -135,6 +139,7 @@ def install(
     home: Path,
     orch_home: Path,
     uid: int,
+    uv: Path | None = None,
     custom_orch_home: bool = False,
     run: Runner = run_command,
 ) -> ServiceReport:
@@ -159,6 +164,7 @@ def install(
                 tmux=tmux,
                 hub=hub,
                 orch_home=orch_home,
+                uv=uv,
                 custom_orch_home=custom_orch_home,
             ),
         )

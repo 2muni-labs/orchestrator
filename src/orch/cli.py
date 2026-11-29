@@ -547,13 +547,14 @@ def _upgrade(
     def now() -> datetime:
         return datetime.now(UTC)
 
-    def send(event: str, tag: str) -> None:
+    def send(event: str, tag: str, target: str) -> None:
         notify.send(
             event,
             settings=settings,
             orch_home=orch_home,
             home=Path.home(),
             now=now(),
+            target=target,
             level=tag,
         )
 
@@ -567,6 +568,8 @@ def _upgrade(
         release=release,
         notify=send,
         now=now,
+        targets=tuple(sorted(targets)),
+        tmux=_find_executable("tmux"),
     )
     with closing(store.connect(config.state_db_path(orch_home))) as conn:
         report = upgrade.run_upgrade(
@@ -999,6 +1002,7 @@ def _execute(
             report = service.install(
                 orch=_which_absolute("orch"),
                 tmux=_which_absolute("tmux"),
+                uv=_find_executable("uv"),
                 hub=hub,
                 home=home,
                 orch_home=orch_home,

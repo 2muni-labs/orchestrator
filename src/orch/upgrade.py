@@ -5,17 +5,18 @@ import json
 import os
 import re
 import sqlite3
+import stat
 import subprocess
 import tempfile
 from collections.abc import Callable, Iterable, Mapping
-from contextlib import closing
+from contextlib import closing, suppress
 from dataclasses import asdict, dataclass, replace
 from datetime import UTC, datetime, timedelta
 from enum import StrEnum
 from pathlib import Path
 from typing import Final
 
-from orch import github, store
+from orch import github, store, terminal
 from orch.models import TaskState
 
 TAG_PATTERN: Final = r"v[0-9]+\.[0-9]+\.[0-9]+"
@@ -26,6 +27,11 @@ CHECK_TIMEOUT_SEC: Final = 60
 BUSY_TIMEOUT: Final = timedelta(hours=2)
 BUSY_RETRY: Final = timedelta(minutes=30)
 BACKUP_KEEP: Final = 10
+RESUME_IDLE: Final = timedelta(minutes=10)
+TMUX_TIMEOUT_SEC: Final = 10
+OPEN_TIMEOUT_SEC: Final = 120
+PS: Final = "/bin/ps"
+RULE_PATHS: Final = ("CLAUDE.md", "AGENTS.md", ".claude/", "config/")
 _BACKUP_PATTERN: Final = rf"state\.pre-{TAG_PATTERN}\.([0-9]{{8}}T[0-9]{{6}}Z)\.db"
 ACTIVE_STATES: Final = (
     TaskState.RESERVED,
@@ -73,6 +79,8 @@ class UpgradeReport:
     backup: str | None = None
     restored_db: bool = False
     hub_updated: bool = False
+    resumed: tuple[str, ...] = ()
+    stale: tuple[str, ...] = ()
 
 
 Runner = Callable[..., subprocess.CompletedProcess[str]]
@@ -89,8 +97,167 @@ class UpgradeEnv:
     installed_version: str
     run: Runner
     release: Callable[[str], github.Release | None]
-    notify: Callable[[str, str], None]
+    notify: Callable[[str, str, str], None]
     now: Callable[[], datetime]
+    targets: tuple[str, ...] = ()
+    tmux: Path | None = None
+
+
+def parse_etime(text: str) -> timedelta:
+    """Parse the elapsed time that ps -o etime= prints."""
+    match = re.fullmatch(
+        r"(?:(?:([0-9]+)-)?([0-9]{2}):)?([0-9]{2}):([0-9]{2})", text.strip()
+    )
+    if match is None:
+        raise ValueError("Expected [[dd-]hh:]mm:ss")
+    days, hours, minutes, seconds = (int(part or "0") for part in match.groups())
+    if hours > 23 or minutes > 59 or seconds > 59:
+        raise ValueError("Elapsed time component out of range")
+    try:
+        return timedelta(days=days, hours=hours, minutes=minutes, seconds=seconds)
+    except OverflowError as exc:
+        raise ValueError("Elapsed time out of range") from exc
+
+
+def rules_changed_at(hub: Path) -> datetime | None:
+    """Return when origin/main last changed the hub rule files, first-parent."""
+    result = _git(
+        hub,
+        "log",
+        "-1",
+        "--first-parent",
+        "--format=%cI",
+        "origin/main",
+        "--",
+        *RULE_PATHS,
+    )
+    timestamp = result.stdout.strip()
+    if result.returncode == 0 and timestamp:
+        with suppress(ValueError):
+            return datetime.fromisoformat(timestamp)
+    return None
+
+
+def resume_due(
+    conn: sqlite3.Connection,
+    env: UpgradeEnv,
+    target: str,
+    *,
+    installed_at: datetime | None,
+    rules_at: datetime | None,
+    now: datetime,
+) -> bool:
+    """Return whether the main session of target should be resumed now."""
+    check = _resume_check(
+        conn, env, target, installed_at=installed_at, rules_at=rules_at, now=now
+    )
+    return check == "due"
+
+
+def _resume_check(
+    conn: sqlite3.Connection,
+    env: UpgradeEnv,
+    target: str,
+    *,
+    installed_at: datetime | None,
+    rules_at: datetime | None,
+    now: datetime,
+) -> str | None:
+    """Return "due", "stale" (stale but not due) or None (not known to be stale)."""
+    if env.tmux is None or env.orch is None:
+        return None
+    root = env.orch_home / target
+    expected_session = f"orch-{target}"
+    try:
+        record = terminal.load_record(terminal.record_path(root))
+        if record is None or record.session != expected_session:
+            return None
+        display = env.run(
+            [
+                str(env.tmux),
+                "display-message",
+                "-p",
+                "-t",
+                record.main_pane,
+                "#{session_name} #{pane_pid} #{pane_dead}",
+            ],
+            timeout=TMUX_TIMEOUT_SEC,
+        )
+        if display.returncode != 0:
+            return None
+        session, pid, dead = display.stdout.strip().split(" ")
+        if (
+            session != expected_session
+            or re.fullmatch(r"[0-9]+", pid) is None
+            or dead != "0"
+        ):
+            return None
+        elapsed = env.run([PS, "-o", "etime=", "-p", pid], timeout=TMUX_TIMEOUT_SEC)
+        if elapsed.returncode != 0:
+            return None
+        started = now - parse_etime(elapsed.stdout)
+        if not (
+            (installed_at is not None and started < installed_at)
+            or (rules_at is not None and started < rules_at)
+        ):
+            return None
+    except Exception:
+        return None
+    try:
+        handoff = (root / "handoff.md").stat()
+        if (
+            not stat.S_ISREG(handoff.st_mode)
+            or datetime.fromtimestamp(handoff.st_mtime, UTC) <= started
+        ):
+            return "stale"
+        wait = conn.execute(
+            """SELECT kind, note, at FROM events
+            WHERE kind IN ('wait_start', 'wait_end') AND target = ?
+            ORDER BY id DESC LIMIT 1""",
+            (target,),
+        ).fetchone()
+        if wait is None or wait[:2] != ("wait_start", "idle_prompt"):
+            return "stale"
+        if now - datetime.fromisoformat(wait[2]) < RESUME_IDLE:
+            return "stale"
+        if store.list_tasks(conn, states=ACTIVE_STATES, target=target):
+            return "stale"
+        return "due"
+    except Exception:
+        return "stale"
+
+
+def resume_sessions(
+    conn: sqlite3.Connection, env: UpgradeEnv, *, installed_at: datetime | None
+) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    """Resume every due main session.
+
+    Return the targets resumed and the targets whose stale session was left as it
+    is, because a condition did not hold or orch open failed.
+    """
+    now = env.now()
+    rules_at = rules_changed_at(env.hub)
+    resumed: list[str] = []
+    stale: list[str] = []
+    for target in sorted(env.targets):
+        check = _resume_check(
+            conn, env, target, installed_at=installed_at, rules_at=rules_at, now=now
+        )
+        if check is None:
+            continue
+        if check == "due":
+            try:
+                result = env.run(
+                    [str(env.orch), "open", target, "--resume", "--no-attach"],
+                    timeout=OPEN_TIMEOUT_SEC,
+                )
+            except Exception:
+                result = None
+            if result is not None and result.returncode == 0:
+                resumed.append(target)
+                continue
+        stale.append(target)
+    return tuple(resumed), tuple(stale)
 
 
 def parse_tag(tag: str) -> tuple[int, int, int]:
@@ -339,9 +506,13 @@ def _install_and_check(
     conn: sqlite3.Connection, env: UpgradeEnv, report: UpgradeReport, tag: str
 ) -> UpgradeReport:
     version = tag[1:]
-    backup = backup_state(
-        conn, env.orch_home / "backups", version=version, now=env.now()
-    )
+    try:
+        backup = backup_state(
+            conn, env.orch_home / "backups", version=version, now=env.now()
+        )
+    except OSError, sqlite3.Error:
+        store.remove_pause(conn, PAUSE_REASON)
+        return replace(report, outcome=UpgradeOutcome.FAILED, reason="backup_failed")
     previous_schema = _user_version(conn)
     report = replace(report, backup=str(backup))
     reason = (
@@ -452,6 +623,10 @@ def run_upgrade(
     )
     if auto and not enabled:
         return replace(report, outcome=UpgradeOutcome.DISABLED)
+    try:
+        parse_tag(f"v{env.installed_version}")
+    except ValueError:
+        return replace(report, outcome=UpgradeOutcome.FAILED, reason="bad_version")
     if env.uv is None:
         return replace(report, outcome=UpgradeOutcome.FAILED, reason="uv_missing")
     if env.orch is None:
@@ -468,10 +643,12 @@ def run_upgrade(
         report = _run_locked(
             conn, env, report, tags, auto=auto, tag=tag, dry_run=dry_run
         )
+        if dry_run:
+            return report
         outcome, reason = report.outcome, report.reason
+        notification = None
         if outcome == UpgradeOutcome.INSTALLED:
             installed_at = env.now().isoformat()
-            env.notify("upgrade_done", report.tag or "")
         elif (
             outcome
             in (
@@ -481,11 +658,7 @@ def run_upgrade(
             )
             or reason == "busy_timeout"
         ):
-            if (
-                not dry_run
-                and report.tag is not None
-                and reason not in ("no_tag", "not_newer")
-            ):
+            if report.tag is not None and reason not in ("no_tag", "not_newer"):
                 tags[report.tag] = {
                     "outcome": "busy_timeout"
                     if reason == "busy_timeout"
@@ -493,13 +666,29 @@ def run_upgrade(
                     "reason": reason,
                     "at": env.now().isoformat(),
                 }
-            env.notify("upgrade_failed", report.tag or "")
+            notification = "upgrade_failed"
+        if notification is not None:
+            with suppress(Exception):
+                env.notify(notification, report.tag or "", "")
 
-        if not dry_run:
-            if outcome in (UpgradeOutcome.NONE, UpgradeOutcome.INSTALLED) or (
-                outcome == UpgradeOutcome.BUSY
-                and reason in ("tasks", "locks", "busy_timeout")
-            ):
-                report = replace(report, hub_updated=_fast_forward(env.hub))
-            _write_record(path, report, installed_at, tags)
+        if outcome in (UpgradeOutcome.NONE, UpgradeOutcome.INSTALLED) or (
+            outcome == UpgradeOutcome.BUSY
+            and reason in ("tasks", "locks", "busy_timeout")
+        ):
+            hub_updated = _fast_forward(env.hub)
+            install_time = None
+            if installed_at is not None:
+                with suppress(ValueError):
+                    parsed = datetime.fromisoformat(installed_at)
+                    if parsed.utcoffset() is not None:
+                        install_time = parsed
+            resumed, stale = resume_sessions(conn, env, installed_at=install_time)
+            report = replace(
+                report, hub_updated=hub_updated, resumed=resumed, stale=stale
+            )
+            if outcome == UpgradeOutcome.INSTALLED:
+                for target in stale:
+                    with suppress(Exception):
+                        env.notify("upgrade_done", report.tag or "", target)
+        _write_record(path, report, installed_at, tags)
         return report
