@@ -15,6 +15,7 @@ from orch.redact import redact
 
 GH_TIMEOUT_SEC = 120
 _GITHUB_PATTERN = r"[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9._][A-Za-z0-9._-]*"
+_RELEASE_TAG_PATTERN = r"v[0-9]+\.[0-9]+\.[0-9]+"
 _LABEL_PATTERN = r"[A-Za-z0-9][A-Za-z0-9._-]*"
 _URL_PATTERN = rf"https://github\.com/{_GITHUB_PATTERN}/pull/[0-9]+"
 
@@ -697,7 +698,26 @@ class Release:
 
 def get_release(*, github: str, tag: str, token: str) -> Release | None:
     """Return the release of a vX.Y.Z tag, or None when it has none."""
-    raise NotImplementedError
+    if not isinstance(tag, str) or re.fullmatch(_RELEASE_TAG_PATTERN, tag) is None:
+        raise ValueError("Invalid release tag")
+    _validate_repository(github)
+    try:
+        stdout = _gh(token, "api", f"repos/{github}/releases/tags/{tag}")
+    except GitHubNotFoundError:
+        return None
+    answer = _api_object(stdout)
+    draft = answer.get("draft")
+    prerelease = answer.get("prerelease")
+    author = answer.get("author")
+    login = author.get("login") if isinstance(author, dict) else None
+    if (
+        answer.get("tag_name") != tag
+        or not isinstance(draft, bool)
+        or not isinstance(prerelease, bool)
+        or not isinstance(login, str)
+    ):
+        raise GitHubError("api: Invalid release response")
+    return Release(tag=tag, draft=draft, prerelease=prerelease, author=login)
 
 
 def _validate_repository(github: str) -> None:

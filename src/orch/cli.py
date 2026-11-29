@@ -10,6 +10,7 @@ import sqlite3
 import subprocess
 import sys
 import traceback
+from collections.abc import Sequence
 from contextlib import closing
 from dataclasses import asdict
 from datetime import UTC, datetime
@@ -24,6 +25,7 @@ from orch import (
     fulltest,
     gate,
     gc,
+    github,
     gitops,
     hooks,
     launcher,
@@ -44,6 +46,7 @@ from orch import (
     taskfile,
     tracking,
     tracksync,
+    upgrade,
     versions,
     waiter,
     watch,
@@ -251,11 +254,16 @@ def _interactive() -> bool:
     return sys.stdin.isatty() and sys.stdout.isatty()
 
 
-def _which_absolute(name: str) -> Path:
+def _find_executable(name: str) -> Path | None:
     value = shutil.which(name)
-    if value is None or not Path(value).is_absolute():
+    return Path(value) if value is not None and Path(value).is_absolute() else None
+
+
+def _which_absolute(name: str) -> Path:
+    path = _find_executable(name)
+    if path is None:
         raise config.ConfigError(f"Cannot locate an absolute path for {name}")
-    return Path(value)
+    return path
 
 
 def _codex_model(hub: Path, orch_home: Path) -> str:
@@ -496,7 +504,82 @@ def _upgrade(
     args: argparse.Namespace, secrets: list[str]
 ) -> tuple[int, dict[str, object]]:
     """Run orch upgrade and report its outcome."""
-    raise NotImplementedError
+    if args.tag is not None:
+        try:
+            upgrade.parse_tag(args.tag)
+        except ValueError as exc:
+            raise _UsageError("--tag must be vX.Y.Z") from exc
+    orch_home, hub = _environment("upgrade", require_hub=True)
+    assert hub is not None
+    settings = config.load_config(orch_home)
+    if settings.notify_topic:
+        secrets.append(settings.notify_topic)
+    hub_path = hub.resolve()
+    targets = config.load_targets(hub / "targets.toml")
+    target = next(
+        (target for target in targets.values() if target.path.resolve() == hub_path),
+        None,
+    )
+    if target is None:
+        raise config.ConfigError("The hub is not registered in targets.toml")
+    repository = target.github
+
+    def run(
+        args: Sequence[str], *, timeout: float, input: str | None = None
+    ) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            args,
+            input=input,
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+            check=False,
+        )
+
+    def release(tag: str) -> github.Release | None:
+        try:
+            token = credentials.issue_token(orch_home, secrets)
+        except RuntimeError as exc:
+            raise github.GitHubError("Cannot issue the GitHub App token") from exc
+        return github.get_release(github=repository, tag=tag, token=token)
+
+    def now() -> datetime:
+        return datetime.now(UTC)
+
+    def send(event: str, tag: str) -> None:
+        notify.send(
+            event,
+            settings=settings,
+            orch_home=orch_home,
+            home=Path.home(),
+            now=now(),
+            level=tag,
+        )
+
+    env = upgrade.UpgradeEnv(
+        orch_home=orch_home,
+        hub=hub,
+        uv=_find_executable("uv"),
+        orch=_find_executable("orch"),
+        installed_version=importlib.metadata.version("orch"),
+        run=run,
+        release=release,
+        notify=send,
+        now=now,
+    )
+    with closing(store.connect(config.state_db_path(orch_home))) as conn:
+        report = upgrade.run_upgrade(
+            conn,
+            env,
+            auto=args.auto,
+            enabled=settings.upgrade_auto,
+            tag=args.tag,
+            dry_run=args.dry_run,
+        )
+    return upgrade.EXIT_CODES[report.outcome], {
+        "ok": report.outcome != upgrade.UpgradeOutcome.FAILED,
+        **asdict(report),
+    }
 
 
 def _fulltest(
