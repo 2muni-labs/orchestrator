@@ -26,6 +26,11 @@ CHECK_TIMEOUT_SEC: Final = 60
 BUSY_TIMEOUT: Final = timedelta(hours=2)
 BUSY_RETRY: Final = timedelta(minutes=30)
 BACKUP_KEEP: Final = 10
+RESUME_IDLE: Final = timedelta(minutes=10)
+TMUX_TIMEOUT_SEC: Final = 10
+OPEN_TIMEOUT_SEC: Final = 120
+PS: Final = "/bin/ps"
+RULE_PATHS: Final = ("CLAUDE.md", "AGENTS.md", ".claude/", "config/")
 _BACKUP_PATTERN: Final = rf"state\.pre-{TAG_PATTERN}\.([0-9]{{8}}T[0-9]{{6}}Z)\.db"
 ACTIVE_STATES: Final = (
     TaskState.RESERVED,
@@ -73,6 +78,7 @@ class UpgradeReport:
     backup: str | None = None
     restored_db: bool = False
     hub_updated: bool = False
+    resumed: tuple[str, ...] = ()
 
 
 Runner = Callable[..., subprocess.CompletedProcess[str]]
@@ -91,6 +97,38 @@ class UpgradeEnv:
     release: Callable[[str], github.Release | None]
     notify: Callable[[str, str], None]
     now: Callable[[], datetime]
+    targets: tuple[str, ...] = ()
+    tmux: Path | None = None
+
+
+def parse_etime(text: str) -> timedelta:
+    """Parse the elapsed time that ps -o etime= prints."""
+    raise NotImplementedError
+
+
+def rules_changed_at(hub: Path) -> datetime | None:
+    """Return when origin/main last changed the hub rule files, first-parent."""
+    raise NotImplementedError
+
+
+def resume_due(
+    conn: sqlite3.Connection,
+    env: UpgradeEnv,
+    target: str,
+    *,
+    installed_at: datetime | None,
+    rules_at: datetime | None,
+    now: datetime,
+) -> bool:
+    """Return whether the main session of target should be resumed now."""
+    raise NotImplementedError
+
+
+def resume_sessions(
+    conn: sqlite3.Connection, env: UpgradeEnv, *, installed_at: datetime | None
+) -> tuple[str, ...]:
+    """Resume every due main session and return the targets resumed."""
+    raise NotImplementedError
 
 
 def parse_tag(tag: str) -> tuple[int, int, int]:

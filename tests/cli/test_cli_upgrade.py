@@ -158,6 +158,7 @@ def test_the_output_is_the_report_and_the_exit_code_follows_the_outcome(
         backup="/x/state.pre-v0.27.0.20261130T030005Z.db",
         restored_db=True,
         hub_updated=True,
+        resumed=("sample",),
     )
     result = orch("upgrade", unchecked=code != 0)
     assert result == (
@@ -173,6 +174,7 @@ def test_the_output_is_the_report_and_the_exit_code_follows_the_outcome(
             "backup": "/x/state.pre-v0.27.0.20261130T030005Z.db",
             "restored_db": True,
             "hub_updated": True,
+            "resumed": ["sample"],
         },
     )
 
@@ -225,11 +227,13 @@ def test_the_environment_is_built_from_path_and_the_package(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     write_targets(env)
-    directory = tools(tmp_path, monkeypatch, "uv", "orch")
+    directory = tools(tmp_path, monkeypatch, "uv", "orch", "tmux")
     assert orch("upgrade")[0] == 0
     built: UpgradeEnv = captured.calls[0]["env"]
     assert built.uv == directory / "uv"
     assert built.orch == directory / "orch"
+    assert built.tmux == directory / "tmux"
+    assert built.targets == ("orchestrator", "other")
     assert built.uv.is_absolute() and built.orch.is_absolute()
     assert built.hub == env.hub
     assert built.orch_home == env.orch_home
@@ -249,7 +253,8 @@ def test_missing_tools_are_none(
     tools(tmp_path, monkeypatch)
     assert orch("upgrade")[0] == 0
     built: UpgradeEnv = captured.calls[0]["env"]
-    assert (built.uv, built.orch) == (None, None)
+    assert (built.uv, built.orch, built.tmux) == (None, None, None)
+    assert built.targets == ("orchestrator", "other")
 
 
 def test_the_runner_runs_a_command_with_input_and_timeout(

@@ -4823,6 +4823,7 @@ def test_a_real_gc_dry_run_finds_nothing_on_a_new_home(orch: Call) -> None:
 
 ORCH_BIN = "/abs/tool/orch"
 TMUX_BIN = "/abs/ports/tmux"
+UV_BIN = "/abs/ports/uv"
 
 
 class Services:
@@ -4833,7 +4834,11 @@ class Services:
         self.install = ServiceReport(ok=True, done=service.LABELS)
         self.uninstall = ServiceReport(ok=True, done=service.LABELS)
         self.restore = RestoreReport(opened=(TARGET,))
-        self.found: dict[str, str | None] = {"orch": ORCH_BIN, "tmux": TMUX_BIN}
+        self.found: dict[str, str | None] = {
+            "orch": ORCH_BIN,
+            "tmux": TMUX_BIN,
+            "uv": UV_BIN,
+        }
         self.lookups: list[str] = []
 
     def which(self, name: str, *args: object, **kwargs: object) -> str | None:
@@ -4875,6 +4880,7 @@ def test_service_install_hands_over_absolute_paths(
             {
                 "orch": Path(ORCH_BIN),
                 "tmux": Path(TMUX_BIN),
+                "uv": Path(UV_BIN),
                 "hub": env.hub,
                 "home": env.home,
                 "orch_home": env.orch_home,
@@ -4884,6 +4890,16 @@ def test_service_install_hands_over_absolute_paths(
         )
     ]
     assert not config.state_db_path(env.orch_home).exists()
+
+
+@pytest.mark.parametrize("found", [None, "uv"])
+def test_service_install_passes_no_uv_unless_it_is_absolute(
+    orch: Call, services: Services, found: str | None
+) -> None:
+    services.found["uv"] = found
+    code, data = orch("service", "install")
+    assert code == 0, data
+    assert services.calls[0][2]["uv"] is None
 
 
 def test_service_install_marks_the_default_home_as_not_custom(
