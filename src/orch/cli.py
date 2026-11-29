@@ -235,6 +235,11 @@ def _parser() -> argparse.ArgumentParser:
     fulltest_parser = commands.add_parser("fulltest")
     fulltest_parser.add_argument("--all", action="store_true")
     fulltest_parser.add_argument("--target")
+    upgrade_parser = commands.add_parser("upgrade")
+    upgrade_mode = upgrade_parser.add_mutually_exclusive_group()
+    upgrade_mode.add_argument("--auto", action="store_true")
+    upgrade_mode.add_argument("--tag")
+    upgrade_parser.add_argument("--dry-run", action="store_true")
     return parser
 
 
@@ -485,6 +490,13 @@ def _refresh_todos(
         return
     for target in targets:
         _refresh_target_plans(conn, orch_home, target, now, secrets)
+
+
+def _upgrade(
+    args: argparse.Namespace, secrets: list[str]
+) -> tuple[int, dict[str, object]]:
+    """Run orch upgrade and report its outcome."""
+    raise NotImplementedError
 
 
 def _fulltest(
@@ -817,6 +829,8 @@ def _execute(
         return _track(args, secrets)
     if args.command == "fulltest":
         return _fulltest(args, secrets)
+    if args.command == "upgrade":
+        return _upgrade(args, secrets)
     if args.command == "explore":
         name = os.environ.get("ORCH_TARGET")
         if not name:

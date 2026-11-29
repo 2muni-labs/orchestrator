@@ -685,6 +685,21 @@ class ProjectItem:
     status: str | None
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Release:
+    """The fields of a GitHub release that orch upgrade checks."""
+
+    tag: str
+    draft: bool
+    prerelease: bool
+    author: str
+
+
+def get_release(*, github: str, tag: str, token: str) -> Release | None:
+    """Return the release of a vX.Y.Z tag, or None when it has none."""
+    raise NotImplementedError
+
+
 def _validate_repository(github: str) -> None:
     if not isinstance(github, str) or re.fullmatch(_GITHUB_PATTERN, github) is None:
         raise GitHubError("Invalid repository")

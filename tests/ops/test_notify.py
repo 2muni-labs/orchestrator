@@ -137,6 +137,8 @@ def test_notify_state_path_sits_in_orch_home(tmp_path: Path) -> None:
         "fulltest_failed",
         "doctor_disk",
         "doctor_a_1",
+        "upgrade_done",
+        "upgrade_failed",
     ],
 )
 def test_known_events_are_valid(event: str) -> None:
@@ -159,6 +161,9 @@ def test_known_events_are_valid(event: str) -> None:
         "fulltest",
         "fulltest_",
         "fulltest_passed",
+        "upgrade",
+        "upgrade_",
+        "upgrade_other",
     ],
 )
 def test_unknown_events_raise(event: str) -> None:
@@ -772,3 +777,12 @@ def test_the_level_does_not_change_other_events(orch_home: Path) -> None:
     transport = FakeTransport()
     assert send_level(orch_home, transport, "warn", event="quota") is Outcome.SENT
     assert send_level(orch_home, transport, "fail", event="quota") is Outcome.SUPPRESSED
+
+
+@pytest.mark.parametrize("event", ["upgrade_done", "upgrade_failed"])
+def test_upgrade_events_deduplicate_per_tag(event: str) -> None:
+    assert dedup_key(event, level="v0.27.0") == f"|{event}||v0.27.0"
+    assert dedup_key(event, target="orchestrator", level="v0.27.1") == (
+        f"orchestrator|{event}||v0.27.1"
+    )
+    assert dedup_key(event) == f"|{event}||"

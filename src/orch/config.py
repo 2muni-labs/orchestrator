@@ -124,6 +124,7 @@ class Config:
     gate_timeout_min: int = GATE_TIMEOUT_DEFAULT_MIN
     selfcheck_min_age_days: int = SELFCHECK_MIN_AGE_DEFAULT_DAYS
     selfcheck_hold: tuple[str, ...] = ()
+    upgrade_auto: bool = True
 
 
 def _absolute_path(value: object) -> Path:

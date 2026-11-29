@@ -1,0 +1,342 @@
+"""orch upgrade on the command line: arguments, environment, output and exit codes."""
+# ruff: noqa: F811 - fixtures imported from test_cli are used as parameters
+
+import importlib.metadata
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import pytest
+
+from orch import credentials, github, notify, upgrade
+from orch.upgrade import UpgradeEnv, UpgradeOutcome, UpgradeReport
+from test_cli import USAGE, Call, Env, assert_error, env, orch  # noqa: F401
+
+STARTED = "2026-11-30T03:00:05+00:00"
+TOKEN = "gh" + "s_" + "upgr4de" * 6
+
+
+@dataclass
+class Captured:
+    calls: list[dict] = field(default_factory=list)
+    report: UpgradeReport = field(
+        default_factory=lambda: UpgradeReport(
+            outcome=UpgradeOutcome.NONE, previous="0.26.5", started_at=STARTED
+        )
+    )
+    during: object = None
+
+
+@pytest.fixture
+def captured(monkeypatch: pytest.MonkeyPatch) -> Captured:
+    result = Captured()
+
+    def fake(conn, upgrade_env: UpgradeEnv, **kwargs: object) -> UpgradeReport:
+        result.calls.append({"env": upgrade_env, **kwargs})
+        if callable(result.during):
+            result.during(upgrade_env)
+        return result.report
+
+    monkeypatch.setattr(upgrade, "run_upgrade", fake)
+    return result
+
+
+def write_targets(env: Env, *, hub_path: Path | None = None) -> None:
+    hub = env.hub if hub_path is None else hub_path
+    (env.hub / "targets.toml").write_text(
+        f"""
+[targets.other]
+path = "/srv/other"
+github = "owner/other"
+default_branch = "main"
+setup_command = "true"
+test_command = "true"
+lint_command = "true"
+
+[targets.orchestrator]
+path = "{hub}"
+github = "owner/hubrepo"
+default_branch = "main"
+setup_command = "true"
+test_command = "true"
+lint_command = "true"
+""",
+        encoding="utf-8",
+    )
+
+
+def write_config(env: Env, text: str) -> None:
+    env.orch_home.mkdir(parents=True, exist_ok=True)
+    path = env.orch_home / "config"
+    path.write_text(text, encoding="utf-8")
+    path.chmod(0o600)
+
+
+def tools(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *names: str) -> Path:
+    directory = tmp_path / "bin"
+    directory.mkdir(exist_ok=True)
+    for name in names:
+        script = directory / name
+        script.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+        script.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{directory}:/usr/bin:/bin")
+    return directory
+
+
+@pytest.mark.parametrize(
+    ("args", "auto", "tag", "dry_run"),
+    [
+        (("upgrade",), False, None, False),
+        (("upgrade", "--auto"), True, None, False),
+        (("upgrade", "--auto", "--dry-run"), True, None, True),
+        (("upgrade", "--tag", "v0.27.0"), False, "v0.27.0", False),
+        (("upgrade", "--tag", "v0.27.0", "--dry-run"), False, "v0.27.0", True),
+    ],
+)
+def test_arguments_reach_run_upgrade(
+    orch: Call,
+    env: Env,
+    captured: Captured,
+    args: tuple[str, ...],
+    auto: bool,
+    tag: str | None,
+    dry_run: bool,
+) -> None:
+    write_targets(env)
+    code, data = orch(*args)
+    assert code == 0, data
+    assert len(captured.calls) == 1
+    call = captured.calls[0]
+    assert (call["auto"], call["tag"], call["dry_run"], call["enabled"]) == (
+        auto,
+        tag,
+        dry_run,
+        True,
+    )
+
+
+def test_the_auto_switch_comes_from_the_config(
+    orch: Call, env: Env, captured: Captured
+) -> None:
+    write_targets(env)
+    write_config(env, "[upgrade]\nauto = false\n")
+    captured.report = UpgradeReport(
+        outcome=UpgradeOutcome.DISABLED, previous="0.26.5", started_at=STARTED
+    )
+    code, data = orch("upgrade", "--auto")
+    assert code == 0
+    assert captured.calls[0]["enabled"] is False
+    assert data["outcome"] == "disabled"
+
+
+@pytest.mark.parametrize(
+    ("outcome", "code", "ok"),
+    [
+        (UpgradeOutcome.NONE, 0, True),
+        (UpgradeOutcome.BUSY, 0, True),
+        (UpgradeOutcome.READY, 0, True),
+        (UpgradeOutcome.INSTALLED, 0, True),
+        (UpgradeOutcome.REFUSED, 20, True),
+        (UpgradeOutcome.ROLLED_BACK, 20, True),
+        (UpgradeOutcome.FAILED, 70, False),
+    ],
+)
+def test_the_output_is_the_report_and_the_exit_code_follows_the_outcome(
+    orch: Call,
+    env: Env,
+    captured: Captured,
+    outcome: UpgradeOutcome,
+    code: int,
+    ok: bool,
+) -> None:
+    write_targets(env)
+    captured.report = UpgradeReport(
+        outcome=outcome,
+        previous="0.26.5",
+        started_at=STARTED,
+        reason="check_guard",
+        tag="v0.27.0",
+        backup="/x/state.pre-v0.27.0.20261130T030005Z.db",
+        restored_db=True,
+        hub_updated=True,
+    )
+    result = orch("upgrade", unchecked=code != 0)
+    assert result == (
+        code,
+        {
+            "ok": ok,
+            "outcome": outcome.value,
+            "previous": "0.26.5",
+            "started_at": STARTED,
+            "reason": "check_guard",
+            "tag": "v0.27.0",
+            "skipped_tag": None,
+            "backup": "/x/state.pre-v0.27.0.20261130T030005Z.db",
+            "restored_db": True,
+            "hub_updated": True,
+        },
+    )
+
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        ("upgrade", "--auto", "--tag", "v0.27.0"),
+        ("upgrade", "--tag", "0.27.0"),
+        ("upgrade", "--tag", "v0.27"),
+        ("upgrade", "--tag", "v0.27.0-rc1"),
+        ("upgrade", "--tag"),
+        ("upgrade", "extra"),
+    ],
+)
+def test_bad_arguments_are_a_usage_error(
+    orch: Call, env: Env, captured: Captured, args: tuple[str, ...]
+) -> None:
+    write_targets(env)
+    assert_error(orch(*args, unchecked=True), USAGE, "usage")
+    assert captured.calls == []
+
+
+def test_a_bad_config_is_a_config_error(
+    orch: Call, env: Env, captured: Captured
+) -> None:
+    write_targets(env)
+    write_config(env, "[upgrade]\nauto = 1\n")
+    code, data = orch("upgrade", unchecked=True)
+    assert code == USAGE
+    assert data["ok"] is False
+    assert captured.calls == []
+
+
+def test_a_hub_without_its_target_is_refused(
+    orch: Call, env: Env, captured: Captured, tmp_path: Path
+) -> None:
+    write_targets(env, hub_path=tmp_path / "elsewhere")
+    code, data = orch("upgrade", unchecked=True)
+    assert code == USAGE
+    assert data["ok"] is False
+    assert captured.calls == []
+
+
+def test_the_environment_is_built_from_path_and_the_package(
+    orch: Call,
+    env: Env,
+    captured: Captured,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    write_targets(env)
+    directory = tools(tmp_path, monkeypatch, "uv", "orch")
+    assert orch("upgrade")[0] == 0
+    built: UpgradeEnv = captured.calls[0]["env"]
+    assert built.uv == directory / "uv"
+    assert built.orch == directory / "orch"
+    assert built.uv.is_absolute() and built.orch.is_absolute()
+    assert built.hub == env.hub
+    assert built.orch_home == env.orch_home
+    assert built.installed_version == importlib.metadata.version("orch")
+    assert built.now().tzinfo is not None
+    assert built.now().utcoffset().total_seconds() == 0
+
+
+def test_missing_tools_are_none(
+    orch: Call,
+    env: Env,
+    captured: Captured,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    write_targets(env)
+    tools(tmp_path, monkeypatch)
+    assert orch("upgrade")[0] == 0
+    built: UpgradeEnv = captured.calls[0]["env"]
+    assert (built.uv, built.orch) == (None, None)
+
+
+def test_the_runner_runs_a_command_with_input_and_timeout(
+    orch: Call, env: Env, captured: Captured
+) -> None:
+    write_targets(env)
+    results: list = []
+    captured.during = lambda built: results.append(
+        built.run(["/bin/cat"], timeout=5, input="hello")
+    )
+    assert orch("upgrade")[0] == 0
+    done = results[0]
+    assert (done.returncode, done.stdout) == (0, "hello")
+
+
+def test_the_release_lookup_uses_the_hub_target_and_an_app_token(
+    orch: Call,
+    env: Env,
+    captured: Captured,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    write_targets(env)
+    lookups: list[dict] = []
+    answer = github.Release(
+        tag="v0.27.0", draft=False, prerelease=False, author="github-actions[bot]"
+    )
+
+    def fake_release(**kwargs: str) -> github.Release:
+        lookups.append(kwargs)
+        return answer
+
+    def fake_token(orch_home: Path, secrets: list[str]) -> str:
+        assert orch_home == env.orch_home
+        secrets.append(TOKEN)
+        return TOKEN
+
+    monkeypatch.setattr(github, "get_release", fake_release)
+    monkeypatch.setattr(credentials, "issue_token", fake_token)
+    results: list = []
+    captured.during = lambda built: results.append(built.release("v0.27.0"))
+    assert orch("upgrade")[0] == 0
+    assert results == [answer]
+    assert lookups == [{"github": "owner/hubrepo", "tag": "v0.27.0", "token": TOKEN}]
+
+
+def test_a_token_failure_is_a_lookup_failure(
+    orch: Call,
+    env: Env,
+    captured: Captured,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    write_targets(env)
+
+    def broken(orch_home: Path, secrets: list[str]) -> str:
+        raise RuntimeError("Token script failed or returned an empty token")
+
+    monkeypatch.setattr(credentials, "issue_token", broken)
+    raised: list = []
+
+    def during(built: UpgradeEnv) -> None:
+        with pytest.raises(github.GitHubError):
+            built.release("v0.27.0")
+        raised.append(True)
+
+    captured.during = during
+    assert orch("upgrade")[0] == 0
+    assert raised == [True]
+
+
+def test_notifications_carry_the_tag_as_the_level(
+    orch: Call,
+    env: Env,
+    captured: Captured,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    write_targets(env)
+    sent: list[tuple[str, dict]] = []
+
+    def fake_send(event: str, **kwargs: object) -> notify.Outcome:
+        sent.append((event, kwargs))
+        return notify.Outcome.DISABLED
+
+    monkeypatch.setattr(notify, "send", fake_send)
+    captured.during = lambda built: built.notify("upgrade_done", "v0.27.0")
+    assert orch("upgrade")[0] == 0
+    assert [event for event, _ in sent] == ["upgrade_done"]
+    kwargs = sent[0][1]
+    assert kwargs["level"] == "v0.27.0"
+    assert kwargs["orch_home"] == env.orch_home
+    assert kwargs["home"] == env.home
