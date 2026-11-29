@@ -1032,6 +1032,20 @@ def _execute(
             secrets.append(settings.notify_topic)
         if settings.claude_path is None:
             raise config.ConfigError("Claude Code path is not configured")
+        check = launcher.hub_check(hub)
+        if args.resume and check.head_matches is not True:
+            return 64, {
+                "ok": False,
+                "error": "hub_stale",
+                "message": (
+                    launcher.HUB_UNCHECKED_WARNING
+                    if check.head_matches is None
+                    else launcher.HUB_STALE_WARNING
+                ),
+            }
+        prompt, prompt_warnings = (
+            launcher.resume_prompt(paths.root) if args.resume else (None, ())
+        )
         try:
             dirty = gitops.has_uncommitted_changes(target.path)
         except gitops.GitError:
@@ -1054,11 +1068,17 @@ def _execute(
             claude=settings.claude_path,
             selfcheck_warnings=launcher.selfcheck_warnings(currents, ready),
             dirty=dirty,
+            prompt=prompt,
         )
+        warnings = [
+            *plan.warnings,
+            *launcher.hub_warnings(check, importlib.metadata.version("orch")),
+            *prompt_warnings,
+        ]
         session = f"orch-{target.name}"
         terminal = _terminal(session, record_path(paths.root))
         opened = not terminal.has_session()
-        warnings = list(plan.warnings)
+        respawned = False
         if opened:
             main_pane = terminal.open_session(
                 cwd=plan.cwd, env=plan.env, command=plan.argv
@@ -1076,6 +1096,20 @@ def _execute(
                 _start_selfcheck(orch_home, hub)
             except OSError, config.ConfigError:
                 warnings.append("selfcheck를 시작하지 못했습니다.")
+        elif args.resume:
+            with closing(store.connect(config.state_db_path(orch_home))) as conn:
+                with store.transaction(conn):
+                    active = store.list_tasks(
+                        conn, states=upgrade.ACTIVE_STATES, target=target.name
+                    )
+                    if active:
+                        return 64, {
+                            "ok": False,
+                            "error": "busy",
+                            "tasks": [task.id for task in active],
+                        }
+                    terminal.respawn_main(cwd=plan.cwd, env=plan.env, command=plan.argv)
+            respawned = True
         else:
             status = terminal.main_pane_status(settings.claude_path)
             if status is not MainPaneStatus.ALIVE:
@@ -1086,6 +1120,7 @@ def _execute(
             "target": target.name,
             "session": session,
             "opened": opened,
+            "respawned": respawned,
             "warnings": warnings,
             "attach": attach,
         }
@@ -1650,7 +1685,9 @@ def main(argv: list[str] | None = None) -> int:
             if args.command == "hook":
                 return hooks.run_hook(args.name)
             code, data = _execute(args, secrets)
-            if args.command in {"open", "watch", "events"}:
+            if args.command in {"watch", "events"} or (
+                args.command == "open" and not data
+            ):
                 return code
             if args.command == "status" and args.human:
                 for line in data["lines"]:

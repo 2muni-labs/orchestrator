@@ -2,13 +2,14 @@
 
 import json
 import re
+import stat
 import subprocess
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Final
 
-from orch import selfcheck
+from orch import latest, selfcheck, versions
 from orch.config import Target, target_paths
 
 MAIN_MODEL: Final = "opus"
@@ -155,6 +156,8 @@ def build_plan(
     dirty: bool,
     prompt: str | None = None,
 ) -> LaunchPlan:
+    if prompt == "":
+        raise LaunchError("Session prompt must not be empty")
     if not claude.is_absolute():
         raise LaunchError("Claude Code path must be absolute")
     settings = hub / "config" / "settings.json"
@@ -181,21 +184,24 @@ def build_plan(
     if dirty:
         warnings.append("대상 작업 트리에 미커밋 변경이 있습니다.")
 
+    argv = (
+        str(claude),
+        "--model",
+        MAIN_MODEL,
+        "--settings",
+        str(settings),
+        "--append-system-prompt-file",
+        str(main),
+        "--agents",
+        agents_json(agents),
+        "--add-dir",
+        str(target_paths(orch_home, target.name).root),
+        "--remote-control",
+    )
+    if prompt is not None:
+        argv += ("--", prompt)
     return LaunchPlan(
-        argv=(
-            str(claude),
-            "--model",
-            MAIN_MODEL,
-            "--settings",
-            str(settings),
-            "--append-system-prompt-file",
-            str(main),
-            "--agents",
-            agents_json(agents),
-            "--add-dir",
-            str(target_paths(orch_home, target.name).root),
-            "--remote-control",
-        ),
+        argv=argv,
         cwd=target.path,
         env=env,
         warnings=tuple(warnings),
@@ -204,7 +210,16 @@ def build_plan(
 
 def resume_prompt(target_root: Path) -> tuple[str, tuple[str, ...]]:
     """Return the first prompt of a resumed session and its warnings."""
-    raise NotImplementedError
+    path = target_root / HANDOFF_NAME
+    try:
+        info = path.lstat()
+    except FileNotFoundError:
+        return MEMORY_PROMPT, (NO_HANDOFF_WARNING,)
+    except OSError:
+        return MEMORY_PROMPT, (BAD_HANDOFF_WARNING,)
+    if not stat.S_ISREG(info.st_mode) or info.st_size > HANDOFF_MAX_BYTES:
+        return MEMORY_PROMPT, (BAD_HANDOFF_WARNING,)
+    return RESUME_PROMPT.format(path=str(path)), ()
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -223,9 +238,40 @@ def hub_check(
     ] = selfcheck.run_command,
 ) -> HubCheck:
     """Fetch origin main and compare the hub clone's HEAD with origin/main."""
-    raise NotImplementedError
+
+    def git(*args: str) -> str | None:
+        try:
+            result = run([versions.GIT, "-C", str(hub), *args], HUB_FETCH_TIMEOUT_SEC)
+        except OSError, subprocess.TimeoutExpired, ValueError:
+            return None
+        return result.stdout.strip() if result.returncode == 0 else None
+
+    head_matches = None
+    if git("fetch", "origin", "main") is not None:
+        head = git("rev-parse", "HEAD")
+        origin_main = git("rev-parse", "origin/main")
+        if head is not None and origin_main is not None:
+            head_matches = head == origin_main
+    try:
+        newest = versions.orch_latest(hub, run=run)
+    except ValueError:
+        newest = None
+    return HubCheck(head_matches=head_matches, latest=newest)
 
 
 def hub_warnings(check: HubCheck, installed: str) -> tuple[str, ...]:
     """Return the warnings orch open shows for a hub check."""
-    raise NotImplementedError
+    warnings: list[str] = []
+    if check.head_matches is None:
+        warnings.append(HUB_UNCHECKED_WARNING)
+    elif not check.head_matches:
+        warnings.append(HUB_STALE_WARNING)
+    if (
+        check.latest is not None
+        and re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", installed)
+        and latest.compare_versions(check.latest, installed) > 0
+    ):
+        warnings.append(
+            f"설치된 orch {installed}가 최신 태그 v{check.latest}보다 낮습니다."
+        )
+    return tuple(warnings)

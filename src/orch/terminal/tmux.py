@@ -106,7 +106,15 @@ class TmuxTerminal:
         self, *, cwd: Path, env: Mapping[str, str], command: Sequence[str]
     ) -> str:
         """Restart the recorded main pane with a new command, keeping its id."""
-        raise NotImplementedError
+        if not command:
+            raise TerminalError("Session command must not be empty")
+        with _record_lock(self.record):
+            record = self._load()
+            args = ["respawn-pane", "-k", "-t", record.main_pane, "-c", str(cwd)]
+            for key, value in env.items():
+                args.extend(["-e", f"{key}={value}"])
+            self._run([*args, *command])
+        return record.main_pane
 
     def attach_argv(self, env: Mapping[str, str]) -> list[str]:
         action = "switch-client" if "TMUX" in env else "attach-session"
