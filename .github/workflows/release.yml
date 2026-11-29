@@ -1,0 +1,89 @@
+# Tags a version that merged into main and publishes its GitHub Release (ADR 0033).
+# orch upgrade installs only a tag whose release this workflow published. The v*
+# tag ruleset refuses moving or deleting a tag; it cannot let only Actions create
+# one, so this workflow never publishes a release for a tag that already exists.
+# This file is a safety path.
+name: release
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  checks: read
+  pull-requests: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      SHA: ${{ github.sha }}
+    steps:
+      # No checkout and no third-party action: the job reads only through the API.
+      - name: Read the version at this commit
+        id: version
+        run: |
+          set -euo pipefail
+          gh api "repos/$REPO/contents/pyproject.toml?ref=$SHA" --jq .content \
+            | base64 -d > pyproject.toml
+          version=$(python3 -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::version $version is not X.Y.Z"
+            exit 1
+          fi
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+
+      - name: Skip a version that already has its tag
+        id: exists
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          set -euo pipefail
+          if gh api "repos/$REPO/git/ref/tags/$TAG" > /dev/null 2>&1; then
+            echo "$TAG exists; nothing to release"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Require a merged pull request whose ci check passed
+        if: steps.exists.outputs.skip == 'false'
+        run: |
+          set -euo pipefail
+          # The commit must be a merge commit of a merged pull request into main.
+          # The association can lag a few seconds behind the push.
+          head=""
+          for attempt in 1 2 3 4 5 6; do
+            head=$(gh api "repos/$REPO/commits/$SHA/pulls" \
+              --jq '[.[] | select(.merged_at != null and .base.ref == "main" and .merge_commit_sha == env.SHA)][0].head.sha // empty')
+            [ -n "$head" ] && break
+            sleep 10
+          done
+          if [ -z "$head" ]; then
+            echo "::error::$SHA is not the merge commit of a merged pull request"
+            exit 1
+          fi
+          ok=$(gh api "repos/$REPO/commits/$head/check-runs?check_name=ci" \
+            --jq '[.check_runs[] | select(.conclusion == "success")] | length')
+          if [ "$ok" -lt 1 ]; then
+            echo "::error::ci did not pass on the pull request head $head"
+            exit 1
+          fi
+
+      - name: Tag and publish the release
+        if: steps.exists.outputs.skip == 'false'
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          set -euo pipefail
+          gh release create "$TAG" -R "$REPO" --target "$SHA" \
+            --title "$TAG" --generate-notes
