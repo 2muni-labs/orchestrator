@@ -14,12 +14,13 @@
 - Claude Code 2.1.332: `--remote-control [name]`은 값을 선택적으로 받으므로 그 뒤의 위치 인자는 세션 이름이 될 수 있습니다. `-- '<프롬프트>'`로 넘기면 대화형 세션의 첫 메시지로 들어가고 세션은 대화형으로 남습니다. `--add-dir`의 디렉터리를 이 세션에서 처음 쓰면 신뢰 확인 창이 뜹니다.
 - 허브의 `ci` 워크플로는 `pull_request`에서만 돌므로 `main`의 머지 커밋에는 체크 결과가 없습니다. 저장소 규칙은 `main` 브랜치 ruleset 하나이고 태그 ruleset은 없어서, 지금은 App 봇도 `v*` 태그를 만들 수 있습니다.
 - 봇에는 `workflows` 권한과 ruleset 관리 권한이 없습니다.
+- 태그 ruleset의 우회 주체로 GitHub Actions(App id 15368, `Integration`)를 넣으면 API가 422 "Actor GitHub Actions integration must be part of the ruleset source or owner organization"로 거부합니다. 그래서 `GITHUB_TOKEN`만 태그 생성을 통과시키는 ruleset은 만들 수 없습니다. 생성을 막으면 워크플로도 막힙니다.
 
 ## 선택지
 
 **태그**
 
-1. GitHub Actions 워크플로가 버전이 바뀐 머지 커밋에 태그와 Release를 만들고, `v*` 태그 ruleset이 Actions만 통과시킴.
+1. GitHub Actions 워크플로가 버전이 바뀐 머지 커밋에 태그와 Release를 만들고, `v*` 태그 ruleset이 태그의 이동과 삭제를 막음.
 2. 메인이 봇으로 실행하는 `orch release`가 태그를 만듦.
 3. 지금처럼 사용자가 만듦.
 
@@ -39,14 +40,14 @@
 
 태그 1, 설치 1, 세션 재개 1을 택합니다. 릴리스 주기는 지금처럼 묶음 단위입니다.
 
-- **태그는 워크플로만 만듭니다.** `.github/workflows/release.yml`은 `main`에 push될 때 그 커밋의 `pyproject.toml` 버전을 API로 읽습니다. `v<버전>` 태그가 없으면, 그 커밋이 `main`으로 머지된 PR의 머지 커밋이고 PR head에서 `ci`가 성공했는지 확인한 뒤 태그와 GitHub Release(`--generate-notes`)를 만듭니다. checkout과 외부 action을 쓰지 않습니다. 태그 ruleset `release tags`는 `refs/tags/v*`의 생성·갱신·삭제를 막고 GitHub Actions만 통과시킵니다. 메인과 봇은 태그를 만들지 않습니다. 워크플로 파일과 ruleset은 사용자가 한 번 넣습니다.
+- **태그는 워크플로만 만듭니다.** `.github/workflows/release.yml`은 `main`에 push될 때 그 커밋의 `pyproject.toml` 버전을 API로 읽습니다. `v<버전>` 태그가 없으면, 그 커밋이 `main`으로 머지된 PR의 머지 커밋이고 PR head에서 `ci`가 성공했는지 확인한 뒤 태그와 GitHub Release(`--generate-notes`)를 만듭니다. checkout과 외부 action을 쓰지 않습니다. 태그 ruleset `release tags`는 `refs/tags/v*`의 갱신(이동)과 삭제를 막고, 저장소 관리자만 통과시킵니다. 생성은 막지 않습니다. 우회 주체로 Actions를 넣을 수 없어 생성을 막으면 워크플로도 막히기 때문입니다(위 측정). 대신 설치의 근거를 태그가 아니라 Release로 둡니다. 봇이 태그를 먼저 만들어도 워크플로는 그 태그를 건너뛰어 `github-actions[bot]`의 Release가 생기지 않고, `orch upgrade`는 그 태그를 설치하지 않습니다(`no_release`). 봇이 할 수 있는 것은 그 버전의 자동 설치를 막는 것뿐이며, 이미 Release가 붙은 태그를 옮기거나 지울 수는 없습니다. 메인과 봇은 태그를 만들지 않습니다. 워크플로 파일과 ruleset은 사용자가 한 번 넣습니다.
 - **설치는 `orch upgrade`가 합니다.** 허브 클론의 새 태그가 워크플로가 만든 Release의 태그이고 `origin/main`의 first-parent 위에 있을 때만, 실행 중인 작업이 없을 때 `state.db`를 백업하고 `@<태그>` 형식으로 설치합니다. 설치 뒤 점검(버전, `orch versions`, guard 훅 견본)이 실패하면 이전 태그로 되돌립니다. launchd 에이전트 `orch.upgrade`가 10분마다 `orch upgrade --auto`를 실행합니다. `~/.orch/config`의 `[upgrade] auto = false`로 끕니다.
 - **세션 재개는 인계 파일로 합니다.** 메인은 묶음이 끝나면 `~/.orch/<대상>/handoff.md`를 씁니다. `orch open <대상> --resume`은 허브 클론이 `origin/main`과 같은지 확인한 뒤, 첫 프롬프트로 인계 파일을 읽고 재개하라는 지시를 넣어 메인을 띄웁니다. 세션이 있으면 그 메인 창을 다시 띄웁니다(`respawn-pane`). 그래서 붙어 있는 터미널과 원격 접속은 그대로 남습니다. `orch upgrade --auto`는 설치 뒤나 허브 규칙 파일이 바뀐 뒤 메인 세션이 낡았고, 인계 파일이 그 세션의 시작보다 나중에 쓰였으며, 메인 세션이 입력을 기다리고 있을 때만 이를 자동으로 실행합니다.
 
 ## 결과
 
 - 묶음 사이의 사용자 개입이 없어집니다. 버전 PR 머지 → 워크플로 태그 → 유휴 시 설치 → 묶음을 끝낸 메인 창 재시작 → 인계 파일로 재개가 이어집니다. 사용자가 할 일은 리뷰 예약 작업이 `needs-user`로 넘긴 PR과, 처음 한 번의 워크플로·ruleset 설정뿐입니다.
-- 사용자는 더 이상 설치 전에 판단하지 않습니다. 대신 신뢰의 근거가 바뀝니다. 설치되는 코드는 ruleset이 지키는 태그와 워크플로가 확인한 머지(리뷰 예약 작업의 판정과 `ci`)로 정해집니다. 보안 설계 T13에 적습니다.
+- 사용자는 더 이상 설치 전에 판단하지 않습니다. 대신 신뢰의 근거가 바뀝니다. 설치되는 코드는 워크플로가 만든 Release, 그 태그를 고정하는 ruleset, 워크플로가 확인한 머지(리뷰 예약 작업의 판정과 `ci`)로 정해집니다. 보안 설계 T13에 적습니다.
 - 설치되는 코드에는 guard와 훅 같은 안전 장치 자체가 들어 있습니다. 훅이 깨지면 `orch hook pre-bash || exit 2`가 모든 Bash를 막으므로 닫힌 쪽으로 실패합니다. 설치 뒤 점검이 이를 미리 잡아 되돌립니다.
 - 0.25.1처럼 태그 없이 다음 버전으로 넘기는 일은 없어집니다. 버전 변경이 머지되면 언제나 태그가 붙습니다.
 - 첫 자동화 버전(v0.27.0)은 아직 `orch upgrade`가 없으므로 마지막으로 손으로 설치하고, 그 뒤 `orch service install`로 `orch.upgrade`를 올립니다.

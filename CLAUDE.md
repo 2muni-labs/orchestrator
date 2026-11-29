@@ -92,8 +92,9 @@ outside the sandbox, before that code merges.
 - Changed code runs only after a merge, a new tag and an install (ADR 0033).
 - Tags: from the v0.27.0 version pull request on, the `release` workflow creates
   `v<version>` and its GitHub Release on the merge commit. Never create, move or
-  delete a tag, and never ask the user for one; the `release tags` ruleset refuses
-  the bot anyway. If the workflow fails, report it with the run link.
+  delete a tag, and never ask the user for one. The `release tags` ruleset refuses
+  moving and deleting a tag; it cannot refuse creating one, so this rule is what
+  keeps the bot from it. If the workflow fails, report it with the run link.
 - Install: from v0.27.0 on, `orch.upgrade` runs `orch upgrade --auto` every 10
   minutes; read its result in `~/.orch/upgrade.json` and `~/.orch/service/orch.upgrade.log`.
   Never run `uv tool install` yourself. The one exception is the v0.27.0 bootstrap,
