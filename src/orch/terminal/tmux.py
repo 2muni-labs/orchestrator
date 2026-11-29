@@ -102,6 +102,12 @@ class TmuxTerminal:
             save_record(self.record, PaneRecord(self.session, pane))
         return pane
 
+    def respawn_main(
+        self, *, cwd: Path, env: Mapping[str, str], command: Sequence[str]
+    ) -> str:
+        """Restart the recorded main pane with a new command, keeping its id."""
+        raise NotImplementedError
+
     def attach_argv(self, env: Mapping[str, str]) -> list[str]:
         action = "switch-client" if "TMUX" in env else "attach-session"
         return [self.tmux, action, "-t", f"={self.session}"]

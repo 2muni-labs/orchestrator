@@ -41,6 +41,7 @@ from orch import (
     waiter,
     watch,
 )
+from orch import launcher as launcher_module
 from orch.cli import main
 from orch.doctor import DoctorReport
 from orch.gate import GateReport, GateStatus
@@ -3678,6 +3679,10 @@ class FakeTerminal:
         self.calls.append(("main_pane_status", claude))
         return self.pane_status
 
+    def respawn_main(self, *, cwd: Path, env: dict[str, str], command: object) -> str:
+        self.calls.append(("respawn", cwd, dict(env), list(command)))  # type: ignore[call-overload]
+        return "%1"
+
     def close_pane(self, pane: str) -> None:
         self.calls.append(("close", pane))
 
@@ -3731,6 +3736,8 @@ def openable(env: Env, monkeypatch: pytest.MonkeyPatch, target: None) -> None:
     fake_current(monkeypatch)
     fake_codex_current(monkeypatch)
     fake_start(monkeypatch)
+    hub_checks = Recorder(launcher_module.HubCheck(head_matches=True, latest=None))
+    monkeypatch.setattr(launcher_module, "hub_check", hub_checks)
 
 
 class Recorder(list[dict[str, object]]):
@@ -3843,6 +3850,7 @@ def test_open_starts_the_main_session_and_panels(
         "opened": True,
         "warnings": [],
         "attach": False,
+        "respawned": False,
     }
     [terminal] = terminals
     assert terminal.session == f"orch-{TARGET}"

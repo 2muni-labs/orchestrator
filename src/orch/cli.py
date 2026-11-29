@@ -197,6 +197,7 @@ def _parser() -> argparse.ArgumentParser:
     open_parser = commands.add_parser("open")
     open_parser.add_argument("name")
     open_parser.add_argument("--no-attach", action="store_true")
+    open_parser.add_argument("--resume", action="store_true")
     commands.add_parser("hook").add_argument("name", choices=_HOOK_NAMES)
     commands.add_parser("doctor")
     commands.add_parser("versions")

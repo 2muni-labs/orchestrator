@@ -2,7 +2,8 @@
 
 import json
 import re
-from collections.abc import Mapping, Sequence
+import subprocess
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Final
@@ -11,6 +12,17 @@ from orch import selfcheck
 from orch.config import Target, target_paths
 
 MAIN_MODEL: Final = "opus"
+HANDOFF_NAME: Final = "handoff.md"
+HANDOFF_MAX_BYTES: Final = 64 * 1024
+RESUME_PROMPT: Final = (
+    "새 세션입니다. {path}를 읽고, orch status로 확인한 뒤 작업을 재개하세요."
+)
+MEMORY_PROMPT: Final = "새 세션입니다. 메모리에 저장된 작업을 재개하세요."
+NO_HANDOFF_WARNING: Final = "인계 파일이 없어 메모리로 재개합니다."
+BAD_HANDOFF_WARNING: Final = "인계 파일을 쓸 수 없어 메모리로 재개합니다."
+HUB_UNCHECKED_WARNING: Final = "허브 클론을 origin/main과 비교하지 못했습니다."
+HUB_STALE_WARNING: Final = "허브 클론의 HEAD가 origin/main과 다릅니다."
+HUB_FETCH_TIMEOUT_SEC: Final = 30
 AGENT_KEYS: Final = frozenset({"name", "description", "model", "tools"})
 
 
@@ -141,6 +153,7 @@ def build_plan(
     claude: Path,
     selfcheck_warnings: Sequence[str],
     dirty: bool,
+    prompt: str | None = None,
 ) -> LaunchPlan:
     if not claude.is_absolute():
         raise LaunchError("Claude Code path must be absolute")
@@ -187,3 +200,32 @@ def build_plan(
         env=env,
         warnings=tuple(warnings),
     )
+
+
+def resume_prompt(target_root: Path) -> tuple[str, tuple[str, ...]]:
+    """Return the first prompt of a resumed session and its warnings."""
+    raise NotImplementedError
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class HubCheck:
+    """Whether the hub clone matches origin/main, and its newest version tag."""
+
+    head_matches: bool | None
+    latest: str | None
+
+
+def hub_check(
+    hub: Path,
+    *,
+    run: Callable[
+        [Sequence[str], float], subprocess.CompletedProcess[str]
+    ] = selfcheck.run_command,
+) -> HubCheck:
+    """Fetch origin main and compare the hub clone's HEAD with origin/main."""
+    raise NotImplementedError
+
+
+def hub_warnings(check: HubCheck, installed: str) -> tuple[str, ...]:
+    """Return the warnings orch open shows for a hub check."""
+    raise NotImplementedError
