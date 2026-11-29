@@ -1,19 +1,35 @@
 import json
+import os
+import subprocess
+from collections.abc import Sequence
 from pathlib import Path
 
 import pytest
 
-from orch import launcher
+from orch import launcher, versions
 from orch.config import Target
 from orch.launcher import (
     AGENT_KEYS,
+    BAD_HANDOFF_WARNING,
+    HANDOFF_MAX_BYTES,
+    HANDOFF_NAME,
+    HUB_FETCH_TIMEOUT_SEC,
+    HUB_STALE_WARNING,
+    HUB_UNCHECKED_WARNING,
     MAIN_MODEL,
+    MEMORY_PROMPT,
+    NO_HANDOFF_WARNING,
+    RESUME_PROMPT,
+    HubCheck,
     LaunchError,
     agents_json,
     build_plan,
+    hub_check,
+    hub_warnings,
     load_agents,
     parse_agent,
     parse_claude_version,
+    resume_prompt,
     selfcheck_warnings,
 )
 from orch.selfcheck import CurrentCheck
@@ -542,3 +558,241 @@ def test_the_real_hub_agents_convert() -> None:
     assert agents["orch-explorer"]["model"] == "haiku"
     assert agents["orch-reviewer"]["model"] == "sonnet"
     assert (hub / "config" / "main.md").read_text().strip()
+
+
+# orch open --resume (ADR 0033)
+
+
+def test_resume_constants_match_the_design() -> None:
+    assert HANDOFF_NAME == "handoff.md"
+    assert HANDOFF_MAX_BYTES == 65536
+    assert HUB_FETCH_TIMEOUT_SEC == 30
+    assert RESUME_PROMPT.format(path="/x/handoff.md") == (
+        "새 세션입니다. /x/handoff.md를 읽고, "
+        "orch status로 확인한 뒤 작업을 재개하세요."
+    )
+    assert MEMORY_PROMPT == "새 세션입니다. 메모리에 저장된 작업을 재개하세요."
+
+
+def test_a_handoff_file_gives_the_resume_prompt(tmp_path: Path) -> None:
+    path = tmp_path / HANDOFF_NAME
+    path.write_text("x" * HANDOFF_MAX_BYTES, encoding="utf-8")
+    assert resume_prompt(tmp_path) == (RESUME_PROMPT.format(path=str(path)), ())
+
+
+def test_the_handoff_contents_are_not_read(tmp_path: Path) -> None:
+    path = tmp_path / HANDOFF_NAME
+    path.write_text("secret\n", encoding="utf-8")
+    path.chmod(0)
+    try:
+        prompt, warnings = resume_prompt(tmp_path)
+    finally:
+        path.chmod(0o600)
+    assert prompt == RESUME_PROMPT.format(path=str(path))
+    assert warnings == ()
+
+
+def test_no_handoff_file_resumes_from_memory(tmp_path: Path) -> None:
+    assert resume_prompt(tmp_path) == (MEMORY_PROMPT, (NO_HANDOFF_WARNING,))
+    assert resume_prompt(tmp_path / "missing") == (MEMORY_PROMPT, (NO_HANDOFF_WARNING,))
+
+
+def test_an_oversized_handoff_file_resumes_from_memory(tmp_path: Path) -> None:
+    (tmp_path / HANDOFF_NAME).write_text(
+        "x" * (HANDOFF_MAX_BYTES + 1), encoding="utf-8"
+    )
+    assert resume_prompt(tmp_path) == (MEMORY_PROMPT, (BAD_HANDOFF_WARNING,))
+
+
+def test_a_handoff_directory_resumes_from_memory(tmp_path: Path) -> None:
+    (tmp_path / HANDOFF_NAME).mkdir()
+    assert resume_prompt(tmp_path) == (MEMORY_PROMPT, (BAD_HANDOFF_WARNING,))
+
+
+def test_a_handoff_symlink_resumes_from_memory(tmp_path: Path) -> None:
+    real = tmp_path / "real.md"
+    real.write_text("x\n", encoding="utf-8")
+    (tmp_path / HANDOFF_NAME).symlink_to(real)
+    assert resume_prompt(tmp_path) == (MEMORY_PROMPT, (BAD_HANDOFF_WARNING,))
+
+
+def test_plan_appends_the_prompt_after_a_separator(layout: dict[str, Path]) -> None:
+    base = plan(layout).argv
+    result = plan(layout, prompt=MEMORY_PROMPT)
+    assert result.argv == (*base, "--", MEMORY_PROMPT)
+    assert base[-1] == "--remote-control"
+
+
+def test_plan_without_a_prompt_is_unchanged(layout: dict[str, Path]) -> None:
+    assert plan(layout, prompt=None).argv == plan(layout).argv
+
+
+def test_plan_refuses_an_empty_prompt(layout: dict[str, Path]) -> None:
+    with pytest.raises(LaunchError):
+        plan(layout, prompt="")
+
+
+@pytest.fixture
+def git_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    gitconfig = tmp_path / "gitconfig"
+    gitconfig.write_text(
+        "[user]\n\tname = t\n\temail = t@example.com\n[init]\n\tdefaultBranch = main\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(gitconfig))
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+    monkeypatch.setenv("GIT_AUTHOR_DATE", "2026-11-01T00:00:00+00:00")
+    monkeypatch.setenv("GIT_COMMITTER_DATE", "2026-11-01T00:00:00+00:00")
+
+
+def git(cwd: Path, *args: str) -> str:
+    done = subprocess.run(
+        ["git", "-C", str(cwd), *args], capture_output=True, text=True, check=True
+    )
+    return done.stdout.strip()
+
+
+def commit(repo: Path, name: str) -> None:
+    (repo / f"{name}.txt").write_text(name, encoding="utf-8")
+    git(repo, "add", ".")
+    git(repo, "commit", "-qm", name)
+
+
+@pytest.fixture
+def clones(tmp_path: Path, git_env: None) -> tuple[Path, Path]:
+    origin = tmp_path / "origin.git"
+    subprocess.run(["git", "init", "-q", "--bare", str(origin)], check=True)
+    work = tmp_path / "work"
+    subprocess.run(["git", "clone", "-q", str(origin), str(work)], check=True)
+    commit(work, "base")
+    git(work, "tag", "v0.26.5")
+    git(work, "push", "-q", "origin", "main", "v0.26.5")
+    hub = tmp_path / "hubclone"
+    subprocess.run(["git", "clone", "-q", str(origin), str(hub)], check=True)
+    return work, hub
+
+
+def test_a_matching_hub_reports_its_newest_tag(clones: tuple[Path, Path]) -> None:
+    _, hub = clones
+    assert hub_check(hub) == HubCheck(head_matches=True, latest="0.26.5")
+
+
+def test_a_hub_behind_origin_does_not_match_after_the_fetch(
+    clones: tuple[Path, Path],
+) -> None:
+    work, hub = clones
+    commit(work, "next")
+    git(work, "push", "-q", "origin", "main")
+    assert hub_check(hub).head_matches is False
+    assert git(hub, "rev-parse", "origin/main") == git(work, "rev-parse", "HEAD")
+
+
+def test_a_hub_with_a_local_commit_does_not_match(clones: tuple[Path, Path]) -> None:
+    _, hub = clones
+    commit(hub, "local")
+    assert hub_check(hub).head_matches is False
+
+
+def test_a_failed_fetch_is_unchecked(clones: tuple[Path, Path]) -> None:
+    _, hub = clones
+    git(hub, "remote", "set-url", "origin", str(hub.parent / "gone.git"))
+    assert hub_check(hub).head_matches is None
+
+
+def test_a_hub_that_is_not_a_repository_is_unchecked(tmp_path: Path) -> None:
+    (tmp_path / "plain").mkdir()
+    assert hub_check(tmp_path / "plain") == HubCheck(head_matches=None, latest=None)
+
+
+class FakeRun:
+    def __init__(self, answers: dict[str, object]) -> None:
+        self.answers = answers
+        self.calls: list[tuple[list[str], float]] = []
+
+    def __call__(
+        self, argv: Sequence[str], timeout: float
+    ) -> subprocess.CompletedProcess[str]:
+        argv = list(argv)
+        self.calls.append((argv, timeout))
+        key = " ".join(argv[3:])
+        answer = self.answers.get(key, (0, ""))
+        if isinstance(answer, BaseException):
+            raise answer
+        code, out = answer  # type: ignore[misc]
+        return subprocess.CompletedProcess(argv, code, out, "")
+
+
+def test_hub_check_runs_the_exact_commands(tmp_path: Path) -> None:
+    run = FakeRun(
+        {
+            "rev-parse HEAD": (0, "abc\n"),
+            "rev-parse origin/main": (0, "abc\n"),
+            "tag --list v*": (0, "v0.9.0\nv0.10.0\nx\n"),
+        }
+    )
+    assert hub_check(tmp_path, run=run) == HubCheck(head_matches=True, latest="0.10.0")
+    prefix = [versions.GIT, "-C", str(tmp_path)]
+    assert run.calls[:3] == [
+        ([*prefix, "fetch", "origin", "main"], HUB_FETCH_TIMEOUT_SEC),
+        ([*prefix, "rev-parse", "HEAD"], HUB_FETCH_TIMEOUT_SEC),
+        ([*prefix, "rev-parse", "origin/main"], HUB_FETCH_TIMEOUT_SEC),
+    ]
+
+
+@pytest.mark.parametrize(
+    "answers",
+    [
+        {"fetch origin main": (1, "")},
+        {"fetch origin main": subprocess.TimeoutExpired(["git"], 30)},
+        {"fetch origin main": OSError("no git")},
+        {"rev-parse HEAD": (128, "")},
+        {"rev-parse origin/main": (128, "")},
+    ],
+)
+def test_hub_check_never_raises(tmp_path: Path, answers: dict[str, object]) -> None:
+    run = FakeRun(answers)
+    assert hub_check(tmp_path, run=run).head_matches is None
+
+
+def test_a_failed_fetch_skips_the_comparison(tmp_path: Path) -> None:
+    run = FakeRun({"fetch origin main": (1, "")})
+    hub_check(tmp_path, run=run)
+    assert not any("rev-parse" in argv for argv, _ in run.calls)
+
+
+@pytest.mark.parametrize(
+    ("check", "installed", "expected"),
+    [
+        (HubCheck(head_matches=True, latest=None), "0.26.5", ()),
+        (HubCheck(head_matches=True, latest="0.26.5"), "0.26.5", ()),
+        (HubCheck(head_matches=True, latest="0.26.4"), "0.26.5", ()),
+        (
+            HubCheck(head_matches=True, latest="0.27.0"),
+            "0.26.5",
+            ("설치된 orch 0.26.5가 최신 태그 v0.27.0보다 낮습니다.",),
+        ),
+        (
+            HubCheck(head_matches=True, latest="0.26.10"),
+            "0.26.9",
+            ("설치된 orch 0.26.9가 최신 태그 v0.26.10보다 낮습니다.",),
+        ),
+        (HubCheck(head_matches=False, latest=None), "0.26.5", (HUB_STALE_WARNING,)),
+        (HubCheck(head_matches=None, latest=None), "0.26.5", (HUB_UNCHECKED_WARNING,)),
+        (
+            HubCheck(head_matches=False, latest="1.0.0"),
+            "0.26.5",
+            (HUB_STALE_WARNING, "설치된 orch 0.26.5가 최신 태그 v1.0.0보다 낮습니다."),
+        ),
+        (HubCheck(head_matches=True, latest="1.0.0"), "0.27.0.dev1", ()),
+    ],
+)
+def test_hub_warnings(
+    check: HubCheck, installed: str, expected: tuple[str, ...]
+) -> None:
+    assert hub_warnings(check, installed) == expected
+
+
+def test_hub_check_writes_nothing_to_the_environment() -> None:
+    before = dict(os.environ)
+    hub_check(Path("/nonexistent-hub"), run=FakeRun({"fetch origin main": (1, "")}))
+    assert dict(os.environ) == before

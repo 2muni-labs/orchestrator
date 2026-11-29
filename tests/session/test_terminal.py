@@ -745,3 +745,70 @@ def test_a_main_pane_check_with_exit_127_is_unavailable(
     terminal = opened(fake, record)
     fake.fail["has-session"] = (127, "not found")
     assert terminal.main_pane_status(CLAUDE) is MainPaneStatus.UNAVAILABLE
+
+
+# respawn_main (orch open --resume, ADR 0033)
+
+
+def test_respawn_main_restarts_the_recorded_main_pane(
+    fake: FakeTmux, record: Path
+) -> None:
+    save_record(record, PaneRecord(session=SESSION, main_pane="%7", created=("%8",)))
+    terminal = TmuxTerminal(SESSION, record, runner=fake, tmux="/opt/tmux")
+    pane = terminal.respawn_main(
+        cwd=Path("/repo"),
+        env={"ORCH_TARGET": "orchestrator", "ORCH_HUB": "/hub"},
+        command=["/bin/claude", "--remote-control", "--", "새 세션입니다."],
+    )
+    assert pane == "%7"
+    assert fake.calls == [
+        [
+            "/opt/tmux",
+            "respawn-pane",
+            "-k",
+            "-t",
+            "%7",
+            "-c",
+            "/repo",
+            "-e",
+            "ORCH_TARGET=orchestrator",
+            "-e",
+            "ORCH_HUB=/hub",
+            "/bin/claude",
+            "--remote-control",
+            "--",
+            "새 세션입니다.",
+        ]
+    ]
+    assert load_record(record) == PaneRecord(
+        session=SESSION, main_pane="%7", created=("%8",)
+    )
+
+
+def test_respawn_main_refuses_an_empty_command(fake: FakeTmux, record: Path) -> None:
+    save_record(record, PaneRecord(session=SESSION, main_pane="%7"))
+    with pytest.raises(TerminalError):
+        TmuxTerminal(SESSION, record, runner=fake).respawn_main(
+            cwd=Path("/repo"), env={}, command=[]
+        )
+    assert fake.calls == []
+
+
+def test_respawn_main_needs_this_sessions_record(fake: FakeTmux, record: Path) -> None:
+    terminal = TmuxTerminal(SESSION, record, runner=fake)
+    with pytest.raises(TerminalError):
+        terminal.respawn_main(cwd=Path("/repo"), env={}, command=["claude"])
+    save_record(record, PaneRecord(session="orch-other", main_pane="%7"))
+    with pytest.raises(TerminalError):
+        terminal.respawn_main(cwd=Path("/repo"), env={}, command=["claude"])
+    assert fake.calls == []
+
+
+def test_respawn_main_reports_a_tmux_failure(fake: FakeTmux, record: Path) -> None:
+    save_record(record, PaneRecord(session=SESSION, main_pane="%7"))
+    fake.fail["respawn-pane"] = (1, "can't find pane: %7")
+    with pytest.raises(TerminalError):
+        TmuxTerminal(SESSION, record, runner=fake).respawn_main(
+            cwd=Path("/repo"), env={}, command=["claude"]
+        )
+    assert load_record(record) == PaneRecord(session=SESSION, main_pane="%7")
