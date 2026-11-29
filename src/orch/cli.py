@@ -547,13 +547,14 @@ def _upgrade(
     def now() -> datetime:
         return datetime.now(UTC)
 
-    def send(event: str, tag: str) -> None:
+    def send(event: str, tag: str, target: str) -> None:
         notify.send(
             event,
             settings=settings,
             orch_home=orch_home,
             home=Path.home(),
             now=now(),
+            target=target,
             level=tag,
         )
 

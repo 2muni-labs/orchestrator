@@ -159,6 +159,7 @@ def test_the_output_is_the_report_and_the_exit_code_follows_the_outcome(
         restored_db=True,
         hub_updated=True,
         resumed=("sample",),
+        stale=("other",),
     )
     result = orch("upgrade", unchecked=code != 0)
     assert result == (
@@ -175,6 +176,7 @@ def test_the_output_is_the_report_and_the_exit_code_follows_the_outcome(
             "restored_db": True,
             "hub_updated": True,
             "resumed": ["sample"],
+            "stale": ["other"],
         },
     )
 
@@ -324,7 +326,7 @@ def test_a_token_failure_is_a_lookup_failure(
     assert raised == [True]
 
 
-def test_notifications_carry_the_tag_as_the_level(
+def test_notifications_carry_the_tag_as_the_level_and_the_target(
     orch: Call,
     env: Env,
     captured: Captured,
@@ -338,9 +340,15 @@ def test_notifications_carry_the_tag_as_the_level(
         return notify.Outcome.DISABLED
 
     monkeypatch.setattr(notify, "send", fake_send)
-    captured.during = lambda built: built.notify("upgrade_done", "v0.27.0")
+
+    def during(built: UpgradeEnv) -> None:
+        built.notify("upgrade_done", "v0.27.0", "sample")
+        built.notify("upgrade_failed", "v0.27.0", "")
+
+    captured.during = during
     assert orch("upgrade")[0] == 0
-    assert [event for event, _ in sent] == ["upgrade_done"]
+    assert [event for event, _ in sent] == ["upgrade_done", "upgrade_failed"]
+    assert [kwargs["target"] for _, kwargs in sent] == ["sample", ""]
     kwargs = sent[0][1]
     assert kwargs["level"] == "v0.27.0"
     assert kwargs["orch_home"] == env.orch_home

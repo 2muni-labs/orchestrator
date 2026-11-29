@@ -80,6 +80,8 @@ def message(event: str, *, target: str = "", task_id: str = "") -> str:
         text += f" target={target}"
     if task_id:
         text += f" task={task_id}"
+    if event == "upgrade_done" and target:
+        text += f" next=orch open {target} --resume"
     return text
 
 

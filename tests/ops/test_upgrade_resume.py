@@ -500,7 +500,7 @@ def test_resume_sessions_opens_every_due_target_in_name_order(
     record_install(world, NOW - timedelta(minutes=50))
     env = session_env(world, runner, "zeta", "alpha", "idle")
     resumed = resume_sessions(world.conn, env, installed_at=NOW - timedelta(minutes=50))
-    assert resumed == ("alpha", "zeta")
+    assert resumed == (("alpha", "zeta"), ())
     assert runner.opens() == [
         [str(ORCH), "open", "alpha", "--resume", "--no-attach"],
         [str(ORCH), "open", "zeta", "--resume", "--no-attach"],
@@ -521,8 +521,26 @@ def test_a_refused_or_failed_open_is_left_out(
     env = session_env(world, runner, "alpha", "beta", "gamma")
     assert resume_sessions(
         world.conn, env, installed_at=NOW - timedelta(minutes=50)
-    ) == ("gamma",)
+    ) == (("gamma",), ("alpha", "beta"))
     assert len(runner.opens()) == 3
+
+
+def test_resume_sessions_reports_stale_sessions_it_left(
+    world: World, runner: SessionRunner
+) -> None:
+    make_due(world, runner, "busy", "%3")
+    add_task(world.conn, "m-a", TaskState.RUNNING, "busy")
+    make_due(world, runner, "typing", "%4")
+    wait(world.conn, "typing", kind="wait_end", note="user_prompt_submit")
+    make_due(world, runner, "nohandoff", "%5")
+    (world.orch_home / "nohandoff" / "handoff.md").unlink()
+    make_due(world, runner, "fresh", "%6").etime = "05:00"
+    make_due(world, runner, "gone", "%7").display_code = 1
+    env = session_env(world, runner, "busy", "typing", "nohandoff", "fresh", "gone")
+    assert resume_sessions(
+        world.conn, env, installed_at=NOW - timedelta(minutes=50)
+    ) == ((), ("busy", "nohandoff", "typing"))
+    assert runner.opens() == []
 
 
 def test_resume_sessions_uses_the_rule_change_time(
@@ -537,7 +555,7 @@ def test_resume_sessions_uses_the_rule_change_time(
 
     monkeypatch.setattr(upgrade, "rules_changed_at", changed)
     env = session_env(world, runner, "sample")
-    assert resume_sessions(world.conn, env, installed_at=None) == ("sample",)
+    assert resume_sessions(world.conn, env, installed_at=None) == (("sample",), ())
     assert calls == [world.repos.hub]
 
 
@@ -565,6 +583,8 @@ def test_an_install_resumes_the_stale_idle_session(
     report = run_with(world, runner, "sample")
     assert report.outcome is UpgradeOutcome.INSTALLED
     assert report.resumed == ("sample",)
+    assert report.stale == ()
+    assert world.notes == []
     assert world.record()["last"]["resumed"] == ["sample"]
     assert runner.opens() == [[str(ORCH), "open", "sample", "--resume", "--no-attach"]]
 
@@ -630,6 +650,44 @@ def test_a_held_lock_resumes_nothing(world: World, runner: SessionRunner) -> Non
     assert runner.calls == []
 
 
+def test_an_install_notifies_each_stale_session_it_left(
+    world: World, runner: SessionRunner
+) -> None:
+    world.repos.release_tag("v0.27.0")
+    make_due(world, runner, "beta", "%4")
+    wait(world.conn, "beta", kind="wait_end", note="user_prompt_submit")
+    make_due(world, runner, "alpha", "%3")
+    wait(world.conn, "alpha", kind="wait_end", note="user_prompt_submit")
+    wait(world.conn, "alpha", note="permission_prompt")
+    make_due(world, runner, "gamma", "%5")
+    report = run_with(world, runner, "alpha", "beta", "gamma", "none")
+    assert report.outcome is UpgradeOutcome.INSTALLED
+    assert (report.resumed, report.stale) == (("gamma",), ("alpha", "beta"))
+    assert world.notes == [
+        ("upgrade_done", "v0.27.0", "alpha"),
+        ("upgrade_done", "v0.27.0", "beta"),
+    ]
+    assert world.record()["last"]["stale"] == ["alpha", "beta"]
+
+
+@pytest.mark.parametrize("case", ["none", "busy"])
+def test_stale_sessions_are_only_notified_after_an_install(
+    world: World, runner: SessionRunner, case: str
+) -> None:
+    record_install(world, NOW - timedelta(minutes=50))
+    if case == "busy":
+        world.repos.release_tag("v0.27.0")
+        add_task(world.conn, "m-a", TaskState.RUNNING, "other")
+    make_due(world, runner, "sample", "%3")
+    wait(world.conn, "sample", kind="wait_end", note="user_prompt_submit")
+    report = run_with(world, runner, "sample")
+    assert report.outcome is (
+        UpgradeOutcome.BUSY if case == "busy" else UpgradeOutcome.NONE
+    )
+    assert report.stale == ("sample",)
+    assert world.notes == []
+
+
 # Fixes from the #689 review
 
 
@@ -650,20 +708,27 @@ def test_a_dry_run_after_a_moved_tag_sends_no_notification(world: World) -> None
     assert world.notes == []
 
 
-def test_a_failing_notification_does_not_stop_the_run(world: World) -> None:
+def test_a_failing_notification_does_not_stop_the_run(
+    world: World, runner: SessionRunner
+) -> None:
     world.repos.release_tag("v0.27.0")
+    make_due(world, runner, "alpha", "%3")
+    make_due(world, runner, "beta", "%4")
+    for target in ("alpha", "beta"):
+        wait(world.conn, target, kind="wait_end", note="user_prompt_submit")
     sent: list[str] = []
 
-    def broken(event: str, tag: str) -> None:
-        sent.append(event)
+    def broken(event: str, tag: str, target: str) -> None:
+        sent.append(target)
         raise OSError("ntfy down")
 
-    env = replace(world.env(), notify=broken)
+    env = replace(session_env(world, runner, "alpha", "beta"), notify=broken)
     report = run_upgrade(
         world.conn, env, auto=True, enabled=True, tag=None, dry_run=False
     )
     assert report.outcome is UpgradeOutcome.INSTALLED
-    assert sent == ["upgrade_done"]
+    assert sent == ["alpha", "beta"]
+    assert report.stale == ("alpha", "beta")
     assert world.record()["installed_at"] == NOW.isoformat()
     assert world.pauses() == []
 

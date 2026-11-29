@@ -80,6 +80,7 @@ class UpgradeReport:
     restored_db: bool = False
     hub_updated: bool = False
     resumed: tuple[str, ...] = ()
+    stale: tuple[str, ...] = ()
 
 
 Runner = Callable[..., subprocess.CompletedProcess[str]]
@@ -96,7 +97,7 @@ class UpgradeEnv:
     installed_version: str
     run: Runner
     release: Callable[[str], github.Release | None]
-    notify: Callable[[str, str], None]
+    notify: Callable[[str, str, str], None]
     now: Callable[[], datetime]
     targets: tuple[str, ...] = ()
     tmux: Path | None = None
@@ -147,14 +148,30 @@ def resume_due(
     now: datetime,
 ) -> bool:
     """Return whether the main session of target should be resumed now."""
+    check = _resume_check(
+        conn, env, target, installed_at=installed_at, rules_at=rules_at, now=now
+    )
+    return check == "due"
+
+
+def _resume_check(
+    conn: sqlite3.Connection,
+    env: UpgradeEnv,
+    target: str,
+    *,
+    installed_at: datetime | None,
+    rules_at: datetime | None,
+    now: datetime,
+) -> str | None:
+    """Return "due", "stale" (stale but not due) or None (not known to be stale)."""
     if env.tmux is None or env.orch is None:
-        return False
+        return None
     root = env.orch_home / target
     expected_session = f"orch-{target}"
     try:
         record = terminal.load_record(terminal.record_path(root))
         if record is None or record.session != expected_session:
-            return False
+            return None
         display = env.run(
             [
                 str(env.tmux),
@@ -167,29 +184,32 @@ def resume_due(
             timeout=TMUX_TIMEOUT_SEC,
         )
         if display.returncode != 0:
-            return False
+            return None
         session, pid, dead = display.stdout.strip().split(" ")
         if (
             session != expected_session
             or re.fullmatch(r"[0-9]+", pid) is None
             or dead != "0"
         ):
-            return False
+            return None
         elapsed = env.run([PS, "-o", "etime=", "-p", pid], timeout=TMUX_TIMEOUT_SEC)
         if elapsed.returncode != 0:
-            return False
+            return None
         started = now - parse_etime(elapsed.stdout)
         if not (
             (installed_at is not None and started < installed_at)
             or (rules_at is not None and started < rules_at)
         ):
-            return False
+            return None
+    except Exception:
+        return None
+    try:
         handoff = (root / "handoff.md").stat()
         if (
             not stat.S_ISREG(handoff.st_mode)
             or datetime.fromtimestamp(handoff.st_mtime, UTC) <= started
         ):
-            return False
+            return "stale"
         wait = conn.execute(
             """SELECT kind, note, at FROM events
             WHERE kind IN ('wait_start', 'wait_end') AND target = ?
@@ -197,36 +217,47 @@ def resume_due(
             (target,),
         ).fetchone()
         if wait is None or wait[:2] != ("wait_start", "idle_prompt"):
-            return False
+            return "stale"
         if now - datetime.fromisoformat(wait[2]) < RESUME_IDLE:
-            return False
-        return not store.list_tasks(conn, states=ACTIVE_STATES, target=target)
+            return "stale"
+        if store.list_tasks(conn, states=ACTIVE_STATES, target=target):
+            return "stale"
+        return "due"
     except Exception:
-        return False
+        return "stale"
 
 
 def resume_sessions(
     conn: sqlite3.Connection, env: UpgradeEnv, *, installed_at: datetime | None
-) -> tuple[str, ...]:
-    """Resume every due main session and return the targets resumed."""
+) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    """Resume every due main session.
+
+    Return the targets resumed and the targets whose stale session was left as it
+    is, because a condition did not hold or orch open failed.
+    """
     now = env.now()
     rules_at = rules_changed_at(env.hub)
     resumed: list[str] = []
+    stale: list[str] = []
     for target in sorted(env.targets):
-        if not resume_due(
+        check = _resume_check(
             conn, env, target, installed_at=installed_at, rules_at=rules_at, now=now
-        ):
+        )
+        if check is None:
             continue
-        try:
-            result = env.run(
-                [str(env.orch), "open", target, "--resume", "--no-attach"],
-                timeout=OPEN_TIMEOUT_SEC,
-            )
-        except Exception:
-            continue
-        if result.returncode == 0:
-            resumed.append(target)
-    return tuple(resumed)
+        if check == "due":
+            try:
+                result = env.run(
+                    [str(env.orch), "open", target, "--resume", "--no-attach"],
+                    timeout=OPEN_TIMEOUT_SEC,
+                )
+            except Exception:
+                result = None
+            if result is not None and result.returncode == 0:
+                resumed.append(target)
+                continue
+        stale.append(target)
+    return tuple(resumed), tuple(stale)
 
 
 def parse_tag(tag: str) -> tuple[int, int, int]:
@@ -618,7 +649,6 @@ def run_upgrade(
         notification = None
         if outcome == UpgradeOutcome.INSTALLED:
             installed_at = env.now().isoformat()
-            notification = "upgrade_done"
         elif (
             outcome
             in (
@@ -639,7 +669,7 @@ def run_upgrade(
             notification = "upgrade_failed"
         if notification is not None:
             with suppress(Exception):
-                env.notify(notification, report.tag or "")
+                env.notify(notification, report.tag or "", "")
 
         if outcome in (UpgradeOutcome.NONE, UpgradeOutcome.INSTALLED) or (
             outcome == UpgradeOutcome.BUSY
@@ -652,7 +682,13 @@ def run_upgrade(
                     parsed = datetime.fromisoformat(installed_at)
                     if parsed.utcoffset() is not None:
                         install_time = parsed
-            resumed = resume_sessions(conn, env, installed_at=install_time)
-            report = replace(report, hub_updated=hub_updated, resumed=resumed)
+            resumed, stale = resume_sessions(conn, env, installed_at=install_time)
+            report = replace(
+                report, hub_updated=hub_updated, resumed=resumed, stale=stale
+            )
+            if outcome == UpgradeOutcome.INSTALLED:
+                for target in stale:
+                    with suppress(Exception):
+                        env.notify("upgrade_done", report.tag or "", target)
         _write_record(path, report, installed_at, tags)
         return report

@@ -254,7 +254,7 @@ class World:
             installed_version=self.runner.installed,
             run=self.runner,
             release=self.releases,
-            notify=lambda event, tag: self.notes.append((event, tag)),
+            notify=self.note,
             now=self.clock,
         )
 
@@ -274,6 +274,9 @@ class World:
             tag=tag,
             dry_run=dry_run,
         )
+
+    def note(self, event: str, tag: str, target: str) -> None:
+        self.notes.append((event, tag) if not target else (event, tag, target))
 
     @property
     def record_path(self) -> Path:
@@ -813,7 +816,7 @@ def test_an_install_backs_up_installs_checks_and_records(world: World) -> None:
         assert payload["hook_event_name"] == "PreToolUse"
     assert {call.timeout for call in calls[1:]} == {CHECK_TIMEOUT_SEC}
     assert world.pauses() == []
-    assert world.notes == [("upgrade_done", "v0.27.0")]
+    assert world.notes == []
     record = world.record()
     assert record["installed_at"] == NOW.isoformat()
     assert record["last"]["outcome"] == "installed"
