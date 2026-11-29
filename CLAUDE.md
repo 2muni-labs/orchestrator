@@ -89,12 +89,20 @@ outside the sandbox, before that code merges.
 
 - After step 9, update the hub clone's `main` to `origin/main`. `orch open` reads the
   main rules and agent definitions from the hub clone.
-- Changed code runs only after a merge, a new tag and an upgrade the user approves:
-  confirm that `orch status` shows no running task, back up `~/.orch/state.db` with
-  `sqlite3 ~/.orch/state.db ".backup <file>"`, then `uv tool install --reinstall` the
-  new tag. A plain `cp` misses the write-ahead log and leaves a stale copy.
-- The user creates a version tag only after the version pull request merges, on the
-  resulting `main` commit. Never ask for a tag before that merge.
+- Changed code runs only after a merge, a new tag and an install (ADR 0033).
+- Tags: from the v0.27.0 version pull request on, the `release` workflow creates
+  `v<version>` and its GitHub Release on the merge commit. Never create, move or
+  delete a tag, and never ask the user for one. The `release tags` ruleset refuses
+  moving and deleting a tag; it cannot refuse creating one, so this rule is what
+  keeps the bot from it. If the workflow fails, report it with the run link.
+- Install: from v0.27.0 on, `orch.upgrade` runs `orch upgrade --auto` every 10
+  minutes; read its result in `~/.orch/upgrade.json` and `~/.orch/service/orch.upgrade.log`.
+  Never run `uv tool install` yourself. The one exception is the v0.27.0 bootstrap,
+  which has no `orch upgrade` yet: confirm that `orch status` shows no running task,
+  back up `~/.orch/state.db` with `sqlite3 ~/.orch/state.db ".backup <file>"`, run
+  `uv tool install --reinstall "orch @ git+file://$ORCH_HUB@v0.27.0"` (the `@<tag>`
+  form; uv 0.13.4 ignores `?rev=`), then `orch service install`. A plain `cp` misses
+  the write-ahead log and leaves a stale copy.
 - `orch run` runs the agents by the absolute paths in `~/.orch/config`, not through
   `PATH` or a mise shim, because a shim follows the current directory's mise
   settings. The usage limit check reads only the current run's log.
