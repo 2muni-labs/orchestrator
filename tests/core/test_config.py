@@ -1273,3 +1273,36 @@ def test_an_invalid_mise_path_is_an_error(tmp_path: Path, text: str) -> None:
     write_config(tmp_path, text)
     with pytest.raises(ConfigError):
         load_config(tmp_path)
+
+
+# [upgrade]
+
+
+def test_upgrade_auto_defaults_to_true(tmp_path: Path) -> None:
+    assert load_config(tmp_path).upgrade_auto is True
+    assert Config().upgrade_auto is True
+    write_config(tmp_path, "[upgrade]\n")
+    assert load_config(tmp_path).upgrade_auto is True
+
+
+@pytest.mark.parametrize("value", [True, False])
+def test_upgrade_auto_is_read(tmp_path: Path, value: bool) -> None:
+    write_config(tmp_path, f"[upgrade]\nauto = {str(value).lower()}\n")
+    assert load_config(tmp_path).upgrade_auto is value
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "[upgrade]\nauto = 1\n",
+        "[upgrade]\nauto = 0\n",
+        '[upgrade]\nauto = "false"\n',
+        "[upgrade]\nauto = []\n",
+        "[upgrade]\ninterval = 600\n",
+        "upgrade = true\n",
+    ],
+)
+def test_bad_upgrade_settings_are_refused(tmp_path: Path, text: str) -> None:
+    write_config(tmp_path, text)
+    with pytest.raises(ConfigError):
+        load_config(tmp_path)

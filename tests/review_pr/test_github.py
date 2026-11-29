@@ -1649,3 +1649,97 @@ def test_a_failing_edit_raises(gh: FakeGh) -> None:
     gh.write()
     with pytest.raises(GitHubError):
         edit_body()
+
+
+# get_release (orch upgrade, ADR 0033). Answers shaped like gh 2.102.0 on 2026-11-29.
+
+RELEASE_REPO = "2muni-labs/orchestrator"
+
+
+def release_json(**overrides: object) -> dict:
+    value = {
+        "url": f"https://api.github.com/repos/{RELEASE_REPO}/releases/1",
+        "tag_name": "v0.27.0",
+        "name": "v0.27.0",
+        "draft": False,
+        "prerelease": False,
+        "author": {"login": "github-actions[bot]", "type": "Bot"},
+    }
+    value.update(overrides)
+    return value
+
+
+def answer_release(
+    gh: FakeGh, value: object, *, code: int = 0, stderr: str = ""
+) -> None:
+    gh.stdout = value if isinstance(value, str) else json.dumps(value)
+    gh.code = code
+    gh.stderr = stderr
+    gh.write()
+
+
+def test_get_release_runs_the_exact_command(gh: FakeGh) -> None:
+    answer_release(gh, release_json())
+    release = github.get_release(github=RELEASE_REPO, tag="v0.27.0", token=TOKEN)
+    assert release == github.Release(
+        tag="v0.27.0", draft=False, prerelease=False, author="github-actions[bot]"
+    )
+    assert gh.calls() == [["api", f"repos/{RELEASE_REPO}/releases/tags/v0.27.0"]]
+    assert gh.env()["GH_TOKEN"] == TOKEN
+
+
+def test_get_release_reads_draft_prerelease_and_author(gh: FakeGh) -> None:
+    answer_release(
+        gh, release_json(draft=True, prerelease=True, author={"login": "2muni"})
+    )
+    release = github.get_release(github=RELEASE_REPO, tag="v0.27.0", token=TOKEN)
+    assert (release.draft, release.prerelease, release.author) == (True, True, "2muni")
+
+
+def test_a_missing_release_is_none(gh: FakeGh) -> None:
+    answer_release(
+        gh,
+        '{"message":"Not Found","status":"404"}',
+        code=1,
+        stderr="gh: Not Found (HTTP 404)\n",
+    )
+    assert github.get_release(github=RELEASE_REPO, tag="v9.9.9", token=TOKEN) is None
+
+
+def test_another_release_failure_raises(gh: FakeGh) -> None:
+    answer_release(gh, "", code=1, stderr="gh: Server Error (HTTP 502)\n")
+    with pytest.raises(GitHubError):
+        github.get_release(github=RELEASE_REPO, tag="v0.27.0", token=TOKEN)
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "not json",
+        [],
+        release_json(tag_name="v0.27.1"),
+        release_json(tag_name=None),
+        release_json(draft="false"),
+        release_json(prerelease=None),
+        release_json(author=None),
+        release_json(author={"login": 7}),
+        {key: value for key, value in release_json().items() if key != "draft"},
+    ],
+)
+def test_get_release_refuses_unexpected_answers(gh: FakeGh, value: object) -> None:
+    answer_release(gh, value)
+    with pytest.raises(GitHubError):
+        github.get_release(github=RELEASE_REPO, tag="v0.27.0", token=TOKEN)
+
+
+@pytest.mark.parametrize("tag", ["0.27.0", "v0.27", "v0.27.0-rc1", "v0.27.0/x", ""])
+def test_get_release_refuses_a_bad_tag_without_calling_gh(gh: FakeGh, tag: str) -> None:
+    with pytest.raises(ValueError):
+        github.get_release(github=RELEASE_REPO, tag=tag, token=TOKEN)
+    assert gh.calls() == []
+
+
+def test_get_release_refuses_a_bad_repository_without_calling_gh(gh: FakeGh) -> None:
+    with pytest.raises(GitHubError):
+        github.get_release(github="not a repo", tag="v0.27.0", token=TOKEN)
+    assert gh.calls() == []

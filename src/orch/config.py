@@ -124,6 +124,7 @@ class Config:
     gate_timeout_min: int = GATE_TIMEOUT_DEFAULT_MIN
     selfcheck_min_age_days: int = SELFCHECK_MIN_AGE_DEFAULT_DAYS
     selfcheck_hold: tuple[str, ...] = ()
+    upgrade_auto: bool = True
 
 
 def _absolute_path(value: object) -> Path:
@@ -541,6 +542,7 @@ def load_config(home: Path) -> Config:
             "doctor",
             "gate",
             "selfcheck",
+            "upgrade",
         },
     )
     backend = data.get("terminal_backend", "tmux")
@@ -598,6 +600,10 @@ def load_config(home: Path) -> Config:
         for item in selfcheck_hold
     ):
         raise ConfigError("Invalid selfcheck hold list")
+    upgrade = _table(data.get("upgrade", {}), {"auto"})
+    upgrade_auto = upgrade.get("auto", True)
+    if not isinstance(upgrade_auto, bool):
+        raise ConfigError("upgrade auto must be a boolean")
     patterns_data = _table(data.get("usage_limit_patterns", {}), {"codex", "claude"})
     defaults = (
         "usage limit",
@@ -636,4 +642,5 @@ def load_config(home: Path) -> Config:
         gate_timeout_min=gate_timeout_min,
         selfcheck_min_age_days=selfcheck_min_age_days,
         selfcheck_hold=tuple(selfcheck_hold),
+        upgrade_auto=upgrade_auto,
     )

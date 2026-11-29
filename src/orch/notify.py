@@ -50,6 +50,8 @@ def validate_event(event: str) -> None:
             "selfcheck_failed",
             "agent_unverified",
             "fulltest_failed",
+            "upgrade_done",
+            "upgrade_failed",
         }
         and not re.fullmatch(r"doctor_[a-z0-9_]+", event)
     ):
@@ -65,7 +67,7 @@ def dedup_key(
         raise ValueError("Test notifications do not use deduplication")
     if event == "quota":
         return "quota"
-    if event.startswith("doctor_"):
+    if event.startswith(("doctor_", "upgrade_")):
         return f"{target}|{event}|{task_id}|{level}"
     return f"{target}|{event}|{task_id}"
 
