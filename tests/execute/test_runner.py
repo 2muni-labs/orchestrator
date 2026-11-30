@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from orch import gate, lanes, results, runner, store
+from orch import gate, lanes, proxy, results, runner, store
 from orch.config import Config, Target, TargetPaths, target_paths
 from orch.gate import ScopeViolations
 from orch.gitops import GitError, create_worktree, fetch
@@ -2130,3 +2130,49 @@ def test_the_run_tmpdir_is_removed_when_the_proxy_fails(
     result = run(conn, repo, paths, home, "timeout", ORCH_FAKE_PROXY=mode)
     assert result.failure_reason is FailureReason.ABORTED
     assert list(root.iterdir()) == []
+
+
+def spy_proxies(monkeypatch: pytest.MonkeyPatch) -> list[proxy.AllowlistProxy]:
+    """Record every proxy a run makes, to see that each one was stopped."""
+    made: list[proxy.AllowlistProxy] = []
+    real = proxy.AllowlistProxy
+
+    class Spy(real):  # type: ignore[misc, valid-type]
+        def __init__(self, *args: object, **options: object) -> None:
+            super().__init__(*args, **options)  # type: ignore[arg-type]
+            made.append(self)
+
+    monkeypatch.setattr(proxy, "AllowlistProxy", Spy)
+    return made
+
+
+@pytest.mark.parametrize("where", ["build_command", "set_run_process"])
+def test_an_interrupt_stops_the_proxy_and_removes_the_run_tmpdir(
+    conn: sqlite3.Connection,
+    repo: Path,
+    paths: TargetPaths,
+    home: Path,
+    worktree: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    where: str,
+) -> None:
+    root = tmp_path / "run-tmp"
+    root.mkdir()
+    monkeypatch.setattr(tempfile, "tempdir", str(root))
+    monkeypatch.setattr(runner, "TERM_GRACE_SEC", 2)
+    made = spy_proxies(monkeypatch)
+
+    def interrupt(*args: object, **options: object) -> None:
+        raise KeyboardInterrupt
+
+    module = lanes if where == "build_command" else store
+    monkeypatch.setattr(module, where, interrupt)
+    with pytest.raises(KeyboardInterrupt):
+        run(conn, repo, paths, home, "timeout")
+    assert len(made) == 1
+    assert made[0].alive() is False
+    assert made[0]._stopped.is_set()
+    assert list(root.iterdir()) == []
+    assert task_of(conn).state is TaskState.JUDGING
+    assert run_of(conn).failure_reason is FailureReason.ABORTED

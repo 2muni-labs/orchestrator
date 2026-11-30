@@ -890,6 +890,25 @@ def test_an_oversized_head_gets_400(h: Harness) -> None:
     assert p.denials()[0].reason == "malformed"
 
 
+def test_a_terminator_that_ends_past_the_limit_gets_400(h: Harness) -> None:
+    p = h.started()
+    client = h.connect()
+    start = b"CONNECT chatgpt.com:443 HTTP/1.1\r\nX: "
+    end = b"\r\n\r\n"
+    head = start + b"a" * (HEAD_LIMIT - len(start) - len(end) + 1) + end
+    assert len(head) == HEAD_LIMIT + 1
+    try:
+        # A short first piece lets one recv carry the terminator past the limit.
+        client.sendall(head[:100])
+        client.sendall(head[100:])
+    except OSError:
+        pass
+    assert read_to_eof(client).startswith(b"HTTP/1.1 400 Bad Request\r\n")
+    assert h.upstream.calls == []
+    assert wait_until(lambda: len(p.events()) == 1)
+    assert p.denials()[0].reason == "malformed"
+
+
 def test_a_head_exactly_at_the_limit_is_read(h: Harness) -> None:
     p = h.started()
     client = h.connect()
@@ -956,7 +975,8 @@ def test_a_finished_connection_frees_its_slot(h: Harness) -> None:
     first.sendall(connect_request("evil.net:443"))
     assert read_to_eof(first).startswith(b"HTTP/1.1 403")
     assert wait_until(lambda: len(p.events()) == 1)
-    time.sleep(0.3)
+    # The slot is free once the worker leaves its finally block.
+    assert wait_until(lambda: p._active == 0 and not p._sockets)
     second = h.connect()
     second.sendall(connect_request("chatgpt.com:443"))
     assert read_response(second) == ESTABLISHED
@@ -998,6 +1018,49 @@ def test_busy_connections_start_no_worker_thread(
     assert wait_until(lambda: len(p.events()) == 6)
     assert [e.reason for e in p.denials()] == ["busy"] * 5
     assert names.count("orch-proxy-connection") == 1
+
+
+def test_busy_connections_are_not_tracked_or_counted(h: Harness) -> None:
+    p = h.started(max_connections=1)
+    first = h.connect()
+    first.sendall(connect_request("chatgpt.com:443"))
+    assert read_response(first) == ESTABLISHED
+    # The first connection's client and upstream sockets.
+    with p._lock:
+        tracked = set(p._sockets)
+        workers = set(p._workers)
+    assert len(tracked) == 2
+    for _ in range(3):
+        busy = h.connect()
+        assert read_to_eof(busy) == deny_response("503 Service Unavailable")
+    assert wait_until(lambda: len(p.denials()) == 3)
+    with p._lock:
+        assert p._active == 1
+        assert p._sockets == tracked
+        assert p._workers == workers
+
+
+def test_a_busy_log_failure_stops_the_proxy_without_a_503(h: Harness) -> None:
+    p = h.started(max_connections=1)
+    first = h.connect()
+    first.sendall(connect_request("chatgpt.com:443"))
+    assert read_response(first) == ESTABLISHED
+    assert len(h.log_lines()) == 1
+    read_end, write_end = os.pipe()
+    os.close(read_end)
+    try:
+        # Swap a broken pipe in under the log's descriptor number.
+        with p._lock:
+            assert p._log_fd is not None
+            os.dup2(write_end, p._log_fd)
+        busy = h.connect()
+        assert b"503" not in read_to_eof(busy)
+        assert wait_until(lambda: not p.alive())
+        assert h.listener.closed.is_set()
+        assert read_to_eof(first) == b""
+        assert [e.reason for e in p.denials()] == ["busy"]
+    finally:
+        os.close(write_end)
 
 
 def test_a_busy_client_that_takes_no_reply_does_not_hold_the_proxy(

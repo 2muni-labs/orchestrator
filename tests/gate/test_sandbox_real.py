@@ -573,6 +573,47 @@ def test_a_codex_review_run_writes_only_its_output(
     assert run_codex_profile(codex_world, 'echo t > "$TMPDIR/t"', review=True) == 0
 
 
+ODD_HOME = "home (1) x"
+# Names next to ODD_HOME that a profile path read as a pattern would also match.
+ODD_NEIGHBORS = ["home 1 x", "home (1) xy", "home (1) x2"]
+
+
+@pytest.fixture
+def odd_codex_world(codex_world: dict[str, Path], tmp_path: Path) -> dict[str, Path]:
+    home = tmp_path / ODD_HOME
+    (home / ".codex").mkdir(parents=True)
+    for name in ODD_NEIGHBORS:
+        (tmp_path / name / ".codex").mkdir(parents=True)
+    return {**codex_world, "home": home, "codex_home": home / ".codex"}
+
+
+@pytest.mark.parametrize("review", [False, True])
+def test_a_codex_home_with_spaces_and_parentheses_is_written(
+    odd_codex_world: dict[str, Path], review: bool
+) -> None:
+    path = odd_codex_world["codex_home"] / "logs_2.sqlite"
+    command = f"echo w > {shlex.quote(str(path))}"
+    assert run_codex_profile(odd_codex_world, command, review=review) == 0
+    assert path.read_text() == "w\n"
+
+
+@pytest.mark.parametrize("review", [False, True])
+@pytest.mark.parametrize("neighbor", ODD_NEIGHBORS)
+@pytest.mark.parametrize("name", ["logs_2.sqlite", "sessions/x.jsonl"])
+def test_a_path_next_to_an_odd_codex_home_is_refused(
+    odd_codex_world: dict[str, Path],
+    tmp_path: Path,
+    review: bool,
+    neighbor: str,
+    name: str,
+) -> None:
+    path = tmp_path / neighbor / ".codex" / name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    command = f"echo w > {shlex.quote(str(path))}"
+    assert run_codex_profile(odd_codex_world, command, review=review) != 0
+    assert not path.exists()
+
+
 def test_a_codex_run_reaches_only_the_proxy_port(
     codex_world: dict[str, Path], two_listeners: tuple[int, int]
 ) -> None:
