@@ -243,7 +243,11 @@ def _parser() -> argparse.ArgumentParser:
     upgrade_mode = upgrade_parser.add_mutually_exclusive_group()
     upgrade_mode.add_argument("--auto", action="store_true")
     upgrade_mode.add_argument("--tag")
+    upgrade_mode.add_argument("--resume-only", action="store_true")
     upgrade_parser.add_argument("--dry-run", action="store_true")
+    commands.add_parser("handoff").add_subparsers(
+        dest="handoff_command", required=True
+    ).add_parser("done")
     return parser
 
 
@@ -505,6 +509,8 @@ def _upgrade(
     args: argparse.Namespace, secrets: list[str]
 ) -> tuple[int, dict[str, object]]:
     """Run orch upgrade and report its outcome."""
+    if args.resume_only:
+        raise NotImplementedError
     if args.tag is not None:
         try:
             upgrade.parse_tag(args.tag)
@@ -584,6 +590,11 @@ def _upgrade(
         "ok": report.outcome != upgrade.UpgradeOutcome.FAILED,
         **asdict(report),
     }
+
+
+def _handoff_done() -> tuple[int, dict[str, object]]:
+    """Record the end of the main session's bundle after checking its handoff."""
+    raise NotImplementedError
 
 
 def _fulltest(
@@ -918,6 +929,8 @@ def _execute(
         return _fulltest(args, secrets)
     if args.command == "upgrade":
         return _upgrade(args, secrets)
+    if args.command == "handoff":
+        return _handoff_done()
     if args.command == "explore":
         name = os.environ.get("ORCH_TARGET")
         if not name:

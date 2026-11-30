@@ -23,6 +23,7 @@ from orch.upgrade import (
     PS,
     RESUME_CONFIRM,
     RESUME_IDLE,
+    RESUME_IDLE_BUNDLE,
     RULE_PATHS,
     TMUX_TIMEOUT_SEC,
     UpgradeEnv,
@@ -32,6 +33,7 @@ from orch.upgrade import (
     resume_due,
     resume_sessions,
     rules_changed_at,
+    run_resume_only,
     run_upgrade,
 )
 from test_upgrade import (  # noqa: F401
@@ -984,3 +986,317 @@ def test_a_held_lock_checks_nothing(world: World, runner: SessionRunner) -> None
         report = run_with(world, runner, "alpha")
     assert report.stuck == ()
     assert main_events(world.conn, "resume_stuck") == []
+
+
+# Bundle end signal (ADR 0034)
+
+
+def bundle_end(conn: sqlite3.Connection, target: str, at: datetime | str) -> int:
+    value = at if isinstance(at, str) else at.isoformat()
+    return store.record_main_event(
+        conn, kind="bundle_end", target=target, actor="main", at=value
+    )
+
+
+def make_bundle_due(
+    world: World, runner: SessionRunner, target: str, pane: str
+) -> Session:
+    """A fresh session whose bundle ended and which has waited idle for a minute."""
+    item = make_due(world, runner, target, pane)
+    bundle_end(world.conn, target, NOW - timedelta(minutes=20))
+    world.conn.execute("DELETE FROM events WHERE kind = 'wait_start'")
+    wait(world.conn, target, at=NOW - timedelta(minutes=1))
+    return item
+
+
+def fresh(world: World, runner: SessionRunner, target: str = "sample") -> bool:
+    """resume_due for a session that is not stale: no install, no rule change."""
+    return due(world, runner, target, installed_at=None, rules_at=None)
+
+
+def test_the_bundle_idle_constant_matches_the_design() -> None:
+    assert RESUME_IDLE_BUNDLE == timedelta(minutes=1)
+
+
+def test_a_bundle_end_after_the_start_makes_a_fresh_session_due(
+    world: World, runner: SessionRunner
+) -> None:
+    make_bundle_due(world, runner, "sample", "%3")
+    assert fresh(world, runner) is True
+
+
+def test_a_fresh_session_without_a_bundle_end_is_not_due(
+    world: World, runner: SessionRunner
+) -> None:
+    make_due(world, runner, "sample", "%3")
+    assert fresh(world, runner) is False
+
+
+def test_a_bundle_end_before_the_start_does_not_count(
+    world: World, runner: SessionRunner
+) -> None:
+    make_bundle_due(world, runner, "sample", "%3")
+    world.conn.execute("DELETE FROM events WHERE kind = 'bundle_end'")
+    bundle_end(world.conn, "sample", STARTED - timedelta(seconds=1))
+    assert fresh(world, runner) is False
+
+
+def test_a_bundle_end_of_another_target_does_not_count(
+    world: World, runner: SessionRunner
+) -> None:
+    make_bundle_due(world, runner, "sample", "%3")
+    world.conn.execute("DELETE FROM events WHERE kind = 'bundle_end'")
+    bundle_end(world.conn, "other", NOW - timedelta(minutes=20))
+    assert fresh(world, runner) is False
+
+
+@pytest.mark.parametrize("at", ["not a time", "2026-11-30T02:50:00"])
+def test_a_bundle_end_with_an_unreadable_time_does_not_count(
+    world: World, runner: SessionRunner, at: str
+) -> None:
+    make_bundle_due(world, runner, "sample", "%3")
+    world.conn.execute("DELETE FROM events WHERE kind = 'bundle_end'")
+    bundle_end(world.conn, "sample", at)
+    assert fresh(world, runner) is False
+
+
+def test_an_unreadable_bundle_end_does_not_hide_a_valid_one(
+    world: World, runner: SessionRunner
+) -> None:
+    make_bundle_due(world, runner, "sample", "%3")
+    bundle_end(world.conn, "sample", "not a time")
+    assert fresh(world, runner) is True
+
+
+def test_a_bundle_end_waits_one_minute_of_idle(
+    world: World, runner: SessionRunner
+) -> None:
+    make_bundle_due(world, runner, "sample", "%3")
+    world.conn.execute("DELETE FROM events WHERE kind = 'wait_start'")
+    wait(world.conn, "sample", at=NOW - timedelta(seconds=59))
+    assert fresh(world, runner) is False
+
+
+def test_a_stale_session_with_a_bundle_end_also_waits_one_minute(
+    world: World, runner: SessionRunner
+) -> None:
+    make_bundle_due(world, runner, "sample", "%3")
+    assert due(world, runner) is True
+
+
+def test_a_stale_session_without_a_bundle_end_still_waits_ten_minutes(
+    world: World, runner: SessionRunner
+) -> None:
+    make_due(world, runner, "sample", "%3")
+    world.conn.execute("DELETE FROM events WHERE kind = 'wait_start'")
+    wait(world.conn, "sample", at=NOW - timedelta(minutes=9))
+    assert due(world, runner) is False
+
+
+def test_a_bundle_end_still_needs_a_newer_handoff(
+    world: World, runner: SessionRunner
+) -> None:
+    make_bundle_due(world, runner, "sample", "%3")
+    write_handoff(world.orch_home, "sample", STARTED - timedelta(minutes=1))
+    assert fresh(world, runner) is False
+
+
+def test_a_bundle_end_still_needs_an_idle_prompt(
+    world: World, runner: SessionRunner
+) -> None:
+    make_bundle_due(world, runner, "sample", "%3")
+    wait(world.conn, "sample", kind="wait_end", note="user_prompt_submit")
+    assert fresh(world, runner) is False
+
+
+def test_a_bundle_end_still_waits_for_active_tasks(
+    world: World, runner: SessionRunner
+) -> None:
+    make_bundle_due(world, runner, "sample", "%3")
+    add_task(world.conn, "m-a", TaskState.RUNNING, "sample")
+    assert fresh(world, runner) is False
+
+
+def test_resume_sessions_resumes_a_fresh_session_after_its_bundle_end(
+    world: World, runner: SessionRunner
+) -> None:
+    make_bundle_due(world, runner, "sample", "%3")
+    env = session_env(world, runner, "sample")
+    assert resume_sessions(world.conn, env, installed_at=None) == (("sample",), ())
+    assert runner.opens() == [[str(ORCH), "open", "sample", "--resume", "--no-attach"]]
+    assert [row[1] for row in main_events(world.conn, "resume_spawned")] == ["sample"]
+
+
+def test_a_fresh_session_that_is_not_due_yet_is_not_reported_stale(
+    world: World, runner: SessionRunner
+) -> None:
+    make_bundle_due(world, runner, "sample", "%3")
+    world.conn.execute("DELETE FROM events WHERE kind = 'wait_start'")
+    wait(world.conn, "sample", at=NOW - timedelta(seconds=30))
+    env = session_env(world, runner, "sample")
+    assert resume_sessions(world.conn, env, installed_at=None) == ((), ())
+    assert runner.opens() == []
+
+
+def test_a_run_upgrade_also_resumes_after_a_bundle_end(
+    world: World, runner: SessionRunner
+) -> None:
+    make_bundle_due(world, runner, "sample", "%3")
+    report = run_with(world, runner, "sample")
+    assert report.outcome is UpgradeOutcome.NONE
+    assert report.resumed == ("sample",)
+
+
+# run_resume_only
+
+
+def resume_only(
+    world: World, runner: SessionRunner, *targets: str, **kwargs: object
+) -> upgrade.UpgradeReport:
+    env = replace(session_env(world, runner, *targets), **kwargs)  # type: ignore[arg-type]
+    return run_resume_only(world.conn, env, enabled=True)
+
+
+def test_resume_only_resumes_after_a_bundle_end_without_uv(
+    world: World, runner: SessionRunner
+) -> None:
+    make_bundle_due(world, runner, "sample", "%3")
+    report = resume_only(world, runner, "sample", uv=None)
+    assert report == upgrade.UpgradeReport(
+        outcome=UpgradeOutcome.NONE,
+        previous=OLD,
+        started_at=NOW.isoformat(),
+        resumed=("sample",),
+    )
+    assert runner.opens() == [[str(ORCH), "open", "sample", "--resume", "--no-attach"]]
+
+
+def test_resume_only_reads_the_install_time_from_the_record(
+    world: World, runner: SessionRunner
+) -> None:
+    record_install(world, NOW - timedelta(minutes=50))
+    make_due(world, runner, "sample", "%3")
+    assert resume_only(world, runner, "sample").resumed == ("sample",)
+
+
+@pytest.mark.parametrize("value", ["not a time", "2026-11-30T02:10:00", None])
+def test_resume_only_ignores_an_unreadable_install_time(
+    world: World, runner: SessionRunner, value: str | None
+) -> None:
+    body = {"installed_at": value, "tags": {}}
+    world.record_path.write_text(json.dumps(body), encoding="utf-8")
+    make_due(world, runner, "sample", "%3")
+    report = resume_only(world, runner, "sample")
+    assert report.outcome is UpgradeOutcome.NONE
+    assert report.resumed == ()
+    assert runner.opens() == []
+
+
+def test_resume_only_reports_stale_sessions_it_left(
+    world: World, runner: SessionRunner
+) -> None:
+    record_install(world, NOW - timedelta(minutes=50))
+    make_due(world, runner, "sample", "%3")
+    wait(world.conn, "sample", kind="wait_end", note="user_prompt_submit")
+    report = resume_only(world, runner, "sample")
+    assert (report.resumed, report.stale) == ((), ("sample",))
+    assert world.notes == []
+
+
+def test_resume_only_reports_stuck_sessions(
+    world: World, runner: SessionRunner
+) -> None:
+    spawned(world.conn, "alpha", NOW - timedelta(minutes=30))
+    report = resume_only(world, runner, "alpha")
+    assert report.stuck == ("alpha",)
+    assert world.notes == [("resume_stuck", "", "alpha")]
+
+
+def test_resume_only_checks_stuck_before_it_resumes(
+    world: World, runner: SessionRunner
+) -> None:
+    make_bundle_due(world, runner, "sample", "%3")
+    report = resume_only(world, runner, "sample")
+    assert (report.resumed, report.stuck) == (("sample",), ())
+    assert world.notes == []
+
+
+def test_a_failing_stuck_check_does_not_stop_resume_only(
+    world: World, runner: SessionRunner, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def broken(conn: sqlite3.Connection, env: UpgradeEnv) -> tuple[str, ...]:
+        raise sqlite3.OperationalError("locked")
+
+    monkeypatch.setattr(upgrade, "check_stuck", broken)
+    make_bundle_due(world, runner, "sample", "%3")
+    report = resume_only(world, runner, "sample")
+    assert (report.stuck, report.resumed) == ((), ("sample",))
+
+
+def test_resume_only_does_nothing_of_an_upgrade(
+    world: World, runner: SessionRunner, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    forwarded: list[Path] = []
+    monkeypatch.setattr(
+        upgrade, "_fast_forward", lambda hub: forwarded.append(hub) or True
+    )
+    world.repos.release_tag("v0.27.0")
+    record_install(world, NOW - timedelta(minutes=50))
+    before = world.record_path.read_bytes()
+    make_bundle_due(world, runner, "sample", "%3")
+    report = resume_only(world, runner, "sample")
+    assert report.outcome is UpgradeOutcome.NONE
+    assert report.tag is None
+    assert world.runner.calls == []
+    assert world.releases.calls == []
+    assert forwarded == []
+    assert world.record_path.read_bytes() == before
+    assert world.pauses() == []
+    assert world.notes == []
+    assert [call.args[:2] for call in runner.calls if call.args[0] == str(ORCH)] == [
+        [str(ORCH), "open"]
+    ]
+
+
+def test_resume_only_writes_no_record(world: World, runner: SessionRunner) -> None:
+    make_bundle_due(world, runner, "sample", "%3")
+    resume_only(world, runner, "sample")
+    assert not world.record_path.exists()
+
+
+def test_resume_only_when_disabled_does_nothing(
+    world: World, runner: SessionRunner
+) -> None:
+    make_bundle_due(world, runner, "sample", "%3")
+    spawned(world.conn, "alpha", NOW - timedelta(minutes=30))
+    env = session_env(world, runner, "sample", "alpha")
+    report = run_resume_only(world.conn, env, enabled=False)
+    assert report == upgrade.UpgradeReport(
+        outcome=UpgradeOutcome.DISABLED, previous=OLD, started_at=NOW.isoformat()
+    )
+    assert runner.calls == []
+    assert main_events(world.conn, "resume_stuck") == []
+
+
+def test_resume_only_with_a_held_lock_is_busy(
+    world: World, runner: SessionRunner
+) -> None:
+    import fcntl
+
+    make_bundle_due(world, runner, "sample", "%3")
+    spawned(world.conn, "alpha", NOW - timedelta(minutes=30))
+    with (world.orch_home / "upgrade.lock").open("a") as stream:
+        fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        report = resume_only(world, runner, "sample", "alpha")
+    assert (report.outcome, report.reason) == (UpgradeOutcome.BUSY, "locked")
+    assert (report.resumed, report.stale, report.stuck) == ((), (), ())
+    assert runner.calls == []
+    assert main_events(world.conn, "resume_stuck") == []
+
+
+def test_resume_only_releases_the_lock(world: World, runner: SessionRunner) -> None:
+    import fcntl
+
+    resume_only(world, runner, "sample")
+    with (world.orch_home / "upgrade.lock").open("a") as stream:
+        fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)

@@ -28,6 +28,7 @@ BUSY_TIMEOUT: Final = timedelta(hours=2)
 BUSY_RETRY: Final = timedelta(minutes=30)
 BACKUP_KEEP: Final = 10
 RESUME_IDLE: Final = timedelta(minutes=10)
+RESUME_IDLE_BUNDLE: Final = timedelta(minutes=1)
 RESUME_CONFIRM: Final = timedelta(minutes=5)
 TMUX_TIMEOUT_SEC: Final = 10
 OPEN_TIMEOUT_SEC: Final = 120
@@ -652,6 +653,13 @@ def _run_locked(
     if dry_run:
         return replace(report, outcome=UpgradeOutcome.READY)
     return _install_and_check(conn, env, report, tag)
+
+
+def run_resume_only(
+    conn: sqlite3.Connection, env: UpgradeEnv, *, enabled: bool
+) -> UpgradeReport:
+    """Confirm earlier resumes and resume due main sessions, without upgrading."""
+    raise NotImplementedError
 
 
 def run_upgrade(

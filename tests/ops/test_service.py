@@ -119,10 +119,20 @@ def test_a_uv_beside_tmux_is_not_repeated() -> None:
     )
 
 
-def test_every_plist_carries_the_uv_directory() -> None:
+def test_every_plist_but_resume_carries_the_uv_directory() -> None:
     for label in LABELS:
+        if label == "orch.resume":
+            continue
         environment = plist(label, uv=UV)["EnvironmentVariables"]
         assert environment["PATH"] == agent_path(orch=ORCH, tmux=TMUX, uv=UV)
+
+
+def test_the_resume_agent_never_carries_uv() -> None:
+    environment = plist("orch.resume", uv=UV)["EnvironmentVariables"]
+    assert environment == {
+        "ORCH_HUB": str(HUB),
+        "PATH": agent_path(orch=ORCH, tmux=TMUX),
+    }
 
 
 def test_install_writes_the_uv_directory_into_every_plist(
@@ -132,7 +142,8 @@ def test_install_writes_the_uv_directory_into_every_plist(
     for label in LABELS:
         with (agents(home) / f"{label}.plist").open("rb") as stream:
             value = plistlib.load(stream)
-        assert "/opt/uv/bin" in value["EnvironmentVariables"]["PATH"].split(":")
+        path = value["EnvironmentVariables"]["PATH"].split(":")
+        assert ("/opt/uv/bin" in path) is (label != "orch.resume")
 
 
 def test_the_path_keeps_the_first_of_a_repeated_directory() -> None:
@@ -172,6 +183,7 @@ def test_the_labels_match_the_design() -> None:
         "orch.track",
         "orch.fulltest",
         "orch.upgrade",
+        "orch.resume",
     )
 
 
@@ -184,6 +196,7 @@ def test_the_labels_match_the_design() -> None:
         ("orch.track", ["track", "sync", "--all"]),
         ("orch.fulltest", ["fulltest", "--all"]),
         ("orch.upgrade", ["upgrade", "--auto"]),
+        ("orch.resume", ["upgrade", "--resume-only"]),
     ],
 )
 def test_each_agent_runs_the_absolute_orch(label: str, arguments: list[str]) -> None:
@@ -251,6 +264,10 @@ def test_the_track_agent_runs_every_ten_minutes_and_not_at_load() -> None:
 
 def test_the_upgrade_agent_runs_every_ten_minutes_and_not_at_load() -> None:
     assert schedule_keys(plist("orch.upgrade")) == {"StartInterval": 600}
+
+
+def test_the_resume_agent_runs_every_minute_and_not_at_load() -> None:
+    assert schedule_keys(plist("orch.resume")) == {"StartInterval": 60}
 
 
 def test_the_fulltest_agent_runs_once_a_day_and_not_at_load() -> None:
@@ -456,7 +473,14 @@ def test_uninstall_keeps_a_plist_it_could_not_unload_and_continues(
     report = uninstall(home=home, uid=UID, run=fake)
     assert report == ServiceReport(
         ok=False,
-        done=("orch.doctor", "orch.gc", "orch.track", "orch.fulltest", "orch.upgrade"),
+        done=(
+            "orch.doctor",
+            "orch.gc",
+            "orch.track",
+            "orch.fulltest",
+            "orch.upgrade",
+            "orch.resume",
+        ),
         failed=("orch.session bootout exit=5",),
     )
     assert (agents(home) / "orch.session.plist").exists()

@@ -355,3 +355,126 @@ def test_notifications_carry_the_tag_as_the_level_and_the_target(
     assert kwargs["level"] == "v0.27.0"
     assert kwargs["orch_home"] == env.orch_home
     assert kwargs["home"] == env.home
+
+
+# --resume-only (ADR 0034)
+
+
+@pytest.fixture
+def resumed(monkeypatch: pytest.MonkeyPatch) -> Captured:
+    result = Captured()
+
+    def fake(conn, upgrade_env: UpgradeEnv, **kwargs: object) -> UpgradeReport:
+        result.calls.append({"env": upgrade_env, **kwargs})
+        return result.report
+
+    monkeypatch.setattr(upgrade, "run_resume_only", fake)
+    return result
+
+
+def test_resume_only_runs_only_the_resume(
+    orch: Call,
+    env: Env,
+    captured: Captured,
+    resumed: Captured,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    write_targets(env)
+    directory = tools(tmp_path, monkeypatch, "orch", "tmux")
+    code, data = orch("upgrade", "--resume-only")
+    assert code == 0, data
+    assert captured.calls == []
+    assert len(resumed.calls) == 1
+    call = resumed.calls[0]
+    assert set(call) == {"env", "enabled"}
+    assert call["enabled"] is True
+    built: UpgradeEnv = call["env"]
+    assert built.uv is None
+    assert built.orch == directory / "orch"
+    assert built.tmux == directory / "tmux"
+    assert built.targets == ("orchestrator", "other")
+    assert built.hub == env.hub
+    assert built.orch_home == env.orch_home
+
+
+def test_resume_only_reads_the_auto_switch(
+    orch: Call, env: Env, captured: Captured, resumed: Captured
+) -> None:
+    write_targets(env)
+    write_config(env, "[upgrade]\nauto = false\n")
+    resumed.report = UpgradeReport(
+        outcome=UpgradeOutcome.DISABLED, previous="0.26.5", started_at=STARTED
+    )
+    code, data = orch("upgrade", "--resume-only")
+    assert code == 0
+    assert resumed.calls[0]["enabled"] is False
+    assert data["outcome"] == "disabled"
+    assert captured.calls == []
+
+
+@pytest.mark.parametrize(
+    ("outcome", "code"),
+    [
+        (UpgradeOutcome.NONE, 0),
+        (UpgradeOutcome.BUSY, 0),
+        (UpgradeOutcome.DISABLED, 0),
+    ],
+)
+def test_resume_only_outputs_its_report(
+    orch: Call,
+    env: Env,
+    resumed: Captured,
+    outcome: UpgradeOutcome,
+    code: int,
+) -> None:
+    write_targets(env)
+    resumed.report = UpgradeReport(
+        outcome=outcome,
+        previous="0.26.5",
+        started_at=STARTED,
+        reason="locked" if outcome is UpgradeOutcome.BUSY else None,
+        resumed=("sample",),
+        stale=("other",),
+        stuck=("third",),
+    )
+    assert orch("upgrade", "--resume-only") == (
+        code,
+        {
+            "ok": True,
+            "outcome": outcome.value,
+            "previous": "0.26.5",
+            "started_at": STARTED,
+            "reason": "locked" if outcome is UpgradeOutcome.BUSY else None,
+            "tag": None,
+            "skipped_tag": None,
+            "backup": None,
+            "restored_db": False,
+            "hub_updated": False,
+            "resumed": ["sample"],
+            "stale": ["other"],
+            "stuck": ["third"],
+        },
+    )
+
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        ("upgrade", "--resume-only", "--auto"),
+        ("upgrade", "--resume-only", "--tag", "v0.27.0"),
+        ("upgrade", "--resume-only", "--dry-run"),
+        ("upgrade", "--resume-only", "extra"),
+    ],
+)
+def test_resume_only_refuses_other_switches(
+    orch: Call,
+    env: Env,
+    captured: Captured,
+    resumed: Captured,
+    args: tuple[str, ...],
+) -> None:
+    write_targets(env)
+    assert_error(orch(*args, unchecked=True), USAGE, "usage")
+    assert captured.calls == []
+    assert resumed.calls == []
