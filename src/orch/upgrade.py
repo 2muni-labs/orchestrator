@@ -28,6 +28,7 @@ BUSY_TIMEOUT: Final = timedelta(hours=2)
 BUSY_RETRY: Final = timedelta(minutes=30)
 BACKUP_KEEP: Final = 10
 RESUME_IDLE: Final = timedelta(minutes=10)
+RESUME_IDLE_BUNDLE: Final = timedelta(minutes=1)
 RESUME_CONFIRM: Final = timedelta(minutes=5)
 TMUX_TIMEOUT_SEC: Final = 10
 OPEN_TIMEOUT_SEC: Final = 120
@@ -156,6 +157,28 @@ def resume_due(
     return check == "due"
 
 
+def _aware_timestamp(value: str | None) -> datetime | None:
+    if value is not None:
+        with suppress(TypeError, ValueError):
+            parsed = datetime.fromisoformat(value)
+            if parsed.utcoffset() is not None:
+                return parsed
+    return None
+
+
+def _bundle_ended(conn: sqlite3.Connection, target: str, started: datetime) -> bool:
+    events = conn.execute(
+        """SELECT at FROM events WHERE kind = 'bundle_end' AND target = ?
+        ORDER BY id DESC""",
+        (target,),
+    )
+    for (at,) in events:
+        ended = _aware_timestamp(at)
+        if ended is not None and ended > started:
+            return True
+    return False
+
+
 def _resume_check(
     conn: sqlite3.Connection,
     env: UpgradeEnv,
@@ -165,7 +188,7 @@ def _resume_check(
     rules_at: datetime | None,
     now: datetime,
 ) -> str | None:
-    """Return "due", "stale" (stale but not due) or None (not known to be stale)."""
+    """Return the resume decision for a main session."""
     if env.tmux is None or env.orch is None:
         return None
     root = env.orch_home / target
@@ -198,20 +221,23 @@ def _resume_check(
         if elapsed.returncode != 0:
             return None
         started = now - parse_etime(elapsed.stdout)
-        if not (
-            (installed_at is not None and started < installed_at)
-            or (rules_at is not None and started < rules_at)
-        ):
-            return None
+        stale = (installed_at is not None and started < installed_at) or (
+            rules_at is not None and started < rules_at
+        )
     except Exception:
         return None
+    not_due = "stale" if stale else None
     try:
+        bundle_ended = _bundle_ended(conn, target, started)
+        if not stale and not bundle_ended:
+            return None
+        idle = RESUME_IDLE_BUNDLE if bundle_ended else RESUME_IDLE
         handoff = (root / "handoff.md").stat()
         if (
             not stat.S_ISREG(handoff.st_mode)
             or datetime.fromtimestamp(handoff.st_mtime, UTC) <= started
         ):
-            return "stale"
+            return not_due
         wait = conn.execute(
             """SELECT kind, note, at FROM events
             WHERE kind IN ('wait_start', 'wait_end') AND target = ?
@@ -219,14 +245,14 @@ def _resume_check(
             (target,),
         ).fetchone()
         if wait is None or wait[:2] != ("wait_start", "idle_prompt"):
-            return "stale"
-        if now - datetime.fromisoformat(wait[2]) < RESUME_IDLE:
-            return "stale"
+            return not_due
+        if now - datetime.fromisoformat(wait[2]) < idle:
+            return not_due
         if store.list_tasks(conn, states=ACTIVE_STATES, target=target):
-            return "stale"
+            return not_due
         return "due"
     except Exception:
-        return "stale"
+        return not_due
 
 
 def check_stuck(conn: sqlite3.Connection, env: UpgradeEnv) -> tuple[str, ...]:
@@ -654,6 +680,43 @@ def _run_locked(
     return _install_and_check(conn, env, report, tag)
 
 
+def _resume_report(
+    conn: sqlite3.Connection,
+    env: UpgradeEnv,
+    report: UpgradeReport,
+    *,
+    installed_at: str | None,
+) -> UpgradeReport:
+    install_time = _aware_timestamp(installed_at)
+    stuck = ()
+    with suppress(Exception):
+        stuck = check_stuck(conn, env)
+    resumed, stale = resume_sessions(conn, env, installed_at=install_time)
+    return replace(report, resumed=resumed, stale=stale, stuck=stuck)
+
+
+def run_resume_only(
+    conn: sqlite3.Connection, env: UpgradeEnv, *, enabled: bool
+) -> UpgradeReport:
+    """Confirm earlier resumes and resume due main sessions, without upgrading."""
+    report = UpgradeReport(
+        outcome=UpgradeOutcome.NONE,
+        previous=env.installed_version,
+        started_at=env.now().isoformat(),
+    )
+    if not enabled:
+        return replace(report, outcome=UpgradeOutcome.DISABLED)
+
+    with (env.orch_home / "upgrade.lock").open("a") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            return replace(report, outcome=UpgradeOutcome.BUSY, reason="locked")
+
+        installed_at, _ = _read_record(env.orch_home / "upgrade.json")
+        return _resume_report(conn, env, report, installed_at=installed_at)
+
+
 def run_upgrade(
     conn: sqlite3.Connection,
     env: UpgradeEnv,
@@ -725,26 +788,10 @@ def run_upgrade(
             outcome == UpgradeOutcome.BUSY
             and reason in ("tasks", "locks", "busy_timeout")
         ):
-            hub_updated = _fast_forward(env.hub)
-            install_time = None
-            if installed_at is not None:
-                with suppress(ValueError):
-                    parsed = datetime.fromisoformat(installed_at)
-                    if parsed.utcoffset() is not None:
-                        install_time = parsed
-            stuck = ()
-            with suppress(Exception):
-                stuck = check_stuck(conn, env)
-            resumed, stale = resume_sessions(conn, env, installed_at=install_time)
-            report = replace(
-                report,
-                hub_updated=hub_updated,
-                resumed=resumed,
-                stale=stale,
-                stuck=stuck,
-            )
+            report = replace(report, hub_updated=_fast_forward(env.hub))
+            report = _resume_report(conn, env, report, installed_at=installed_at)
             if outcome == UpgradeOutcome.INSTALLED:
-                for target in stale:
+                for target in report.stale:
                     with suppress(Exception):
                         env.notify("upgrade_done", report.tag or "", target)
         _write_record(path, report, installed_at, tags)
