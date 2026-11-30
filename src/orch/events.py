@@ -15,7 +15,10 @@ def read_events(
                       {event_target}, e.session_id, e.from_state, e.to_state,
                       e.actor, e.note, e.at
                FROM events AS e LEFT JOIN tasks AS t ON t.id = e.task_id
-               WHERE e.id > ? AND (e.kind IS NOT NULL OR t.id IS NOT NULL)"""
+               WHERE e.id > ? AND (
+                   (e.kind IS NULL AND t.id IS NOT NULL)
+                   OR e.kind IN ('wait_start', 'wait_end')
+               )"""
     parameters: list[object] = [since]
     if target is not None:
         query += f" AND {event_target} = ?"

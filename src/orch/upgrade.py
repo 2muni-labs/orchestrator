@@ -231,7 +231,42 @@ def _resume_check(
 
 def check_stuck(conn: sqlite3.Connection, env: UpgradeEnv) -> tuple[str, ...]:
     """Record and notify every automatic resume that never started a session."""
-    raise NotImplementedError
+    stuck: list[str] = []
+    for target in sorted(env.targets):
+        with store.transaction(conn):
+            # A newer start or stuck event supersedes the last spawn.
+            event = conn.execute(
+                """SELECT id, kind, at FROM events
+                WHERE target = ? AND kind IN (
+                    'resume_spawned', 'session_start', 'resume_stuck'
+                )
+                ORDER BY id DESC LIMIT 1""",
+                (target,),
+            ).fetchone()
+            if event is None or event[1] != "resume_spawned":
+                continue
+            spawn_id, _, at = event
+            try:
+                spawned_at = datetime.fromisoformat(at)
+            except ValueError, TypeError:
+                continue
+            if spawned_at.utcoffset() is None:
+                continue
+            now = env.now()
+            if now - spawned_at < RESUME_CONFIRM:
+                continue
+            store.record_main_event(
+                conn,
+                kind="resume_stuck",
+                target=target,
+                actor="upgrade",
+                at=now.isoformat(),
+                note=str(spawn_id),
+            )
+        with suppress(Exception):
+            env.notify("resume_stuck", "", target)
+        stuck.append(target)
+    return tuple(stuck)
 
 
 def resume_sessions(
@@ -261,6 +296,14 @@ def resume_sessions(
             except Exception:
                 result = None
             if result is not None and result.returncode == 0:
+                with suppress(Exception):
+                    store.record_main_event(
+                        conn,
+                        kind="resume_spawned",
+                        target=target,
+                        actor="upgrade",
+                        at=env.now().isoformat(),
+                    )
                 resumed.append(target)
                 continue
         stale.append(target)
@@ -689,9 +732,16 @@ def run_upgrade(
                     parsed = datetime.fromisoformat(installed_at)
                     if parsed.utcoffset() is not None:
                         install_time = parsed
+            stuck = ()
+            with suppress(Exception):
+                stuck = check_stuck(conn, env)
             resumed, stale = resume_sessions(conn, env, installed_at=install_time)
             report = replace(
-                report, hub_updated=hub_updated, resumed=resumed, stale=stale
+                report,
+                hub_updated=hub_updated,
+                resumed=resumed,
+                stale=stale,
+                stuck=stuck,
             )
             if outcome == UpgradeOutcome.INSTALLED:
                 for target in stale:

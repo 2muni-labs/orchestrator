@@ -156,6 +156,37 @@ def _payload(stdin_text: str) -> dict[str, object]:
     return value
 
 
+def _record_session_start(
+    conn: sqlite3.Connection, stdin_text: str, *, target: str, now: datetime
+) -> None:
+    try:
+        payload = _payload(stdin_text)
+    except ValueError, RecursionError:
+        payload = {}
+    session_id = payload.get("session_id")
+    if not isinstance(session_id, str) or not re.fullmatch(
+        SESSION_ID_PATTERN, session_id
+    ):
+        session_id = None
+    source = payload.get("source")
+    if not isinstance(source, str) or source not in (
+        "startup",
+        "resume",
+        "clear",
+        "compact",
+    ):
+        source = "other"
+    store.record_main_event(
+        conn,
+        kind="session_start",
+        target=target,
+        actor="hook",
+        at=now.isoformat(),
+        session_id=session_id,
+        note=source,
+    )
+
+
 def handle_session_start(
     stdin_text: str,
     environ: Mapping[str, str],
@@ -177,6 +208,11 @@ def handle_session_start(
         if not path.exists():
             return ""
         with closing(store.connect(path)) as conn:
+            if target:
+                try:
+                    _record_session_start(conn, stdin_text, target=target, now=now)
+                except Exception as exc:
+                    _log(environ, now, "session-start", "event " + type(exc).__name__)
             orphaned = recover(
                 conn,
                 now=now,

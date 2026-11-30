@@ -826,4 +826,14 @@ def record_main_event(
     note: str | None = None,
 ) -> int:
     """Record a main session event (ADR 0034) and return its id."""
-    raise NotImplementedError
+    if kind not in MAIN_EVENT_KINDS:
+        raise ValueError(f"Invalid main event kind: {kind}")
+    with transaction(conn):
+        cursor = conn.execute(
+            """INSERT INTO events (
+                task_id, from_state, to_state, actor, note, at, kind,
+                session_id, target
+            ) VALUES (NULL, NULL, NULL, ?, ?, ?, ?, ?, ?)""",
+            (actor, note, at, kind, session_id, target),
+        )
+        return cursor.lastrowid
