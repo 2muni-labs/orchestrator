@@ -1538,6 +1538,21 @@ def test_find_refuses_an_invalid_answer(gh: FakeGh, answer: object) -> None:
 
 
 @pytest.mark.parametrize(
+    ("github_name", "url"),
+    [
+        ("Owner/Sample", URL),
+        ("owner/sample", "https://github.com/OWNER/Sample/pull/7"),
+    ],
+    ids=["config_case", "url_case"],
+)
+def test_find_compares_the_repository_without_case(
+    gh: FakeGh, github_name: str, url: str
+) -> None:
+    # The repository part matches without case; the URL comes back as gh gave it.
+    assert find(gh, [listed(url=url)], github=github_name) == url
+
+
+@pytest.mark.parametrize(
     "url",
     [
         "https://github.com/other/repo/pull/7",
