@@ -21,11 +21,13 @@ from orch.terminal import PaneRecord, record_path, save_record
 from orch.upgrade import (
     OPEN_TIMEOUT_SEC,
     PS,
+    RESUME_CONFIRM,
     RESUME_IDLE,
     RULE_PATHS,
     TMUX_TIMEOUT_SEC,
     UpgradeEnv,
     UpgradeOutcome,
+    check_stuck,
     parse_etime,
     resume_due,
     resume_sessions,
@@ -778,3 +780,207 @@ def test_an_installed_version_that_is_not_x_y_z_fails_early(
         ).reason
         == "bad_version"
     )
+
+
+# Resume confirmation (ADR 0034)
+
+
+def main_events(conn: sqlite3.Connection, kind: str) -> list[tuple[object, ...]]:
+    return conn.execute(
+        "SELECT id, target, actor, note, at FROM events WHERE kind = ? ORDER BY id",
+        (kind,),
+    ).fetchall()
+
+
+def spawned(conn: sqlite3.Connection, target: str, at: datetime) -> int:
+    return store.record_main_event(
+        conn, kind="resume_spawned", target=target, actor="upgrade", at=at.isoformat()
+    )
+
+
+def test_the_confirm_constant_matches_the_design() -> None:
+    assert RESUME_CONFIRM == timedelta(minutes=5)
+
+
+def test_an_open_that_succeeded_records_resume_spawned(
+    world: World, runner: SessionRunner
+) -> None:
+    make_due(world, runner, "alpha", "%3")
+    make_due(world, runner, "beta", "%4").open_code = 64
+    env = session_env(world, runner, "alpha", "beta")
+    resume_sessions(world.conn, env, installed_at=NOW - timedelta(minutes=50))
+    assert [row[1:] for row in main_events(world.conn, "resume_spawned")] == [
+        ("alpha", "upgrade", None, NOW.isoformat())
+    ]
+
+
+def test_a_failed_spawn_record_keeps_the_target_resumed(
+    world: World, runner: SessionRunner, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    make_due(world, runner, "alpha", "%3")
+
+    def broken(*args: object, **kwargs: object) -> int:
+        raise sqlite3.OperationalError("locked")
+
+    monkeypatch.setattr(store, "record_main_event", broken)
+    env = session_env(world, runner, "alpha")
+    assert resume_sessions(
+        world.conn, env, installed_at=NOW - timedelta(minutes=50)
+    ) == (("alpha",), ())
+
+
+def test_a_spawn_without_a_session_start_after_five_minutes_is_stuck(
+    world: World, runner: SessionRunner
+) -> None:
+    first = spawned(world.conn, "alpha", NOW - timedelta(minutes=5))
+    env = session_env(world, runner, "alpha")
+    assert check_stuck(world.conn, env) == ("alpha",)
+    assert [row[1:] for row in main_events(world.conn, "resume_stuck")] == [
+        ("alpha", "upgrade", str(first), NOW.isoformat())
+    ]
+    assert world.notes == [("resume_stuck", "", "alpha")]
+
+
+def test_a_stuck_spawn_is_reported_once(world: World, runner: SessionRunner) -> None:
+    spawned(world.conn, "alpha", NOW - timedelta(minutes=30))
+    env = session_env(world, runner, "alpha")
+    assert check_stuck(world.conn, env) == ("alpha",)
+    assert check_stuck(world.conn, env) == ()
+    assert len(main_events(world.conn, "resume_stuck")) == 1
+    assert world.notes == [("resume_stuck", "", "alpha")]
+
+
+def test_a_young_spawn_is_not_stuck_yet(world: World, runner: SessionRunner) -> None:
+    spawned(world.conn, "alpha", NOW - timedelta(minutes=4, seconds=59))
+    assert check_stuck(world.conn, session_env(world, runner, "alpha")) == ()
+    assert main_events(world.conn, "resume_stuck") == []
+    assert world.notes == []
+
+
+def test_a_session_start_after_the_spawn_confirms_it(
+    world: World, runner: SessionRunner
+) -> None:
+    spawned(world.conn, "alpha", NOW - timedelta(minutes=30))
+    store.record_main_event(
+        world.conn,
+        kind="session_start",
+        target="alpha",
+        actor="hook",
+        at=(NOW - timedelta(minutes=29)).isoformat(),
+    )
+    assert check_stuck(world.conn, session_env(world, runner, "alpha")) == ()
+    assert world.notes == []
+
+
+def test_only_the_last_spawn_counts(world: World, runner: SessionRunner) -> None:
+    spawned(world.conn, "alpha", NOW - timedelta(minutes=60))
+    store.record_main_event(
+        world.conn,
+        kind="session_start",
+        target="alpha",
+        actor="hook",
+        at=(NOW - timedelta(minutes=59)).isoformat(),
+    )
+    last = spawned(world.conn, "alpha", NOW - timedelta(minutes=10))
+    assert check_stuck(world.conn, session_env(world, runner, "alpha")) == ("alpha",)
+    assert main_events(world.conn, "resume_stuck")[0][3] == str(last)
+
+
+def test_a_session_start_of_another_target_does_not_confirm(
+    world: World, runner: SessionRunner
+) -> None:
+    spawned(world.conn, "alpha", NOW - timedelta(minutes=30))
+    store.record_main_event(
+        world.conn,
+        kind="session_start",
+        target="beta",
+        actor="hook",
+        at=NOW.isoformat(),
+    )
+    spawned(world.conn, "beta", NOW - timedelta(minutes=30))
+    env = session_env(world, runner, "beta", "alpha", "gamma")
+    assert check_stuck(world.conn, env) == ("alpha", "beta")
+    assert world.notes == [
+        ("resume_stuck", "", "alpha"),
+        ("resume_stuck", "", "beta"),
+    ]
+
+
+def test_a_target_outside_the_list_is_not_checked(
+    world: World, runner: SessionRunner
+) -> None:
+    spawned(world.conn, "alpha", NOW - timedelta(minutes=30))
+    assert check_stuck(world.conn, session_env(world, runner, "beta")) == ()
+
+
+@pytest.mark.parametrize("at", ["not a time", "2026-11-30T00:00:00"])
+def test_a_spawn_with_an_unreadable_time_is_skipped(
+    world: World, runner: SessionRunner, at: str
+) -> None:
+    store.record_main_event(
+        world.conn, kind="resume_spawned", target="alpha", actor="upgrade", at=at
+    )
+    spawned(world.conn, "beta", NOW - timedelta(minutes=30))
+    env = session_env(world, runner, "alpha", "beta")
+    assert check_stuck(world.conn, env) == ("beta",)
+
+
+def test_a_failing_notification_still_records_stuck(
+    world: World, runner: SessionRunner
+) -> None:
+    def broken(event: str, tag: str, target: str) -> None:
+        raise RuntimeError("ntfy down")
+
+    spawned(world.conn, "alpha", NOW - timedelta(minutes=30))
+    env = replace(session_env(world, runner, "alpha"), notify=broken)
+    assert check_stuck(world.conn, env) == ("alpha",)
+    assert len(main_events(world.conn, "resume_stuck")) == 1
+
+
+def test_a_run_reports_stuck_sessions_and_records_them(
+    world: World, runner: SessionRunner
+) -> None:
+    record_install(world, NOW - timedelta(minutes=50))
+    spawned(world.conn, "alpha", NOW - timedelta(minutes=30))
+    report = run_with(world, runner, "alpha")
+    assert report.outcome is UpgradeOutcome.NONE
+    assert report.stuck == ("alpha",)
+    assert world.record()["last"]["stuck"] == ["alpha"]
+    assert world.notes == [("resume_stuck", "", "alpha")]
+
+
+def test_a_run_checks_stuck_before_it_resumes(
+    world: World, runner: SessionRunner
+) -> None:
+    record_install(world, NOW - timedelta(minutes=50))
+    make_due(world, runner, "sample", "%3")
+    report = run_with(world, runner, "sample")
+    assert report.resumed == ("sample",)
+    assert report.stuck == ()
+    assert [row[1] for row in main_events(world.conn, "resume_spawned")] == ["sample"]
+    assert world.notes == []
+
+
+def test_a_failing_stuck_check_does_not_stop_the_run(
+    world: World, runner: SessionRunner, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def broken(conn: sqlite3.Connection, env: UpgradeEnv) -> tuple[str, ...]:
+        raise sqlite3.OperationalError("locked")
+
+    monkeypatch.setattr(upgrade, "check_stuck", broken)
+    record_install(world, NOW - timedelta(minutes=50))
+    make_due(world, runner, "sample", "%3")
+    report = run_with(world, runner, "sample")
+    assert report.stuck == ()
+    assert report.resumed == ("sample",)
+
+
+def test_a_held_lock_checks_nothing(world: World, runner: SessionRunner) -> None:
+    import fcntl
+
+    spawned(world.conn, "alpha", NOW - timedelta(minutes=30))
+    with (world.orch_home / "upgrade.lock").open("a") as stream:
+        fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        report = run_with(world, runner, "alpha")
+    assert report.stuck == ()
+    assert main_events(world.conn, "resume_stuck") == []

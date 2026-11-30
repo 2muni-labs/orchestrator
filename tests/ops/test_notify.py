@@ -797,3 +797,22 @@ def test_upgrade_events_deduplicate_per_tag(event: str) -> None:
         f"orchestrator|{event}||v0.27.1"
     )
     assert dedup_key(event) == f"|{event}||"
+
+
+# resume_stuck (ADR 0034)
+
+
+def test_resume_stuck_is_a_known_event() -> None:
+    validate_event("resume_stuck")
+
+
+def test_the_resume_stuck_key_names_the_main_session() -> None:
+    assert dedup_key("resume_stuck", target="sample") == "sample|resume_stuck|main"
+
+
+def test_the_resume_stuck_message_names_the_attach_command() -> None:
+    assert (
+        message("resume_stuck", target="sample")
+        == "orch resume_stuck target=sample next=tmux attach -t orch-sample"
+    )
+    assert message("resume_stuck") == "orch resume_stuck"

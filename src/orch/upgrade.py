@@ -28,6 +28,7 @@ BUSY_TIMEOUT: Final = timedelta(hours=2)
 BUSY_RETRY: Final = timedelta(minutes=30)
 BACKUP_KEEP: Final = 10
 RESUME_IDLE: Final = timedelta(minutes=10)
+RESUME_CONFIRM: Final = timedelta(minutes=5)
 TMUX_TIMEOUT_SEC: Final = 10
 OPEN_TIMEOUT_SEC: Final = 120
 PS: Final = "/bin/ps"
@@ -81,6 +82,7 @@ class UpgradeReport:
     hub_updated: bool = False
     resumed: tuple[str, ...] = ()
     stale: tuple[str, ...] = ()
+    stuck: tuple[str, ...] = ()
 
 
 Runner = Callable[..., subprocess.CompletedProcess[str]]
@@ -225,6 +227,11 @@ def _resume_check(
         return "due"
     except Exception:
         return "stale"
+
+
+def check_stuck(conn: sqlite3.Connection, env: UpgradeEnv) -> tuple[str, ...]:
+    """Record and notify every automatic resume that never started a session."""
+    raise NotImplementedError
 
 
 def resume_sessions(

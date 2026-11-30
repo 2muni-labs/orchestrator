@@ -1376,3 +1376,127 @@ def test_session_start_keeps_the_summary_with_an_unreadable_doctor_run(
             "doctor 미실행 (마지막 실행: 없음)",
         ]
     )
+
+
+# session_start event (ADR 0034)
+
+
+def session_rows(conn: sqlite3.Connection) -> list[tuple[object, ...]]:
+    return conn.execute(
+        """SELECT kind, target, session_id, note, actor, at FROM events
+        WHERE kind = 'session_start' ORDER BY id"""
+    ).fetchall()
+
+
+def test_session_start_records_the_session_and_its_source(
+    conn: sqlite3.Connection, environ: dict[str, str]
+) -> None:
+    payload = json.dumps({"session_id": "abc-123_X", "source": "startup"})
+    handle_session_start(payload, environ, now=NOW, alive=dead)
+    assert session_rows(conn) == [
+        (
+            "session_start",
+            "orchestrator",
+            "abc-123_X",
+            "startup",
+            "hook",
+            NOW.isoformat(),
+        )
+    ]
+
+
+@pytest.mark.parametrize("source", ["startup", "resume", "clear", "compact"])
+def test_session_start_keeps_each_known_source(
+    conn: sqlite3.Connection, environ: dict[str, str], source: str
+) -> None:
+    handle_session_start(
+        json.dumps({"session_id": "s", "source": source}), environ, now=NOW, alive=dead
+    )
+    assert [row[3] for row in session_rows(conn)] == [source]
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"session_id": "s", "source": "other-thing"},
+        {"session_id": "s", "source": 3},
+        {"session_id": "s"},
+    ],
+)
+def test_session_start_records_an_unknown_source_as_other(
+    conn: sqlite3.Connection, environ: dict[str, str], payload: dict[str, object]
+) -> None:
+    handle_session_start(json.dumps(payload), environ, now=NOW, alive=dead)
+    assert [row[3] for row in session_rows(conn)] == ["other"]
+
+
+@pytest.mark.parametrize("session_id", ["bad id", "a/b", "", "x" * 129, 7, None])
+def test_session_start_drops_a_malformed_session_id(
+    conn: sqlite3.Connection, environ: dict[str, str], session_id: object
+) -> None:
+    handle_session_start(
+        json.dumps({"session_id": session_id, "source": "startup"}),
+        environ,
+        now=NOW,
+        alive=dead,
+    )
+    assert [row[2] for row in session_rows(conn)] == [None]
+
+
+@pytest.mark.parametrize("text", ["not json", "[]", ""])
+def test_session_start_records_even_unreadable_input(
+    conn: sqlite3.Connection, environ: dict[str, str], text: str
+) -> None:
+    handle_session_start(text, environ, now=NOW, alive=dead)
+    assert [(row[2], row[3]) for row in session_rows(conn)] == [(None, "other")]
+
+
+def test_session_start_without_a_target_records_nothing(
+    conn: sqlite3.Connection, environ: dict[str, str]
+) -> None:
+    del environ["ORCH_TARGET"]
+    handle_session_start('{"session_id": "s"}', environ, now=NOW, alive=dead)
+    assert session_rows(conn) == []
+
+
+def test_session_start_records_nothing_without_a_database(
+    orch_home: Path, environ: dict[str, str]
+) -> None:
+    handle_session_start('{"session_id": "s"}', environ, now=NOW, alive=dead)
+    assert not state_db_path(orch_home).exists()
+
+
+def test_session_start_records_before_recovery(
+    conn: sqlite3.Connection, environ: dict[str, str]
+) -> None:
+    add_task(conn, "a", TaskState.RUNNING)
+    add_run(conn, "a")
+    handle_session_start('{"session_id": "s"}', environ, now=NOW, alive=dead)
+    kinds = [
+        row[0]
+        for row in conn.execute(
+            "SELECT COALESCE(kind, 'transition') FROM events ORDER BY id"
+        ).fetchall()
+    ]
+    assert kinds[-2:] == ["session_start", "transition"]
+
+
+def test_a_failed_session_start_record_is_logged_and_the_summary_still_comes(
+    conn: sqlite3.Connection,
+    orch_home: Path,
+    environ: dict[str, str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    add_task(conn, "a", TaskState.RUNNING)
+    add_run(conn, "a")
+
+    def broken(*args: object, **kwargs: object) -> int:
+        raise sqlite3.OperationalError("private detail")
+
+    monkeypatch.setattr(store, "record_main_event", broken)
+    text = handle_session_start('{"session_id": "s"}', environ, now=NOW, alive=dead)
+    assert json.loads(text)["hookSpecificOutput"]["additionalContext"] == summary(
+        conn, target="orchestrator", orphaned=["a"], now=NOW
+    )
+    log = (orch_home / "hooks.log").read_text()
+    assert log == f"{NOW.isoformat()} session-start event OperationalError\n"
