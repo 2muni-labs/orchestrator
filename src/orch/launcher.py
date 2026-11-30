@@ -1,9 +1,11 @@
-"""orch open: assemble the H2 launch plan. Nothing here launches anything."""
+"""Prepare the launch plan and settings for the main session."""
 
 import json
+import os
 import re
 import stat
 import subprocess
+import tempfile
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -161,8 +163,8 @@ def build_plan(
         raise LaunchError("Session prompt must not be empty")
     if not claude.is_absolute():
         raise LaunchError("Claude Code path must be absolute")
-    settings = hub / "config" / "settings.json"
-    if not settings.is_file():
+    hub_settings = hub / "config" / "settings.json"
+    if not hub_settings.is_file():
         raise LaunchError("Hub hook settings file is missing")
     if not target.path.is_dir():
         raise LaunchError("Target path must be an existing directory")
@@ -190,13 +192,11 @@ def build_plan(
         "--model",
         MAIN_MODEL,
         "--settings",
-        str(settings),
+        str(target_paths(orch_home, target.name).root / SESSION_SETTINGS_NAME),
         "--append-system-prompt-file",
         str(main),
         "--agents",
         agents_json(agents),
-        "--add-dir",
-        str(target_paths(orch_home, target.name).root),
         "--remote-control",
     )
     if prompt is not None:
@@ -211,12 +211,51 @@ def build_plan(
 
 def session_settings(hub_settings: str, extra_dir: Path) -> str:
     """Return the hub settings JSON with extra_dir added to additionalDirectories."""
-    raise NotImplementedError
+    try:
+        settings = json.loads(hub_settings)
+    except (ValueError, RecursionError) as exc:
+        raise LaunchError("Cannot parse hub hook settings") from exc
+    if not isinstance(settings, dict):
+        raise LaunchError("Hub hook settings must be a JSON object")
+    permissions = settings.setdefault("permissions", {})
+    if not isinstance(permissions, dict):
+        raise LaunchError("Hub hook settings permissions must be a JSON object")
+    directories = permissions.setdefault("additionalDirectories", [])
+    if not isinstance(directories, list) or not all(
+        isinstance(directory, str) for directory in directories
+    ):
+        raise LaunchError("Hub hook settings additionalDirectories must list strings")
+    directory = str(extra_dir)
+    if directory not in directories:
+        directories.append(directory)
+    return json.dumps(settings, ensure_ascii=False, indent=2) + "\n"
 
 
 def write_session_settings(hub: Path, root: Path) -> Path:
     """Write the session settings file of a target root and return its path."""
-    raise NotImplementedError
+    try:
+        hub_settings = (hub / "config" / "settings.json").read_text(encoding="utf-8")
+    except (OSError, UnicodeError) as exc:
+        raise LaunchError("Cannot read hub hook settings") from exc
+    content = session_settings(hub_settings, root)
+    path = root / SESSION_SETTINGS_NAME
+    temporary: Path | None = None
+    try:
+        try:
+            with tempfile.NamedTemporaryFile(
+                mode="w", encoding="utf-8", dir=root, delete=False
+            ) as stream:
+                temporary = Path(stream.name)
+                os.fchmod(stream.fileno(), 0o600)
+                stream.write(content)
+            os.replace(temporary, path)
+            temporary = None
+        finally:
+            if temporary is not None:
+                temporary.unlink(missing_ok=True)
+    except (OSError, UnicodeError) as exc:
+        raise LaunchError("Cannot write session settings") from exc
+    return path
 
 
 def resume_prompt(target_root: Path) -> tuple[str, tuple[str, ...]]:

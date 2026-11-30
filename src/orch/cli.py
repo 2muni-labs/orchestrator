@@ -1084,6 +1084,7 @@ def _execute(
         opened = not terminal.has_session()
         respawned = False
         if opened:
+            launcher.write_session_settings(hub, paths.root)
             main_pane = terminal.open_session(
                 cwd=plan.cwd, env=plan.env, command=plan.argv
             )
@@ -1112,6 +1113,7 @@ def _execute(
                             "error": "busy",
                             "tasks": [task.id for task in active],
                         }
+                    launcher.write_session_settings(hub, paths.root)
                     terminal.respawn_main(cwd=plan.cwd, env=plan.env, command=plan.argv)
             respawned = True
         else:
