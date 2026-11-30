@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from orch import launcher, store
+from orch import cli, launcher, store
 from orch.launcher import (
     BAD_HANDOFF_WARNING,
     HUB_STALE_WARNING,
@@ -294,6 +294,44 @@ def test_store_is_unchanged_by_a_refused_resume(
         assert [task.state for task in store.list_tasks(conn)] == [TaskState.RUNNING]
     finally:
         conn.close()
+
+
+def test_a_busy_resume_skips_the_agent_check_and_the_plan(
+    orch: Call, env: Env, terminals: list[FakeTerminal], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The refusal comes before the agent check and the plan, so neither leaves a trace.
+    calls: list[str] = []
+    real_check = cli._check_agent
+    real_plan = launcher.build_plan
+
+    def check(*args: object, **kwargs: object) -> object:
+        calls.append("check_agent")
+        return real_check(*args, **kwargs)
+
+    def plan(*args: object, **kwargs: object) -> object:
+        calls.append("build_plan")
+        return real_plan(*args, **kwargs)
+
+    monkeypatch.setattr(cli, "_check_agent", check)
+    monkeypatch.setattr(launcher, "build_plan", plan)
+    insert(env, "m-busy", TaskState.RUNNING)
+    open_options(terminals)["exists"] = True
+    code, data = orch("open", TARGET, "--resume", unchecked=True)
+    assert code == USAGE
+    assert data == {"ok": False, "error": "busy", "tasks": ["m-busy"]}
+    assert calls == []
+    [terminal] = terminals
+    assert [call[0] for call in terminal.calls] == ["has_session"]
+
+
+def test_resume_without_a_session_opens_even_with_an_active_task(
+    orch: Call, env: Env, terminals: list[FakeTerminal]
+) -> None:
+    insert(env, "m-busy", TaskState.RUNNING)
+    code, data = orch("open", TARGET, "--resume", "--no-attach", unchecked=True)
+    assert code == 0, data
+    assert data["opened"] is True
+    assert data["respawned"] is False
 
 
 # Session settings file on respawn (ADR 0034)
