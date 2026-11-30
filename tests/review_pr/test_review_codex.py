@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from orch import results
+from orch import proxy, results
 from orch.config import TargetPaths
 from orch.models import (
     Finding,
@@ -806,3 +806,69 @@ def test_the_proxy_log_does_not_change_the_review_numbering(
     assert second.log_path.name == f"{TASK}.2.log"
     assert proxy_log(paths, 1).exists()
     assert proxy_log(paths, 2).exists()
+
+
+def spy_review_proxies(monkeypatch: pytest.MonkeyPatch) -> list[proxy.AllowlistProxy]:
+    made: list[proxy.AllowlistProxy] = []
+    real = proxy.AllowlistProxy
+
+    class Spy(real):  # type: ignore[misc, valid-type]
+        def __init__(self, *args: object, **options: object) -> None:
+            super().__init__(*args, **options)  # type: ignore[arg-type]
+            made.append(self)
+
+    monkeypatch.setattr(proxy, "AllowlistProxy", Spy)
+    return made
+
+
+def test_a_bad_codex_home_stops_the_proxy_and_removes_the_run_tmpdir(
+    conn: sqlite3.Connection,
+    repo: Path,
+    paths: TargetPaths,
+    home: Path,
+    worktree: Path,
+    tmp_path: Path,
+    run_tmp: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    made = spy_review_proxies(monkeypatch)
+    args_file = tmp_path / "args.json"
+    other = tmp_path / "other-codex"
+    other.mkdir()
+    result = review(
+        conn,
+        repo,
+        paths,
+        home,
+        "review_pass",
+        CODEX_HOME=str(other),
+        ORCH_FAKE_ARGS_FILE=str(args_file),
+    )
+    assert_failed_without_review(result, conn)
+    assert result.exit_code is None
+    assert not args_file.exists()
+    assert len(made) == 1
+    assert made[0].alive() is False
+    assert made[0]._stopped.is_set()
+    assert list(run_tmp.iterdir()) == []
+
+
+def test_a_timed_out_review_stops_the_proxy_and_removes_the_run_tmpdir(
+    conn: sqlite3.Connection,
+    repo: Path,
+    paths: TargetPaths,
+    home: Path,
+    worktree: Path,
+    run_tmp: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    made = spy_review_proxies(monkeypatch)
+    result = review(conn, repo, paths, home, "timeout", timeout_sec=1)
+    assert (result.outcome, result.state) == (
+        ReviewOutcome.TIMEOUT,
+        TaskState.REVIEWING,
+    )
+    assert len(made) == 1
+    assert made[0].alive() is False
+    assert made[0]._stopped.is_set()
+    assert list(run_tmp.iterdir()) == []
