@@ -334,7 +334,8 @@ def find_open_pull_request(
             _validate_url(url)
         except GitHubError:
             raise GitHubError("pr list: Unexpected repository") from None
-        if not url.startswith(f"https://github.com/{github}/pull/"):
+        repository = url.removeprefix("https://github.com/").rsplit("/pull/", 1)[0]
+        if repository.casefold() != github.casefold():
             raise GitHubError("pr list: Unexpected repository")
     if len(matches) > 1:
         raise GitHubError("pr list: Multiple open pull requests")
