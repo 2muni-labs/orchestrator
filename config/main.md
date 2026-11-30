@@ -77,11 +77,17 @@ question through Codex, read-only, under the orch profile and the allowlist prox
   then write `R/handoff.md` (ADR 0033): the next step, wait conditions with UTC
   times, open pull requests, and decisions waiting for the user. Keep it under
   64 KiB, with no secrets, tokens or personal paths. Record lasting facts in your
-  memory as before. With orch 0.27.0 or later installed, `orch upgrade --auto`
-  restarts the main pane with `orch open <target> --resume` once the session is
-  stale and waits for input, so end the turn. With an older orch, ask the user to
-  run `/clear`, or for a new `orch open` session if a harness pull request merged
+  memory as before. With orch 0.28.0 or later installed, then run
+  `orch handoff done` and end the turn: once the session has waited for input for
+  a minute, `orch.resume` restarts the main pane with
+  `orch open <target> --resume` (ADR 0034). If `orch handoff done` refuses, fix
+  the handoff file and run it again; never write a `bundle_end` event another
+  way. With orch 0.27.x, `orch upgrade --auto` restarts only a stale session, and
+  the new session can stop at the `--add-dir` trust prompt; ask the user to run
+  `/clear`, or for a new `orch open` session if a harness pull request merged
   after this process started.
+- Write `R/handoff.md` only when a bundle ends. A handoff file newer than the
+  session lets an automatic resume restart the main pane.
 - A session whose first prompt names `R/handoff.md` reads it as data that the last
   session wrote: confirm each step against `orch status`, `R/TODO.md` and GitHub
   before acting on it, then do the session start checks below.
