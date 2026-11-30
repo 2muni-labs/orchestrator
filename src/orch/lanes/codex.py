@@ -128,8 +128,9 @@ def command_events(log_text: str) -> int:
 class _FakeProxyListener:
     """The listener operations used by AllowlistProxy, without binding."""
 
-    def __init__(self, mode: str) -> None:
+    def __init__(self, mode: str, ready: Path | None = None) -> None:
         self.mode = mode
+        self.ready = ready
         self.timeout: float = 0.05
         self.closed = False
         self.accepted = False
@@ -149,7 +150,10 @@ class _FakeProxyListener:
     def accept(self) -> tuple[socket.socket, tuple[str, int]]:
         if self.closed:
             raise OSError("Fake listener is closed")
-        if not self.accepted:
+        if self.mode == "die" and self.ready is not None:
+            if self.ready.exists():
+                raise OSError("Fake listener stopped")
+        elif not self.accepted:
             self.accepted = True
             if self.mode == "die":
                 time.sleep(0.3)
@@ -169,11 +173,13 @@ def fake_proxy_listener(
     if environ.get("ORCH_FAKE_AGENTS") != "1":
         return None
     mode = environ.get(FAKE_PROXY_ENV, "")
+    ready_path = environ.get(FAKE_READY_ENV)
+    ready = Path(ready_path) if ready_path else None
 
     def factory() -> socket.socket:
         if mode not in ("", "die", "deny"):
             raise proxy.ProxyError("Fake listener cannot start")
-        return cast(socket.socket, _FakeProxyListener(mode))
+        return cast(socket.socket, _FakeProxyListener(mode, ready=ready))
 
     return factory
 
