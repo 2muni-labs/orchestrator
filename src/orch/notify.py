@@ -52,6 +52,7 @@ def validate_event(event: str) -> None:
             "fulltest_failed",
             "upgrade_done",
             "upgrade_failed",
+            "resume_stuck",
         }
         and not re.fullmatch(r"doctor_[a-z0-9_]+", event)
     ):
@@ -67,6 +68,8 @@ def dedup_key(
         raise ValueError("Test notifications do not use deduplication")
     if event == "quota":
         return "quota"
+    if event == "resume_stuck":
+        return f"{target}|{event}|main"
     if event.startswith(("doctor_", "upgrade_")):
         return f"{target}|{event}|{task_id}|{level}"
     return f"{target}|{event}|{task_id}"
@@ -82,6 +85,8 @@ def message(event: str, *, target: str = "", task_id: str = "") -> str:
         text += f" task={task_id}"
     if event == "upgrade_done" and target:
         text += f" next=orch open {target} --resume"
+    if event == "resume_stuck" and target:
+        text += f" next=tmux attach -t orch-{target}"
     return text
 
 

@@ -160,6 +160,7 @@ def test_the_output_is_the_report_and_the_exit_code_follows_the_outcome(
         hub_updated=True,
         resumed=("sample",),
         stale=("other",),
+        stuck=("third",),
     )
     result = orch("upgrade", unchecked=code != 0)
     assert result == (
@@ -177,6 +178,7 @@ def test_the_output_is_the_report_and_the_exit_code_follows_the_outcome(
             "hub_updated": True,
             "resumed": ["sample"],
             "stale": ["other"],
+            "stuck": ["third"],
         },
     )
 
