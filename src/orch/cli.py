@@ -7,6 +7,7 @@ import os
 import shutil
 import signal
 import sqlite3
+import stat
 import subprocess
 import sys
 import traceback
@@ -509,8 +510,8 @@ def _upgrade(
     args: argparse.Namespace, secrets: list[str]
 ) -> tuple[int, dict[str, object]]:
     """Run orch upgrade and report its outcome."""
-    if args.resume_only:
-        raise NotImplementedError
+    if args.resume_only and args.dry_run:
+        raise _UsageError("--resume-only cannot be combined with --dry-run")
     if args.tag is not None:
         try:
             upgrade.parse_tag(args.tag)
@@ -578,14 +579,17 @@ def _upgrade(
         tmux=_find_executable("tmux"),
     )
     with closing(store.connect(config.state_db_path(orch_home))) as conn:
-        report = upgrade.run_upgrade(
-            conn,
-            env,
-            auto=args.auto,
-            enabled=settings.upgrade_auto,
-            tag=args.tag,
-            dry_run=args.dry_run,
-        )
+        if args.resume_only:
+            report = upgrade.run_resume_only(conn, env, enabled=settings.upgrade_auto)
+        else:
+            report = upgrade.run_upgrade(
+                conn,
+                env,
+                auto=args.auto,
+                enabled=settings.upgrade_auto,
+                tag=args.tag,
+                dry_run=args.dry_run,
+            )
     return upgrade.EXIT_CODES[report.outcome], {
         "ok": report.outcome != upgrade.UpgradeOutcome.FAILED,
         **asdict(report),
@@ -594,7 +598,31 @@ def _upgrade(
 
 def _handoff_done() -> tuple[int, dict[str, object]]:
     """Record the end of the main session's bundle after checking its handoff."""
-    raise NotImplementedError
+    target = os.environ.get("ORCH_TARGET")
+    if not target:
+        return 64, {"ok": False, "error": "no_target"}
+    orch_home, hub = _environment("handoff", require_hub=True)
+    assert hub is not None
+    if target not in config.load_targets(hub / "targets.toml"):
+        return 64, {"ok": False, "error": "unknown_target"}
+
+    path = config.target_paths(orch_home, target).root / launcher.HANDOFF_NAME
+    try:
+        info = path.lstat()
+    except OSError:
+        return 64, {"ok": False, "error": "bad_handoff"}
+    if (
+        not stat.S_ISREG(info.st_mode)
+        or not 0 < info.st_size <= launcher.HANDOFF_MAX_BYTES
+    ):
+        return 64, {"ok": False, "error": "bad_handoff"}
+
+    at = datetime.now(UTC).isoformat()
+    with closing(store.connect(config.state_db_path(orch_home))) as conn:
+        store.record_main_event(
+            conn, kind="bundle_end", target=target, actor="main", at=at
+        )
+    return 0, {"ok": True, "target": target, "at": at}
 
 
 def _fulltest(

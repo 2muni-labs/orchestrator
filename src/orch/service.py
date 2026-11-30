@@ -18,6 +18,7 @@ LABELS: Final = (
     "orch.track",
     "orch.fulltest",
     "orch.upgrade",
+    "orch.resume",
 )
 LAUNCHCTL: Final = "/bin/launchctl"
 PLUTIL: Final = "/usr/bin/plutil"
@@ -87,6 +88,10 @@ def agent_plist(
         case "orch.upgrade":
             arguments = [str(orch), "upgrade", "--auto"]
             schedule = {"StartInterval": 600}
+        case "orch.resume":
+            arguments = [str(orch), "upgrade", "--resume-only"]
+            schedule = {"StartInterval": 60}
+            uv = None
         case _:
             raise ValueError(f"Unknown agent label: {label}")
     environment = {
