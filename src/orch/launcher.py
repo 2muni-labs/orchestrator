@@ -25,6 +25,7 @@ HUB_UNCHECKED_WARNING: Final = "허브 클론을 origin/main과 비교하지 못
 HUB_STALE_WARNING: Final = "허브 클론의 HEAD가 origin/main과 다릅니다."
 HUB_FETCH_TIMEOUT_SEC: Final = 30
 AGENT_KEYS: Final = frozenset({"name", "description", "model", "tools"})
+SESSION_SETTINGS_NAME: Final = "claude-settings.json"
 
 
 class LaunchError(Exception):
@@ -206,6 +207,16 @@ def build_plan(
         env=env,
         warnings=tuple(warnings),
     )
+
+
+def session_settings(hub_settings: str, extra_dir: Path) -> str:
+    """Return the hub settings JSON with extra_dir added to additionalDirectories."""
+    raise NotImplementedError
+
+
+def write_session_settings(hub: Path, root: Path) -> Path:
+    """Write the session settings file of a target root and return its path."""
+    raise NotImplementedError
 
 
 def resume_prompt(target_root: Path) -> tuple[str, tuple[str, ...]]:

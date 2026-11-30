@@ -20,6 +20,7 @@ from orch.launcher import (
     MEMORY_PROMPT,
     NO_HANDOFF_WARNING,
     RESUME_PROMPT,
+    SESSION_SETTINGS_NAME,
     HubCheck,
     LaunchError,
     agents_json,
@@ -31,6 +32,8 @@ from orch.launcher import (
     parse_claude_version,
     resume_prompt,
     selfcheck_warnings,
+    session_settings,
+    write_session_settings,
 )
 from orch.selfcheck import CurrentCheck
 
@@ -254,13 +257,11 @@ def test_plan_argv_cwd_env(layout: dict[str, Path]) -> None:
         "--model",
         "opus",
         "--settings",
-        str(layout["hub"] / "config" / "settings.json"),
+        str(layout["orch_home"] / "orchestrator" / "claude-settings.json"),
         "--append-system-prompt-file",
         str(layout["hub"] / "config" / "main.md"),
         "--agents",
         json.dumps(PROBE_JSON, ensure_ascii=False, sort_keys=True),
-        "--add-dir",
-        str(layout["orch_home"] / "orchestrator"),
         "--remote-control",
     )
     assert json.loads(result.argv[result.argv.index("--agents") + 1]) == PROBE_JSON
@@ -291,8 +292,8 @@ def test_plan_sets_orch_home_only_when_not_default(
         "ORCH_HUB": str(layout["hub"]),
         "ORCH_HOME": str(other),
     }
-    assert result.argv[result.argv.index("--add-dir") + 1] == str(
-        other / "orchestrator"
+    assert result.argv[result.argv.index("--settings") + 1] == str(
+        other / "orchestrator" / "claude-settings.json"
     )
 
 
@@ -796,3 +797,144 @@ def test_hub_check_writes_nothing_to_the_environment() -> None:
     before = dict(os.environ)
     hub_check(Path("/nonexistent-hub"), run=FakeRun({"fetch origin main": (1, "")}))
     assert dict(os.environ) == before
+
+
+# Session settings file (ADR 0034)
+
+
+def test_session_settings_name() -> None:
+    assert SESSION_SETTINGS_NAME == "claude-settings.json"
+
+
+def test_plan_passes_the_target_settings_file_and_no_add_dir(
+    layout: dict[str, Path],
+) -> None:
+    argv = plan(layout).argv
+    assert "--add-dir" not in argv
+    assert argv.count("--settings") == 1
+    assert argv[argv.index("--settings") + 1] == str(
+        layout["orch_home"] / "orchestrator" / SESSION_SETTINGS_NAME
+    )
+
+
+def test_plan_writes_no_file(layout: dict[str, Path]) -> None:
+    plan(layout)
+    assert not (layout["orch_home"] / "orchestrator" / SESSION_SETTINGS_NAME).exists()
+
+
+def test_session_settings_adds_the_directory_to_an_empty_object(
+    tmp_path: Path,
+) -> None:
+    text = session_settings("{}", tmp_path / "rt")
+    assert text.endswith("\n")
+    assert json.loads(text) == {
+        "permissions": {"additionalDirectories": [str(tmp_path / "rt")]}
+    }
+
+
+def test_session_settings_keeps_every_other_key_in_order(tmp_path: Path) -> None:
+    hub = {
+        "hooks": {"SessionStart": [{"hooks": [{"type": "command", "command": "x"}]}]},
+        "permissions": {"deny": ["Read(~/.orch/secrets/**)"], "allow": []},
+        "환경": "값",
+    }
+    text = session_settings(json.dumps(hub), tmp_path)
+    expected = {
+        "hooks": hub["hooks"],
+        "permissions": {
+            "deny": ["Read(~/.orch/secrets/**)"],
+            "allow": [],
+            "additionalDirectories": [str(tmp_path)],
+        },
+        "환경": "값",
+    }
+    assert text == json.dumps(expected, ensure_ascii=False, indent=2) + "\n"
+
+
+def test_session_settings_appends_to_existing_directories_once(
+    tmp_path: Path,
+) -> None:
+    hub = {"permissions": {"additionalDirectories": ["/a", str(tmp_path)]}}
+    assert json.loads(session_settings(json.dumps(hub), tmp_path)) == hub
+    hub = {"permissions": {"additionalDirectories": ["/a"]}}
+    assert json.loads(session_settings(json.dumps(hub), tmp_path)) == {
+        "permissions": {"additionalDirectories": ["/a", str(tmp_path)]}
+    }
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "",
+        "not json",
+        "[]",
+        '"x"',
+        '{"permissions": []}',
+        '{"permissions": {"additionalDirectories": "/a"}}',
+        '{"permissions": {"additionalDirectories": [1]}}',
+    ],
+)
+def test_session_settings_refuses_other_shapes(text: str, tmp_path: Path) -> None:
+    with pytest.raises(LaunchError):
+        session_settings(text, tmp_path)
+
+
+def test_session_settings_keeps_the_real_hub_settings(tmp_path: Path) -> None:
+    real = (Path(__file__).resolve().parents[2] / "config" / "settings.json").read_text(
+        encoding="utf-8"
+    )
+    hub = json.loads(real)
+    result = json.loads(session_settings(real, tmp_path))
+    assert result["hooks"] == hub["hooks"]
+    assert result["permissions"]["deny"] == hub["permissions"]["deny"]
+    assert result["permissions"]["additionalDirectories"][-1] == str(tmp_path)
+
+
+def test_write_session_settings_writes_a_private_file(
+    layout: dict[str, Path],
+) -> None:
+    (layout["hub"] / "config" / "settings.json").write_text('{"hooks": {}}\n')
+    target_root = layout["orch_home"] / "orchestrator"
+    target_root.mkdir(parents=True)
+    path = write_session_settings(layout["hub"], target_root)
+    assert path == target_root / SESSION_SETTINGS_NAME
+    assert path.read_text(encoding="utf-8") == session_settings(
+        '{"hooks": {}}\n', target_root
+    )
+    assert path.stat().st_mode & 0o777 == 0o600
+    assert sorted(p.name for p in target_root.iterdir()) == [SESSION_SETTINGS_NAME]
+
+
+def test_write_session_settings_replaces_an_old_file(
+    layout: dict[str, Path],
+) -> None:
+    target_root = layout["orch_home"] / "orchestrator"
+    target_root.mkdir(parents=True)
+    (target_root / SESSION_SETTINGS_NAME).write_text("old")
+    write_session_settings(layout["hub"], target_root)
+    assert json.loads((target_root / SESSION_SETTINGS_NAME).read_text()) == {
+        "permissions": {"additionalDirectories": [str(target_root)]}
+    }
+
+
+def test_write_session_settings_refuses_a_bad_hub_file_and_keeps_the_old_one(
+    layout: dict[str, Path],
+) -> None:
+    target_root = layout["orch_home"] / "orchestrator"
+    target_root.mkdir(parents=True)
+    (target_root / SESSION_SETTINGS_NAME).write_text("old")
+    (layout["hub"] / "config" / "settings.json").write_text("[]")
+    with pytest.raises(LaunchError):
+        write_session_settings(layout["hub"], target_root)
+    assert (target_root / SESSION_SETTINGS_NAME).read_text() == "old"
+    (layout["hub"] / "config" / "settings.json").unlink()
+    with pytest.raises(LaunchError):
+        write_session_settings(layout["hub"], target_root)
+    assert sorted(p.name for p in target_root.iterdir()) == [SESSION_SETTINGS_NAME]
+
+
+def test_write_session_settings_refuses_a_missing_directory(
+    layout: dict[str, Path],
+) -> None:
+    with pytest.raises(LaunchError):
+        write_session_settings(layout["hub"], layout["orch_home"] / "missing")

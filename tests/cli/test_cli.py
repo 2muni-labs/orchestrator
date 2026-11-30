@@ -3870,13 +3870,11 @@ def test_open_starts_the_main_session_and_panels(
                 "--model",
                 "opus",
                 "--settings",
-                str(env.hub / "config" / "settings.json"),
+                str(env.paths.root / "claude-settings.json"),
                 "--append-system-prompt-file",
                 str(env.hub / "config" / "main.md"),
                 "--agents",
                 OPEN_AGENTS_JSON,
-                "--add-dir",
-                str(env.paths.root),
                 "--remote-control",
             ],
         ),
@@ -7477,3 +7475,64 @@ def test_versions_reports_the_models_of_the_records(
     assert agents["codex"]["models"] == {"model": "gpt-6.2-sol", "source": "record"}
     assert agents["claude"]["models"] is None
     assert contract_errors("versions", data) == []
+
+
+# Session settings file (ADR 0034)
+
+
+def record_settings_writes(
+    monkeypatch: pytest.MonkeyPatch, terminals: list[FakeTerminal]
+) -> list[tuple[Path, Path]]:
+    writes: list[tuple[Path, Path]] = []
+    real = launcher_module.write_session_settings
+
+    def recorder(hub: Path, root: Path) -> Path:
+        writes.append((hub, root))
+        terminals[-1].calls.append(("write_settings",))
+        return real(hub, root)
+
+    monkeypatch.setattr(launcher_module, "write_session_settings", recorder)
+    return writes
+
+
+@pytest.mark.usefixtures("openable")
+def test_open_writes_the_session_settings_just_before_the_main_session(
+    orch: Call,
+    env: Env,
+    terminals: list[FakeTerminal],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    writes = record_settings_writes(monkeypatch, terminals)
+    code, data = orch("open", TARGET)
+    assert code == 0, data
+    assert writes == [(env.hub, env.paths.root)]
+    assert [call[0] for call in terminals[0].calls[:3]] == [
+        "has_session",
+        "write_settings",
+        "open",
+    ]
+    path = env.paths.root / "claude-settings.json"
+    assert json.loads(path.read_text(encoding="utf-8")) == {
+        "permissions": {"additionalDirectories": [str(env.paths.root)]}
+    }
+    assert path.stat().st_mode & 0o777 == 0o600
+
+
+@pytest.mark.usefixtures("openable")
+def test_reattaching_writes_no_session_settings(
+    orch: Call, env: Env, terminals: list[FakeTerminal]
+) -> None:
+    open_options(terminals)["exists"] = True
+    code, data = orch("open", TARGET)
+    assert code == 0, data
+    assert not (env.paths.root / "claude-settings.json").exists()
+
+
+@pytest.mark.usefixtures("openable")
+def test_open_refuses_hub_settings_that_are_not_an_object(
+    orch: Call, env: Env, terminals: list[FakeTerminal]
+) -> None:
+    write(env.hub / "config" / "settings.json", "[]\n")
+    assert_error(orch("open", TARGET), USAGE, "refused")
+    assert all(call[0] != "open" for t in terminals for call in t.calls)
+    assert not (env.paths.root / "claude-settings.json").exists()

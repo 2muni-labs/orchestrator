@@ -53,13 +53,11 @@ def base_argv(env: Env) -> list[str]:
         "--model",
         "opus",
         "--settings",
-        str(env.hub / "config" / "settings.json"),
+        str(env.paths.root / "claude-settings.json"),
         "--append-system-prompt-file",
         str(env.hub / "config" / "main.md"),
         "--agents",
         OPEN_AGENTS_JSON,
-        "--add-dir",
-        str(env.paths.root),
         "--remote-control",
     ]
 
@@ -296,3 +294,36 @@ def test_store_is_unchanged_by_a_refused_resume(
         assert [task.state for task in store.list_tasks(conn)] == [TaskState.RUNNING]
     finally:
         conn.close()
+
+
+# Session settings file on respawn (ADR 0034)
+
+
+def test_resume_writes_the_session_settings_just_before_the_respawn(
+    orch: Call, env: Env, terminals: list[FakeTerminal], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    handoff(env)
+    open_options(terminals)["exists"] = True
+    real = launcher.write_session_settings
+
+    def recorder(hub: Path, root: Path) -> Path:
+        terminals[-1].calls.append(("write_settings", hub, root))
+        return real(hub, root)
+
+    monkeypatch.setattr(launcher, "write_session_settings", recorder)
+    code, data = orch("open", TARGET, "--resume", "--no-attach")
+    assert code == 0, data
+    names = [call[0] for call in terminals[0].calls]
+    assert names[-2:] == ["write_settings", "respawn"]
+    assert ("write_settings", env.hub, env.paths.root) in terminals[0].calls
+    assert (env.paths.root / "claude-settings.json").is_file()
+
+
+def test_a_refused_resume_writes_no_session_settings(
+    orch: Call, env: Env, terminals: list[FakeTerminal]
+) -> None:
+    insert(env, "m-busy", TaskState.RUNNING)
+    open_options(terminals)["exists"] = True
+    code, _ = orch("open", TARGET, "--resume", unchecked=True)
+    assert code == USAGE
+    assert not (env.paths.root / "claude-settings.json").exists()
