@@ -631,6 +631,7 @@ def test_a_proxy_that_stops_during_the_review_stops_codex(
         "review_env_then_hang",
         ORCH_FAKE_PROXY="die",
         ORCH_FAKE_ENV_FILE=str(env_file),
+        ORCH_FAKE_READY=str(tmp_path / "ready"),
     )
     assert time.monotonic() - started < 30
     assert_failed_without_review(result, conn)
@@ -646,9 +647,16 @@ def test_a_review_written_before_the_proxy_stops_is_not_saved(
     paths: TargetPaths,
     home: Path,
     worktree: Path,
+    tmp_path: Path,
 ) -> None:
     result = review(
-        conn, repo, paths, home, "review_pass_then_hang", ORCH_FAKE_PROXY="die"
+        conn,
+        repo,
+        paths,
+        home,
+        "review_pass_then_hang",
+        ORCH_FAKE_PROXY="die",
+        ORCH_FAKE_READY=str(tmp_path / "ready"),
     )
     assert_failed_without_review(result, conn)
     assert result.output_path.exists()
