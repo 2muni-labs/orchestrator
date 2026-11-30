@@ -1115,10 +1115,14 @@ def test_no_fake_listener_outside_fake_mode() -> None:
     assert codex.fake_proxy_listener({"ORCH_FAKE_PROXY": "deny"}) is None
 
 
-def fake_proxy(tmp_path: Path, mode: str | None) -> proxy.AllowlistProxy:
+def fake_proxy(
+    tmp_path: Path, mode: str | None, *, ready: Path | None = None
+) -> proxy.AllowlistProxy:
     environ = {"ORCH_FAKE_AGENTS": "1"}
     if mode is not None:
         environ[codex.FAKE_PROXY_ENV] = mode
+    if ready is not None:
+        environ[codex.FAKE_READY_ENV] = str(ready)
     factory = codex.fake_proxy_listener(environ)
     assert factory is not None
     return proxy.AllowlistProxy(
@@ -1164,6 +1168,61 @@ def test_the_failing_fake_listener_stops_the_start(tmp_path: Path, mode: str) ->
 
 def test_the_dying_fake_listener_ends_the_proxy(tmp_path: Path) -> None:
     px = fake_proxy(tmp_path, "die")
+    try:
+        px.start()
+        assert wait_for(lambda: not px.alive())
+    finally:
+        px.stop()
+
+
+def test_the_ready_env_name_matches_the_fake_agent() -> None:
+    assert codex.FAKE_READY_ENV == "ORCH_FAKE_READY"
+
+
+def test_the_dying_fake_listener_waits_for_the_ready_file(tmp_path: Path) -> None:
+    import time
+
+    ready = tmp_path / "ready"
+    px = fake_proxy(tmp_path, "die", ready=ready)
+    try:
+        px.start()
+        time.sleep(1.0)
+        assert px.alive() is True
+        ready.write_text("ready\n", encoding="utf-8")
+        assert wait_for(lambda: not px.alive())
+    finally:
+        px.stop()
+    assert px.alive() is False
+
+
+@pytest.mark.parametrize("mode", ["", "deny"])
+def test_a_ready_file_does_not_stop_other_fake_listeners(
+    tmp_path: Path, mode: str
+) -> None:
+    import time
+
+    ready = tmp_path / "ready"
+    ready.write_text("ready\n", encoding="utf-8")
+    px = fake_proxy(tmp_path, mode, ready=ready)
+    try:
+        px.start()
+        time.sleep(0.5)
+        assert px.alive() is True
+    finally:
+        px.stop()
+
+
+def test_an_empty_ready_env_keeps_the_timed_die(tmp_path: Path) -> None:
+    environ = {
+        "ORCH_FAKE_AGENTS": "1",
+        codex.FAKE_PROXY_ENV: "die",
+        codex.FAKE_READY_ENV: "",
+    }
+    factory = codex.fake_proxy_listener(environ)
+    assert factory is not None
+    px = proxy.AllowlistProxy(
+        ["chatgpt.com"], tmp_path / "proxy.log", listener_factory=factory
+    )
     try:
         px.start()
         assert wait_for(lambda: not px.alive())

@@ -29,6 +29,7 @@ PROVIDER = "codex"
 ISOLATION_ARGS: tuple[str, ...] = ("--disable", "hooks", "--disable", "plugins")
 FAKE_PROXY_ENV = "ORCH_FAKE_PROXY"
 FAKE_PROXY_PORT = 9
+FAKE_READY_ENV = "ORCH_FAKE_READY"
 FAKE_DENIED_REQUEST = b"CONNECT denied.invalid:443 HTTP/1.1\r\n\r\n"
 
 

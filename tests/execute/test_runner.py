@@ -1838,8 +1838,17 @@ def test_a_report_left_when_the_proxy_stops_is_rejected(
     paths: TargetPaths,
     home: Path,
     worktree: Path,
+    tmp_path: Path,
 ) -> None:
-    result = run(conn, repo, paths, home, "report_then_hang", ORCH_FAKE_PROXY="die")
+    result = run(
+        conn,
+        repo,
+        paths,
+        home,
+        "report_then_hang",
+        ORCH_FAKE_PROXY="die",
+        ORCH_FAKE_READY=str(tmp_path / "ready"),
+    )
     assert result.summary == PROXY_STOP_SUMMARY
     assert not (worktree / ".orch-result.json").exists()
     assert runner.rejected_path(paths.logs / f"{TASK}.1.log").exists()

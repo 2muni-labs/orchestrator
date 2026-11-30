@@ -109,6 +109,15 @@ def report(
         json.dump(data, handle, ensure_ascii=False)
 
 
+def mark_ready():
+    # A test waits for this file before it acts: a signal, or a fake proxy in
+    # die mode that stops only once the file exists.
+    ready = os.environ.get("ORCH_FAKE_READY")
+    if ready:
+        with open(ready, "w", encoding="utf-8") as handle:
+            handle.write("ready\n")
+
+
 def sleep_forever():
     print("started", flush=True)
     time.sleep(float(os.environ.get("ORCH_FAKE_SLEEP", DEFAULT_SLEEP_SEC)))
@@ -157,10 +166,7 @@ def main():
         signal.signal(signal.SIGTERM, signal.SIG_IGN)
         # A test that sends SIGTERM waits for this file, so the signal cannot
         # arrive before the handler is in place.
-        ready = os.environ.get("ORCH_FAKE_READY")
-        if ready:
-            with open(ready, "w", encoding="utf-8") as handle:
-                handle.write("ready\n")
+        mark_ready()
         sleep_forever()
     elif scenario == "usage_limit":
         print(USAGE_LIMIT_MESSAGE, flush=True)
@@ -194,6 +200,7 @@ def main():
         sleep_forever()
     elif scenario == "report_then_hang":
         report(worktree, task_id)
+        mark_ready()
         sleep_forever()
     elif scenario == "report_then_killed":
         report(worktree, task_id)
@@ -218,6 +225,7 @@ def main():
         with open(os.environ["ORCH_FAKE_ENV_FILE"], "w", encoding="utf-8") as handle:
             json.dump(values, handle)
         if scenario == "review_env_then_hang":
+            mark_ready()
             sleep_forever()
         write_review(output, review_id)
     elif scenario == "review_slow_pass":
@@ -225,6 +233,7 @@ def main():
         write_review(output, review_id)
     elif scenario == "review_pass_then_hang":
         write_review(output, review_id)
+        mark_ready()
         sleep_forever()
     elif scenario == "slow_success":
         time.sleep(float(os.environ.get("ORCH_FAKE_SLEEP", "1")))
