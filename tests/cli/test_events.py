@@ -449,3 +449,36 @@ def test_follow_leaves_no_transaction_open_while_sleeping(
         conn, lambda line: None, follow=True, sleep=clock.sleep, stopped=clock.stopped
     )
     assert seen == [False, False]
+
+
+# Main session events stay out of orch events v2 (ADR 0034)
+
+
+@pytest.mark.parametrize("kind", list(store.MAIN_EVENT_KINDS))
+def test_a_main_session_event_is_left_out(conn: sqlite3.Connection, kind: str) -> None:
+    first = wait(conn, "wait_start")
+    store.record_main_event(
+        conn, kind=kind, target=TARGET, actor="hook", at="2026-11-30T00:00:00+00:00"
+    )
+    last = wait(conn, "wait_end")
+    assert [e["id"] for e in events.read_events(conn, since=0, target=None)] == [
+        first,
+        last,
+    ]
+    assert [e["id"] for e in events.read_events(conn, since=0, target=TARGET)] == [
+        first,
+        last,
+    ]
+    assert [e["id"] for e in events.read_events(conn, since=first, target=None)] == [
+        last
+    ]
+
+
+def test_an_unknown_kind_is_left_out(conn: sqlite3.Connection) -> None:
+    conn.execute(
+        """INSERT INTO events (task_id, from_state, to_state, actor, note, at,
+        kind, session_id, target)
+        VALUES (NULL, NULL, NULL, 'x', NULL, 't', 'other', NULL, ?)""",
+        (TARGET,),
+    )
+    assert events.read_events(conn, since=0, target=None) == []

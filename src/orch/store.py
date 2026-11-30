@@ -182,6 +182,7 @@ MIGRATIONS: tuple[tuple[str, ...], ...] = (
 
 
 WAIT_KINDS = ("wait_start", "wait_end")
+MAIN_EVENT_KINDS = ("session_start", "resume_spawned", "resume_stuck", "bundle_end")
 
 
 class StoreError(Exception):
@@ -810,5 +811,29 @@ def record_wait(
                 session_id, target
             ) VALUES (NULL, NULL, NULL, 'hook', ?, ?, ?, ?, ?)""",
             (note, at, kind, session_id, target),
+        )
+        return cursor.lastrowid
+
+
+def record_main_event(
+    conn: sqlite3.Connection,
+    *,
+    kind: str,
+    target: str,
+    actor: str,
+    at: str,
+    session_id: str | None = None,
+    note: str | None = None,
+) -> int:
+    """Record a main session event (ADR 0034) and return its id."""
+    if kind not in MAIN_EVENT_KINDS:
+        raise ValueError(f"Invalid main event kind: {kind}")
+    with transaction(conn):
+        cursor = conn.execute(
+            """INSERT INTO events (
+                task_id, from_state, to_state, actor, note, at, kind,
+                session_id, target
+            ) VALUES (NULL, NULL, NULL, ?, ?, ?, ?, ?, ?)""",
+            (actor, note, at, kind, session_id, target),
         )
         return cursor.lastrowid

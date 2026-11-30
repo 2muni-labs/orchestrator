@@ -1778,3 +1778,76 @@ def test_record_wait_joins_an_open_transaction(conn: sqlite3.Connection) -> None
             )
             raise RuntimeError("roll back")
     assert conn.execute("SELECT COUNT(*) FROM events").fetchone()[0] == 0
+
+
+# Main session events (ADR 0034)
+
+
+def test_the_main_event_kinds() -> None:
+    assert store.MAIN_EVENT_KINDS == (
+        "session_start",
+        "resume_spawned",
+        "resume_stuck",
+        "bundle_end",
+    )
+
+
+def test_record_main_event_inserts_a_row_and_returns_its_id(
+    conn: sqlite3.Connection,
+) -> None:
+    first = store.record_main_event(
+        conn,
+        kind="session_start",
+        target="sample",
+        actor="hook",
+        at="2026-11-30T00:00:00+00:00",
+        session_id="s-1",
+        note="startup",
+    )
+    second = store.record_main_event(
+        conn,
+        kind="bundle_end",
+        target="sample",
+        actor="main",
+        at="2026-11-30T00:01:00+00:00",
+    )
+    assert second == first + 1
+    rows = conn.execute(
+        """SELECT id, task_id, from_state, to_state, actor, note, at, kind,
+        session_id, target FROM events ORDER BY id"""
+    ).fetchall()
+    assert rows == [
+        (
+            first,
+            None,
+            None,
+            None,
+            "hook",
+            "startup",
+            "2026-11-30T00:00:00+00:00",
+            "session_start",
+            "s-1",
+            "sample",
+        ),
+        (
+            second,
+            None,
+            None,
+            None,
+            "main",
+            None,
+            "2026-11-30T00:01:00+00:00",
+            "bundle_end",
+            None,
+            "sample",
+        ),
+    ]
+
+
+@pytest.mark.parametrize("kind", ["wait_start", "transition", "", "Bundle_end"])
+def test_record_main_event_refuses_other_kinds(
+    conn: sqlite3.Connection, kind: str
+) -> None:
+    with pytest.raises(ValueError):
+        store.record_main_event(conn, kind=kind, target="sample", actor="x", at="t")
+    assert conn.execute("SELECT COUNT(*) FROM events").fetchone() == (0,)
