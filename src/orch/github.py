@@ -342,6 +342,13 @@ def find_open_pull_request(
     return matches[0] if matches else None
 
 
+def find_pull_requests_by_head(
+    *, github: str, head: str, token: str
+) -> tuple[tuple[str, str], ...]:
+    """Return (url, state) of each same-repository pull request whose head is head."""
+    raise NotImplementedError
+
+
 def edit_pull_request_body(
     *, url: str, body: str, token: str, home: Path, orch_home: Path
 ) -> None:

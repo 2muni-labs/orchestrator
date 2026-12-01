@@ -55,6 +55,7 @@ class FakeApi:
         self.issues: dict[int, Issue] = {}
         self.items: dict[int, list[str | None]] = {}
         self.prs: dict[str, str] = {}
+        self.heads: dict[str, list[tuple[str, str]]] = {}
         self.calls: list[str] = []
         self.touched: set[int] = set()
         self.tokens: set[str] = set()
@@ -195,6 +196,13 @@ class FakeApi:
         self._call("pull_request_status", token)
         state = self.prs[url]
         return PullRequestStatus(state=state, merged=state == "MERGED", merged_at=None)
+
+    def find_pull_requests_by_head(
+        self, *, github: str, head: str, token: str
+    ) -> tuple[tuple[str, str], ...]:
+        assert github == REPO
+        self._call("find_pull_requests_by_head", token)
+        return tuple(self.heads.get(head, ()))
 
     def status(self, number: int) -> str | None:
         return self.items[number][1] if number in self.items else None
@@ -892,6 +900,104 @@ def test_a_pull_request_read_failure_fails_the_harness_record(
     report = run()
     assert ("h-merged", "api_error") in report.failed
     assert "t-run" in report.written
+
+
+# A harness record without pr_url: look up its branch (#655)
+
+
+def add_branch_record(orch_home: Path, api: FakeApi, **extra: str) -> None:
+    path = orch_home / TARGET / "github-tracking.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    data["records"]["h-branch"] = record(
+        "h-branch", "harness", issue=7, branch="task/h-branch", **extra
+    )
+    path.write_text(json.dumps(data), encoding="utf-8")
+    api.add(7, status="Todo")
+
+
+def test_a_harness_record_follows_the_one_pull_request_of_its_branch(
+    run: Run, api: FakeApi, orch_home: Path, conn: sqlite3.Connection
+) -> None:
+    add_branch_record(orch_home, api)
+    api.heads["task/h-branch"] = [(f"{PULLS}40", "MERGED")]
+    report = run()
+    assert "h-branch" in report.written
+    issue = api.issues[7]
+    assert (issue.state, issue.state_reason) == ("closed", "completed")
+    assert api.status(7) == "Done"
+    state = tracking.get_state(conn, TARGET, "h-branch")
+    assert state.verified["pr_url"] == f"{PULLS}40"
+    assert api.calls.count("find_pull_requests_by_head") == 1
+    assert api.calls.count("pull_request_status") == 1  # only h-merged
+
+
+@pytest.mark.parametrize(
+    ("state", "issue_state", "status"),
+    [("OPEN", "open", "In Progress"), ("CLOSED", "closed", "Cancelled")],
+)
+def test_a_found_pull_request_state_sets_the_issue(
+    run: Run, api: FakeApi, orch_home: Path, state: str, issue_state: str, status: str
+) -> None:
+    add_branch_record(orch_home, api)
+    api.heads["task/h-branch"] = [(f"{PULLS}40", state)]
+    run()
+    assert api.issues[7].state == issue_state
+    assert api.status(7) == status
+
+
+def test_a_branch_without_a_pull_request_leaves_the_record_alone(
+    run: Run, api: FakeApi, orch_home: Path
+) -> None:
+    add_branch_record(orch_home, api)
+    report = run()
+    assert "h-branch" not in report.written
+    assert all(rid != "h-branch" for rid, _ in report.failed)
+    assert 7 not in api.touched
+    assert api.calls.count("find_pull_requests_by_head") == 1
+
+
+def test_two_pull_requests_on_the_branch_fail_the_record(
+    run: Run, api: FakeApi, orch_home: Path
+) -> None:
+    add_branch_record(orch_home, api)
+    api.heads["task/h-branch"] = [(f"{PULLS}40", "MERGED"), (f"{PULLS}41", "CLOSED")]
+    report = run()
+    assert ("h-branch", "pr_ambiguous") in report.failed
+    assert "t-run" in report.written
+    assert 7 not in api.touched
+
+
+def test_a_recorded_pr_url_is_used_instead_of_the_branch(
+    run: Run, api: FakeApi, orch_home: Path
+) -> None:
+    add_branch_record(orch_home, api, pr_url=f"{PULLS}42")
+    api.prs[f"{PULLS}42"] = "OPEN"
+    api.heads["task/h-branch"] = [(f"{PULLS}40", "MERGED")]
+    run()
+    assert "find_pull_requests_by_head" not in api.calls
+    assert api.issues[7].state == "open"
+
+
+def test_a_branch_lookup_failure_fails_the_record(
+    run: Run, api: FakeApi, orch_home: Path
+) -> None:
+    add_branch_record(orch_home, api)
+    api.fail["find_pull_requests_by_head"] = GitHubError("x")
+    report = run()
+    assert ("h-branch", "api_error") in report.failed
+    assert "t-run" in report.written
+
+
+def test_a_dry_run_reports_the_found_pull_request(
+    run: Run, api: FakeApi, orch_home: Path
+) -> None:
+    add_branch_record(orch_home, api)
+    api.heads["task/h-branch"] = [(f"{PULLS}40", "MERGED")]
+    report = run(dry_run=True)
+    [change] = [c for c in report.changes if c.record_id == "h-branch"]
+    assert change.wanted.pr_url == f"{PULLS}40"
+    assert change.actions == ("close", "set_status")
+    assert api.mutations() == []
 
 
 def test_a_project_failure_fails_its_records(run: Run, api: FakeApi) -> None:
