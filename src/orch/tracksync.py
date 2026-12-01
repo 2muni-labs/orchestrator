@@ -5,7 +5,7 @@ import sqlite3
 import time
 from collections.abc import Callable, Sequence
 from contextlib import ExitStack
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -420,10 +420,20 @@ def sync(
                     task for task_id in ids if (task := store.get_task(conn, task_id))
                 ]
                 pr_state = None
-                if record.completion_owner == "harness" and record.pr_url is not None:
-                    pr_state = api.pull_request_status(
-                        url=record.pr_url, token=token
-                    ).state
+                if record.completion_owner == "harness":
+                    if record.pr_url is not None:
+                        pr_state = api.pull_request_status(
+                            url=record.pr_url, token=token
+                        ).state
+                    elif record.branch is not None:
+                        matches = api.find_pull_requests_by_head(
+                            github=repo, head=record.branch, token=token
+                        )
+                        if len(matches) > 1:
+                            raise _RecordError("pr_ambiguous")
+                        if matches:
+                            pr_url, pr_state = matches[0]
+                            record = replace(record, pr_url=pr_url)
                 wanted = compute_wanted(record, tasks=tasks, pr_state=pr_state)
                 if wanted is None:
                     skipped += 1
