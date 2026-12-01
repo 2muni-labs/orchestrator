@@ -1744,6 +1744,125 @@ def test_a_rejected_lease_on_update_restores_the_worktree(
     assert hub.comments == []
 
 
+def fail_pushed_sha_write(monkeypatch: pytest.MonkeyPatch) -> list[object]:
+    """Make the next store write of pushed_sha fail, as a locked database would."""
+    failed: list[object] = []
+    real = prflow.store.update_task
+
+    def update_task(conn: sqlite3.Connection, task_id: str, **fields: object) -> None:
+        if "pushed_sha" in fields and not failed:
+            failed.append(fields["pushed_sha"])
+            raise sqlite3.OperationalError("database is locked")
+        real(conn, task_id, **fields)
+
+    monkeypatch.setattr(prflow.store, "update_task", update_task)
+    return failed
+
+
+def test_an_unrecorded_update_push_is_adopted_on_the_next_update(
+    conn: sqlite3.Connection,
+    repo: Path,
+    remote: Path,
+    worktree: Path,
+    opened: str,
+    tmp_path: Path,
+    hub: FakeGitHub,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    move_main(repo)
+    failed = fail_pushed_sha_write(monkeypatch)
+    with pytest.raises(sqlite3.OperationalError):
+        update_pr(conn, repo, tmp_path)
+    merged = git(worktree, "rev-parse", "HEAD")
+    assert failed == [merged]
+    assert remote_tip(remote) == merged
+    assert task_of(conn).pushed_sha == opened
+
+    report = update_pr(conn, repo, tmp_path)
+    assert report.state is TaskState.PR_OPEN
+    assert report.gates is not None
+    assert report.gates.passed is True
+    assert report.pushed_sha is None
+    assert remote_tip(remote) == merged
+    assert git(worktree, "rev-parse", "HEAD") == merged
+    task = task_of(conn)
+    assert task.state is TaskState.PR_OPEN
+    assert task.pushed_sha == merged
+    assert task.gated_sha == opened
+    assert hub.comments == []
+
+
+def test_an_adopted_push_is_merged_again_when_main_moved_once_more(
+    conn: sqlite3.Connection,
+    repo: Path,
+    remote: Path,
+    worktree: Path,
+    opened: str,
+    tmp_path: Path,
+    hub: FakeGitHub,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    move_main(repo)
+    fail_pushed_sha_write(monkeypatch)
+    with pytest.raises(sqlite3.OperationalError):
+        update_pr(conn, repo, tmp_path)
+    first = git(worktree, "rev-parse", "HEAD")
+    main_tip = move_main(repo, "src/later.py")
+
+    report = update_pr(conn, repo, tmp_path)
+    head = git(worktree, "rev-parse", "HEAD")
+    assert report.pushed_sha == head
+    assert git(worktree, "rev-parse", "HEAD^1") == first
+    assert git(worktree, "rev-parse", "HEAD^2") == main_tip
+    assert remote_tip(remote) == head
+    task = task_of(conn)
+    assert task.pushed_sha == head
+    assert task.gated_sha == head
+    assert hub.comments == [updated_comment(head)]
+
+
+def test_a_remote_equal_to_head_is_not_adopted_without_the_recorded_ancestor(
+    conn: sqlite3.Connection,
+    repo: Path,
+    remote: Path,
+    worktree: Path,
+    opened: str,
+    tmp_path: Path,
+    hub: FakeGitHub,
+) -> None:
+    # The remote equals HEAD, but the record is not an ancestor of it: keep the lease.
+    elsewhere = move_main(repo)
+    store.update_task(conn, TASK, pushed_sha=elsewhere)
+    with pytest.raises(LeaseRejectedError):
+        update_pr(conn, repo, tmp_path)
+    assert remote_tip(remote) == opened
+    assert task_of(conn).pushed_sha == elsewhere
+    assert hub.comments == []
+
+
+def test_a_remote_ahead_of_the_record_but_not_at_head_is_not_adopted(
+    conn: sqlite3.Connection,
+    repo: Path,
+    remote: Path,
+    worktree: Path,
+    opened: str,
+    tmp_path: Path,
+    hub: FakeGitHub,
+) -> None:
+    # Someone else put a commit on top of the recorded push: keep the lease.
+    write(worktree / "src" / "elsewhere.py")
+    ahead = commit_all(worktree, "pushed from elsewhere")
+    git(worktree, "push", "-q", "origin", f"HEAD:refs/heads/{BRANCH}")
+    git(worktree, "reset", "-q", "--hard", opened)
+    move_main(repo)
+    with pytest.raises(LeaseRejectedError):
+        update_pr(conn, repo, tmp_path)
+    assert remote_tip(remote) == ahead
+    assert task_of(conn).pushed_sha == opened
+    assert git(worktree, "rev-parse", "HEAD") == opened
+    assert hub.comments == []
+
+
 def test_update_ignores_files_from_the_default_branch_in_the_scope_check(
     conn: sqlite3.Connection,
     repo: Path,
