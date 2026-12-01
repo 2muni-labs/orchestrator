@@ -1510,6 +1510,124 @@ def test_find_picks_the_match_among_others(gh: FakeGh) -> None:
     assert find(gh, answer) == URL
 
 
+HEAD_ARGV = [
+    "pr",
+    "list",
+    "--repo",
+    "owner/sample",
+    "--head",
+    "task/h-docs-x",
+    "--state",
+    "all",
+    "--json",
+    "url,state,headRefName,isCrossRepository",
+    "--limit",
+    "10",
+]
+
+
+def headed(
+    url: str = URL,
+    state: object = "MERGED",
+    head: object = "task/h-docs-x",
+    cross: object = False,
+) -> dict[str, object]:
+    return {"headRefName": head, "isCrossRepository": cross, "state": state, "url": url}
+
+
+def by_head(gh: FakeGh, answer: object, **overrides: object) -> tuple:
+    gh.stdout = (answer if isinstance(answer, str) else json.dumps(answer)) + "\n"
+    gh.write()
+    values: dict[str, object] = {
+        "github": "owner/sample",
+        "head": "task/h-docs-x",
+        "token": TOKEN,
+    }
+    values.update(overrides)
+    return github.find_pull_requests_by_head(**values)
+
+
+def test_by_head_runs_the_exact_command_and_keeps_the_order(gh: FakeGh) -> None:
+    other = "https://github.com/owner/sample/pull/9"
+    answer = [headed(state="MERGED"), headed(url=other, state="CLOSED")]
+    assert by_head(gh, answer) == ((URL, "MERGED"), (other, "CLOSED"))
+    assert gh.calls() == [HEAD_ARGV]
+    assert gh.env()["GH_TOKEN"] == TOKEN
+
+
+def test_by_head_returns_nothing_without_a_pull_request(gh: FakeGh) -> None:
+    assert by_head(gh, []) == ()
+
+
+@pytest.mark.parametrize("state", ["OPEN", "MERGED", "CLOSED"])
+def test_by_head_returns_each_state(gh: FakeGh, state: str) -> None:
+    assert by_head(gh, [headed(state=state)]) == ((URL, state),)
+
+
+def test_by_head_drops_other_heads_and_other_repositories(gh: FakeGh) -> None:
+    answer = [headed(head="task/h-docs-y"), headed(cross=True), headed()]
+    assert by_head(gh, answer) == ((URL, "MERGED"),)
+
+
+def test_by_head_compares_the_repository_without_case(gh: FakeGh) -> None:
+    url = "https://github.com/OWNER/Sample/pull/7"
+    assert by_head(gh, [headed(url=url)]) == ((url, "MERGED"),)
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        "not json",
+        "",
+        {"url": URL},
+        ["text"],
+        [{**headed(), "url": 7}],
+        [{**headed(), "headRefName": None}],
+        [{**headed(), "isCrossRepository": "false"}],
+        [{**headed(), "state": "DRAFT"}],
+        [{**headed(), "state": None}],
+        [{k: v for k, v in headed().items() if k != "state"}],
+    ],
+    ids=str,
+)
+def test_by_head_refuses_an_invalid_answer(gh: FakeGh, answer: object) -> None:
+    with pytest.raises(GitHubError, match="pr list: Invalid response"):
+        by_head(gh, answer)
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://github.com/other/repo/pull/7",
+        "https://github.com/owner/sample2/pull/7",
+        "https://example.com/owner/sample/pull/7",
+        URL + "/files",
+        "https://github.com/owner/sample/issues/7",
+    ],
+)
+def test_by_head_refuses_a_url_outside_the_repository(gh: FakeGh, url: str) -> None:
+    with pytest.raises(GitHubError, match="pr list: Unexpected repository"):
+        by_head(gh, [headed(url=url)])
+
+
+@pytest.mark.parametrize(
+    ("overrides", "message"),
+    [
+        ({"github": "owner"}, "Invalid repository"),
+        ({"github": "-owner/sample"}, "Invalid repository"),
+        ({"head": "main"}, "Invalid head branch"),
+        ({"head": "task/-x"}, "Invalid head branch"),
+        ({"head": "task/x\n"}, "Invalid head branch"),
+    ],
+)
+def test_by_head_checks_its_arguments_before_gh(
+    gh: FakeGh, overrides: dict[str, object], message: str
+) -> None:
+    with pytest.raises(GitHubError, match=message):
+        by_head(gh, [], **overrides)
+    assert gh.calls() == []
+
+
 def test_find_refuses_two_open_pull_requests(gh: FakeGh) -> None:
     other = "https://github.com/owner/sample/pull/9"
     with pytest.raises(GitHubError, match="Multiple open pull requests"):

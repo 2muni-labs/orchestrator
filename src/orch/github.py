@@ -197,11 +197,15 @@ def _validate_label(name: str) -> None:
         raise GitHubError("Invalid label name")
 
 
-def _validate_pull_request_refs(github: str, head: str, base: str) -> None:
+def _validate_pull_request_head(github: str, head: str) -> None:
     if re.fullmatch(_GITHUB_PATTERN, github) is None:
         raise GitHubError("Invalid repository")
     if re.fullmatch(r"task/[A-Za-z0-9][A-Za-z0-9._-]*", head) is None:
         raise GitHubError("Invalid head branch")
+
+
+def _validate_pull_request_refs(github: str, head: str, base: str) -> None:
+    _validate_pull_request_head(github, head)
     if base.startswith("-") or re.fullmatch(r"[A-Za-z0-9._/-]+", base) is None:
         raise GitHubError("Invalid base branch")
 
@@ -340,6 +344,57 @@ def find_open_pull_request(
     if len(matches) > 1:
         raise GitHubError("pr list: Multiple open pull requests")
     return matches[0] if matches else None
+
+
+def find_pull_requests_by_head(
+    *, github: str, head: str, token: str
+) -> tuple[tuple[str, str], ...]:
+    """Return (url, state) of each same-repository pull request whose head is head."""
+    _validate_token(token)
+    _validate_pull_request_head(github, head)
+    stdout = _gh(
+        token,
+        "pr",
+        "list",
+        "--repo",
+        github,
+        "--head",
+        head,
+        "--state",
+        "all",
+        "--json",
+        "url,state,headRefName,isCrossRepository",
+        "--limit",
+        "10",
+    )
+    try:
+        answer = json.loads(stdout)
+    except ValueError:
+        raise GitHubError("pr list: Invalid response") from None
+    if not isinstance(answer, list) or any(
+        not isinstance(item, dict)
+        or not isinstance(item.get("url"), str)
+        or not isinstance(item.get("headRefName"), str)
+        or not isinstance(item.get("isCrossRepository"), bool)
+        or item.get("state") not in ("OPEN", "MERGED", "CLOSED")
+        for item in answer
+    ):
+        raise GitHubError("pr list: Invalid response")
+
+    matches = []
+    prefix = f"https://github.com/{github.lower()}/pull/"
+    for item in answer:
+        if item["headRefName"] != head or item["isCrossRepository"]:
+            continue
+        url = item["url"]
+        try:
+            _validate_url(url)
+        except GitHubError:
+            raise GitHubError("pr list: Unexpected repository") from None
+        if not url.lower().startswith(prefix):
+            raise GitHubError("pr list: Unexpected repository")
+        matches.append((url, item["state"]))
+    return tuple(matches)
 
 
 def edit_pull_request_body(
