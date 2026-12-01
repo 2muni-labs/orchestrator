@@ -1088,6 +1088,20 @@ def _execute(
                     else launcher.HUB_STALE_WARNING
                 ),
             }
+        session = f"orch-{target.name}"
+        terminal = _terminal(session, record_path(paths.root))
+        opened = not terminal.has_session()
+        if args.resume and not opened:
+            with closing(store.connect(config.state_db_path(orch_home))) as conn:
+                active = store.list_tasks(
+                    conn, states=upgrade.ACTIVE_STATES, target=target.name
+                )
+            if active:
+                return 64, {
+                    "ok": False,
+                    "error": "busy",
+                    "tasks": [task.id for task in active],
+                }
         prompt, prompt_warnings = (
             launcher.resume_prompt(paths.root) if args.resume else (None, ())
         )
@@ -1120,9 +1134,6 @@ def _execute(
             *launcher.hub_warnings(check, importlib.metadata.version("orch")),
             *prompt_warnings,
         ]
-        session = f"orch-{target.name}"
-        terminal = _terminal(session, record_path(paths.root))
-        opened = not terminal.has_session()
         respawned = False
         if opened:
             launcher.write_session_settings(hub, paths.root)
