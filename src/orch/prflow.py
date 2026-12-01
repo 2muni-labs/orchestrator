@@ -326,6 +326,30 @@ def open_pull_request(
     )
 
 
+def _recover_pushed_sha(
+    conn: sqlite3.Connection, worktree: Path, task_id: str, pushed_sha: str
+) -> str:
+    """Record a previous push when the fetched branch confirms the local HEAD."""
+    try:
+        remote_sha = gitops.rev_parse(worktree, f"refs/remotes/origin/task/{task_id}")
+    except gitops.GitError:
+        return pushed_sha
+    if remote_sha == pushed_sha:
+        return pushed_sha
+    head = gitops.rev_parse(worktree, "HEAD")
+    if remote_sha != head:
+        return pushed_sha
+    try:
+        base = gitops.merge_base(worktree, pushed_sha, head)
+    except gitops.GitError:
+        return pushed_sha
+    if base != pushed_sha:
+        return pushed_sha
+
+    store.update_task(conn, task_id, pushed_sha=head)
+    return head
+
+
 def update_pull_request(
     conn: sqlite3.Connection,
     spec: TaskSpec,
@@ -351,6 +375,7 @@ def update_pull_request(
     worktree = Path(task.worktree)
     main_ref = f"origin/{target.default_branch}"
     gitops.fetch(worktree)
+    pushed_sha = _recover_pushed_sha(conn, worktree, spec.id, task.pushed_sha)
     merge = gitops.temporary_merge(worktree, main_ref)
     if not merge.ok:
         store.transition(
@@ -378,10 +403,10 @@ def update_pull_request(
             timeout_sec=timeout_sec,
         )
     except BaseException:
-        gitops.reset_to(worktree, task.pushed_sha)
+        gitops.reset_to(worktree, pushed_sha)
         raise
     if not report.passed:
-        gitops.reset_to(worktree, task.pushed_sha)
+        gitops.reset_to(worktree, pushed_sha)
         github.comment_on_pull_request(
             url=task.pr_url,
             body=INTEGRATION_FAILED,
@@ -390,17 +415,17 @@ def update_pull_request(
             orch_home=orch_home,
         )
         return UpdateReport(state=TaskState.PR_OPEN, gates=report)
-    if merged == task.pushed_sha:
-        gitops.reset_to(worktree, task.pushed_sha)
+    if merged == pushed_sha:
+        gitops.reset_to(worktree, pushed_sha)
         return UpdateReport(state=TaskState.PR_OPEN, gates=report)
 
     gitops.reset_to(worktree, merged)
     try:
         for name in ("verify-light", "verify-deep", "needs-user"):
             github.remove_label(url=task.pr_url, name=name, token=token)
-        gitops.update_task_branch(worktree, spec.id, task.pushed_sha)
+        gitops.update_task_branch(worktree, spec.id, pushed_sha)
     except BaseException:
-        gitops.reset_to(worktree, task.pushed_sha)
+        gitops.reset_to(worktree, pushed_sha)
         raise
     store.update_task(conn, spec.id, pushed_sha=merged, gated_sha=merged)
     github.comment_on_pull_request(
