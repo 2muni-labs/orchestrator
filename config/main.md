@@ -264,8 +264,10 @@ target of each `orch track` command.
 - Keep every record's `issue_url` in the file once it has one: an import replaces
   the stored record with the file's.
 - After you open a harness pull request, add its `pr_url` to the record and run
-  `orch track import` again. The sync follows a harness record's `pr_url`; it does
-  not look up the branch.
+  `orch track import` again. The sync follows a harness record's `pr_url`. Without
+  one, orch 0.28.1 and later look up the one pull request whose head is the
+  record's `branch`; set `pr_url` when that branch has more than one
+  (`pr_ambiguous`).
 - When the user accepts a measurement or an aggregate record, run
   `orch track accept <record>`. Without an acceptance the sync never closes a
   `manual` or `aggregate` issue.
