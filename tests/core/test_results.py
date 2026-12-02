@@ -8,7 +8,15 @@ from pathlib import Path
 import pytest
 
 from orch import results
-from orch.models import FailureReason, Finding, Outcome, Review, Reviewer, Severity
+from orch.models import (
+    Coverage,
+    FailureReason,
+    Finding,
+    Outcome,
+    Review,
+    Reviewer,
+    Severity,
+)
 from orch.models import Verdict as ReviewVerdict
 from orch.results import (
     MAX_REPORT_BYTES,
@@ -521,6 +529,53 @@ def test_finding_paths_that_are_allowed(path: str) -> None:
     finding = {"severity": "P2", "path": path, "summary": "s"}
     review = parse_review(changed(VALID_REVIEW, findings=[finding]), TASK)
     assert review.findings[0].path == path
+
+
+COVERAGE = [
+    {"path": "src/orch/b.py", "checked": "save와 호출자"},
+    {"path": "src/orch/기술 설계.md", "checked": "불변식"},
+]
+
+
+def test_coverage_is_optional_and_keeps_its_order() -> None:
+    assert parse_review(VALID_REVIEW, TASK).coverage == ()
+    assert parse_review(changed(VALID_REVIEW, coverage=[]), TASK).coverage == ()
+    review = parse_review(changed(VALID_REVIEW, coverage=COVERAGE), TASK)
+    assert review.coverage == tuple(Coverage(**item) for item in COVERAGE)
+
+
+@pytest.mark.parametrize(
+    "coverage",
+    [
+        None,
+        "x",
+        {},
+        [1],
+        [{"path": "a"}],
+        [{"checked": "c"}],
+        [{"path": "a", "checked": "c", "x": 1}],
+        [{"path": "a", "checked": ""}],
+        [{"path": "a", "checked": 1}],
+        [{"path": 1, "checked": "c"}],
+        [{"path": "a", "checked": "c"}, {"path": "a", "checked": "d"}],
+        *(
+            [{"path": path, "checked": "c"}]
+            for path in ("", "/a.py", "~/a.py", "../a.py", "src/../a.py", "a\\b.py")
+        ),
+    ],
+)
+def test_invalid_coverage_raises_report_error(coverage: object) -> None:
+    with pytest.raises(ReportError):
+        parse_review(changed(VALID_REVIEW, coverage=coverage), TASK)
+
+
+def test_coverage_survives_a_round_trip(tmp_path: Path) -> None:
+    path = tmp_path / "r.json"
+    data = changed(VALID_REVIEW, coverage=COVERAGE)
+    review = parse_review(data, TASK)
+    write_review(path, review)
+    assert load_review(path, TASK) == review
+    assert json.loads(path.read_text(encoding="utf-8")) == data
 
 
 def test_review_from_text() -> None:

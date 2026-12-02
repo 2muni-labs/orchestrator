@@ -9,12 +9,12 @@ import tempfile
 import time
 import tomllib
 from collections import Counter
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
 
-from orch import config, gitops, proxy, results, runner, store
+from orch import config, gate, gitops, proxy, results, runner, store
 from orch.config import Config, Target, TargetPaths
 from orch.lanes import base, codex
 from orch.models import Lane, Review, Severity, Task, TaskState, Verdict
@@ -203,6 +203,31 @@ def has_blocking_review(paths: TargetPaths, task_id: str) -> bool:
     return review.verdict is Verdict.BLOCK
 
 
+def changed_safety_files(task: Task, target: Target, main_ref: str) -> tuple[str, ...]:
+    """Return the task's changed files under the target's safety paths, sorted."""
+    if not target.safety_paths:
+        return ()
+    if not task.worktree or not (worktree := Path(task.worktree)).is_dir():
+        raise ReviewFlowError("Task worktree must be a directory")
+    since = task.base_sha or task.test_sha
+    if not since:
+        raise ReviewFlowError("Task must have a base or test commit")
+    try:
+        changed = gitops.task_changed_paths(worktree, since, main_ref)
+    except gitops.GitError as exc:
+        raise ReviewFlowError("Cannot determine changed safety files") from exc
+    return gate.safety_path_changes(changed, target.safety_paths)
+
+
+def missing_coverage(review: Review, required: Iterable[str]) -> tuple[str, ...]:
+    """Return the required paths that no coverage item names, sorted; () unless PASS."""
+    if review.verdict is not Verdict.PASS:
+        return ()
+    return tuple(
+        sorted(set(required).difference(item.path for item in review.coverage))
+    )
+
+
 def save_review(
     conn: sqlite3.Connection,
     task_id: str,
@@ -211,6 +236,8 @@ def save_review(
     paths: TargetPaths,
     home: Path,
     orch_home: Path,
+    target: Target,
+    main_ref: str,
     triage_file: Path | None = None,
 ) -> TaskState:
     """Validate and store a review, and move the task out of reviewing."""
@@ -221,6 +248,12 @@ def save_review(
         review = results.review_from_text(text, task_id)
     except results.ReportError as exc:
         raise ReviewFlowError("Invalid review") from exc
+    if review.verdict is Verdict.PASS:
+        required = changed_safety_files(task, target, main_ref)
+        if missing := missing_coverage(review, required):
+            raise ReviewFlowError(
+                f"PASS review lacks coverage for: {', '.join(missing)}"
+            )
     triage = None
     if triage_file is not None:
         triage = load_triage(triage_file)
@@ -307,8 +340,11 @@ class ReviewRun:
     proxy_denials: int
 
 
-def review_prompt(task_id: str, *, spec_path: Path, diff_path: Path) -> str:
+def review_prompt(
+    task_id: str, *, spec_path: Path, diff_path: Path, safety_files: Sequence[str]
+) -> str:
     """Return the English prompt for a Codex review."""
+    safety_list = "\n".join(f"- {path}" for path in safety_files) or "(none)"
     return (
         f'Task id: "{task_id}"\n'
         f"Task specification: {spec_path}\n"
@@ -323,6 +359,11 @@ def review_prompt(task_id: str, *, spec_path: Path, diff_path: Path) -> str:
         '- "findings": an array of objects with "severity" ("P0", "P1", '
         '"P2", or "P3"), "path" (a repository-relative path), and "summary" '
         "(one or two sentences in Korean).\n"
+        '- "coverage": an optional array of objects with "path" (a '
+        'repository-relative path) and "checked" (the functions and invariants '
+        "you checked in that file, in Korean). Use each path at most once.\n"
+        'A "PASS" requires a "coverage" entry for every changed safety-path file:\n'
+        f"{safety_list}\n"
         "Include no Markdown fences or other text in the final message.\n"
     )
 
@@ -358,13 +399,15 @@ def run_codex_review(
     if not spec_path.is_file():
         raise ReviewFlowError("Task specification is missing")
     diff_path = paths.reviews / f"{task_id}.diff"
+    main_ref = f"origin/{target.default_branch}"
     try:
-        merge_base = gitops.merge_base(worktree, f"origin/{target.default_branch}")
+        merge_base = gitops.merge_base(worktree, main_ref)
         diff_text = gitops.diff(worktree, merge_base)
         diff_path.parent.mkdir(parents=True, exist_ok=True)
         diff_path.write_text(diff_text, encoding="utf-8")
     except (gitops.GitError, OSError) as exc:
         raise ReviewFlowError("Cannot store the review diff") from exc
+    safety_files = changed_safety_files(task, target, main_ref)
     log_path = next_review_log(paths.logs, task_id)
     output_path = log_path.with_suffix(".out")
     proxy_log = log_path.with_suffix(".proxy.log")
@@ -407,7 +450,12 @@ def run_codex_review(
             port = px.start()
             command = codex.build_review_command(
                 worktree=worktree,
-                prompt=review_prompt(task_id, spec_path=spec_path, diff_path=diff_path),
+                prompt=review_prompt(
+                    task_id,
+                    spec_path=spec_path,
+                    diff_path=diff_path,
+                    safety_files=safety_files,
+                ),
                 output_path=output_path,
                 model=model,
                 effort=effort,
@@ -482,6 +530,8 @@ def run_codex_review(
                     paths=paths,
                     home=home,
                     orch_home=orch_home,
+                    target=target,
+                    main_ref=main_ref,
                 )
             except OSError, UnicodeError, ReviewFlowError:
                 return finish(ReviewOutcome.INVALID, exit_code)
