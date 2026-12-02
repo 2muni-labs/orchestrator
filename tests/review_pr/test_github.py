@@ -1674,6 +1674,8 @@ def test_find_compares_the_repository_without_case(
     "url",
     [
         "https://github.com/other/repo/pull/7",
+        "https://github.com/OWNER/Sample-x/pull/7",
+        "https://github.com/Owner/sampl/pull/7",
         "https://example.com/owner/sample/pull/7",
         URL + "/files",
         "https://github.com/owner/sample/issues/7",

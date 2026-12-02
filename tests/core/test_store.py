@@ -1151,6 +1151,18 @@ def test_rerunning_a_gate_replaces_its_result(conn: sqlite3.Connection) -> None:
     )
 
 
+def test_a_rerun_gate_moves_to_the_end_of_the_recording_order(
+    conn: sqlite3.Connection,
+) -> None:
+    record_gate_result(conn, "a", 1, Gate.G1, passed=False, at="t1")
+    record_gate_result(conn, "a", 1, Gate.G2, passed=True, at="t2")
+    record_gate_result(conn, "a", 1, Gate.G1, passed=True, at="t3")
+    assert [(r.gate, r.passed, r.at) for r in gate_results(conn, "a", 1)] == [
+        (Gate.G2, True, "t2"),
+        (Gate.G1, True, "t3"),
+    ]
+
+
 def test_clear_gate_results_removes_only_the_named_gates_of_that_attempt(
     conn: sqlite3.Connection,
 ) -> None:
