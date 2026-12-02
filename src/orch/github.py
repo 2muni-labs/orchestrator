@@ -56,6 +56,7 @@ class CheckResult(StrEnum):
     PASSED = "passed"
     FAILED = "failed"
     PENDING = "pending"
+    UNACQUIRED = "unacquired"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
