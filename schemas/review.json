@@ -24,6 +24,23 @@
           }
         }
       }
+    },
+    "coverage": {
+      "description": "What the reviewer read, one item per file. A PASS needs an item for every changed safety-path file (ADR 0035).",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "checked"],
+        "properties": {
+          "path": { "type": "string", "minLength": 1 },
+          "checked": {
+            "description": "The functions and invariants checked in this file, in Korean.",
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
     }
   },
   "if": {
