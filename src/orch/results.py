@@ -9,6 +9,7 @@ from enum import StrEnum
 from pathlib import Path
 
 from orch.models import (
+    Coverage,
     FailureReason,
     Finding,
     Outcome,
@@ -212,9 +213,19 @@ def collect_result(
     return result
 
 
+def _review_path(value: object, label: str) -> str:
+    path = _string(value, "path", nonempty=True)
+    if path.startswith(("/", "~")) or "\\" in path or ".." in path.split("/"):
+        raise ReportError(f"{label} path must be repository relative")
+    return path
+
+
 def parse_review(data: object, task_id: str) -> Review:
     """Validate decoded JSON against schemas/review.json."""
-    report = _object(data, {"task_id", "reviewer", "verdict", "findings"})
+    keys = {"task_id", "reviewer", "verdict", "findings"}
+    if isinstance(data, dict) and "coverage" in data:
+        keys.add("coverage")
+    report = _object(data, keys)
     report_task_id = _task_id(report["task_id"], task_id)
     reviewer = _enum(report["reviewer"], Reviewer, "reviewer")
     verdict = _enum(report["verdict"], Verdict, "verdict")
@@ -224,9 +235,7 @@ def parse_review(data: object, task_id: str) -> Review:
     for item in report["findings"]:
         finding = _object(item, {"severity", "path", "summary"})
         severity = _enum(finding["severity"], Severity, "severity")
-        path = _string(finding["path"], "path", nonempty=True)
-        if path.startswith(("/", "~")) or "\\" in path or ".." in path.split("/"):
-            raise ReportError("Finding path must be repository relative")
+        path = _review_path(finding["path"], "Finding")
         findings.append(
             Finding(
                 severity=severity,
@@ -237,11 +246,29 @@ def parse_review(data: object, task_id: str) -> Review:
     blocking = any(f.severity in (Severity.P0, Severity.P1) for f in findings)
     if blocking != (verdict is Verdict.BLOCK):
         raise ReportError("verdict is inconsistent with findings")
+
+    coverage_items = report.get("coverage", [])
+    if not isinstance(coverage_items, list):
+        raise ReportError("coverage must be a list")
+    coverage = []
+    seen_paths = set()
+    for item in coverage_items:
+        entry = _object(item, {"path", "checked"})
+        path = _review_path(entry["path"], "Coverage")
+        if path in seen_paths:
+            raise ReportError("Duplicate coverage path")
+        seen_paths.add(path)
+        coverage.append(
+            Coverage(
+                path=path, checked=_string(entry["checked"], "checked", nonempty=True)
+            )
+        )
     return Review(
         task_id=report_task_id,
         reviewer=reviewer,
         verdict=verdict,
         findings=tuple(findings),
+        coverage=tuple(coverage),
     )
 
 
@@ -257,18 +284,20 @@ def load_review(path: Path, task_id: str) -> Review:
 
 def write_review(path: Path, review: Review) -> None:
     """Write a review file atomically."""
-    _write_json(
-        path,
-        {
-            "task_id": review.task_id,
-            "reviewer": review.reviewer.value,
-            "verdict": review.verdict.value,
-            "findings": [
-                {"severity": f.severity.value, "path": f.path, "summary": f.summary}
-                for f in review.findings
-            ],
-        },
-    )
+    data: dict[str, object] = {
+        "task_id": review.task_id,
+        "reviewer": review.reviewer.value,
+        "verdict": review.verdict.value,
+        "findings": [
+            {"severity": f.severity.value, "path": f.path, "summary": f.summary}
+            for f in review.findings
+        ],
+    }
+    if review.coverage:
+        data["coverage"] = [
+            {"path": item.path, "checked": item.checked} for item in review.coverage
+        ]
+    _write_json(path, data)
 
 
 def result_to_json(result: TaskResult) -> Mapping[str, object]:
