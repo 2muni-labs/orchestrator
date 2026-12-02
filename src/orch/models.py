@@ -162,6 +162,14 @@ class Finding:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class Coverage:
+    """What a review checked in one file."""
+
+    path: str
+    checked: str
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class Review:
     """One review report."""
 
@@ -169,6 +177,7 @@ class Review:
     reviewer: Reviewer
     verdict: Verdict
     findings: tuple[Finding, ...] = ()
+    coverage: tuple[Coverage, ...] = ()
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

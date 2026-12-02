@@ -120,9 +120,13 @@ def spec_text(
     return "\n".join(lines)
 
 
-def review_text(task_id: str = TASK, *, block: bool = False) -> str:
+def review_text(
+    task_id: str = TASK, *, block: bool = False, covered: tuple[str, ...] = ()
+) -> str:
+    coverage = [{"path": path, "checked": "확인"} for path in covered]
     return json.dumps(
         {
+            **({"coverage": coverage} if covered else {}),
             "task_id": task_id,
             "reviewer": "claude-reviewer",
             "verdict": "BLOCK" if block else "PASS",
@@ -985,6 +989,34 @@ def test_review_save_needs_a_reviewing_task(orch: Call, env: Env) -> None:
     )
 
 
+def add_safety_path(env: Env, entry: str) -> None:
+    targets = env.hub / "targets.toml"
+    text = targets.read_text(encoding="utf-8")
+    line = 'default_branch = "main"\n'
+    assert text.count(line) == 1
+    targets.write_text(
+        text.replace(line, f'{line}safety_paths = ["{entry}"]\n'), encoding="utf-8"
+    )
+
+
+@pytest.mark.usefixtures("target")
+def test_review_save_refuses_a_pass_without_coverage_of_a_safety_file(
+    orch: Call, env: Env
+) -> None:
+    add_safety_path(env, CHANGED)
+    make_reviewing(orch, env)
+    refused = orch("review", "save", TASK, stdin=review_text())
+    state = state_of(env)
+    stored = env.paths.review_path(TASK).exists()
+    saved = orch(
+        "review", "save", TASK, stdin=review_text(covered=(CHANGED,)), unchecked=True
+    )
+    assert_error(refused, USAGE, "refused")
+    assert CHANGED in str(refused[1]["message"])
+    assert (state, stored) == (TaskState.REVIEWING, False)
+    assert saved == (0, {"ok": True, "task_id": TASK, "state": "ready"})
+
+
 # review --by codex
 
 
@@ -1241,14 +1273,16 @@ def test_codex_review_without_the_hub_runs_nothing(
 
 
 @pytest.mark.usefixtures("target")
-def test_review_save_still_works_without_the_hub(
+def test_review_save_without_the_hub_saves_nothing(
     orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """The safety paths come from the hub, so the coverage check cannot be skipped."""
     make_reviewing(orch, env)
     monkeypatch.delenv("ORCH_HUB")
-    code, data = orch("review", "save", TASK, stdin=review_text())
-    assert code == 0, data
-    assert data == {"ok": True, "task_id": TASK, "state": "ready"}
+    result = orch("review", "save", TASK, stdin=review_text(), unchecked=True)
+    assert_error(result, USAGE, "usage")
+    assert state_of(env) is TaskState.REVIEWING
+    assert not env.paths.review_path(TASK).exists()
 
 
 @pytest.mark.usefixtures("target")

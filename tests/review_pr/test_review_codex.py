@@ -282,6 +282,7 @@ def test_the_agent_gets_the_sandboxed_command_and_the_prompt(
         TASK,
         spec_path=paths.tasks / f"{TASK}.md",
         diff_path=paths.reviews / f"{TASK}.diff",
+        safety_files=(),
     )
 
 
@@ -474,7 +475,7 @@ def test_the_log_keeps_what_the_agent_printed_and_the_report_does_not(
 def test_the_prompt_names_the_task_files_and_the_format() -> None:
     spec = Path("/", "o", "tasks", f"{TASK}.md")
     diff = Path("/", "o", "reviews", f"{TASK}.diff")
-    prompt = review_prompt(TASK, spec_path=spec, diff_path=diff)
+    prompt = review_prompt(TASK, spec_path=spec, diff_path=diff, safety_files=())
     assert f'Task id: "{TASK}"' in prompt.splitlines()
     assert str(spec) in prompt
     assert str(diff) in prompt

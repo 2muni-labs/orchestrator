@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 from orch import results
-from orch.config import TargetPaths, ensure_target
+from orch.config import Target, TargetPaths, ensure_target
 from orch.models import Grade, Lane, Severity, Task, TaskState, Verdict
 from orch.review import (
     OVERRIDE_HEADING,
@@ -26,6 +26,16 @@ TASK = "feat-x"
 TARGET = "sample"
 FAKE_HOME = Path("/", "Users", "tester")
 REDACT = {"home": FAKE_HOME, "orch_home": FAKE_HOME / ".orch"}
+# No safety paths, so save_review needs no worktree.
+PLAIN_TARGET = Target(
+    name=TARGET,
+    path=FAKE_HOME / "sample",
+    github="owner/sample",
+    default_branch="main",
+    setup_command="true",
+    test_command="true",
+    lint_command="true",
+)
 TOKEN = "gh" + "p_" + "t0ken" * 8
 
 WRONG = """
@@ -120,7 +130,16 @@ def save(
     text: str,
     triage_file: Path | None = None,
 ) -> TaskState:
-    return save_review(conn, TASK, text, paths=paths, triage_file=triage_file, **REDACT)
+    return save_review(
+        conn,
+        TASK,
+        text,
+        paths=paths,
+        triage_file=triage_file,
+        target=PLAIN_TARGET,
+        main_ref="origin/main",
+        **REDACT,
+    )
 
 
 def write_triage(tmp_path: Path, text: str) -> Path:

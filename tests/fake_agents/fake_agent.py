@@ -61,13 +61,15 @@ def review_task_id(prompt):
     return match.group(1) if match else "unknown-task"
 
 
-def write_review(path, task_id, verdict="PASS", findings=()):
+def write_review(path, task_id, verdict="PASS", findings=(), coverage=None):
     data = {
         "task_id": task_id,
         "reviewer": "codex-review",
         "verdict": verdict,
         "findings": list(findings),
     }
+    if coverage is not None:
+        data["coverage"] = coverage
     with open(path, "w", encoding="utf-8") as handle:
         handle.write(json.dumps(data, ensure_ascii=False))
 
@@ -259,6 +261,9 @@ def main():
             handle.write(text)
     elif scenario == "review_pass":
         write_review(output, review_id)
+    elif scenario == "review_cover":
+        coverage = json.loads(os.environ["ORCH_FAKE_COVERAGE"])
+        write_review(output, review_id, coverage=coverage)
     elif scenario == "review_block":
         finding = {"severity": "P1", "path": "src/app.py", "summary": "결함 지적"}
         write_review(output, review_id, verdict="BLOCK", findings=[finding])

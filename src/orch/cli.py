@@ -1028,8 +1028,7 @@ def _execute(
     orch_home, hub = _environment(
         args.command,
         require_hub=(
-            args.command in {"doctor", "gc"}
-            or (args.command == "review" and args.by == "codex")
+            args.command in {"doctor", "gc", "review"}
             or (args.command == "service" and args.service_command != "uninstall")
         ),
     )
@@ -1665,6 +1664,8 @@ def _command(
             paths=paths,
             home=home,
             orch_home=orch_home,
+            target=target,
+            main_ref=f"origin/{target.default_branch}",
             triage_file=args.triage,
         )
         return 0, {"task_id": task_id, "state": state}

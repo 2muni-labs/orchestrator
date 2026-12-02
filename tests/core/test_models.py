@@ -11,6 +11,7 @@ from orch import models
 from orch.models import (
     TERMINAL_STATES,
     TRANSITIONS,
+    Coverage,
     Effort,
     FailureReason,
     Finding,
@@ -233,7 +234,14 @@ def test_review_and_finding() -> None:
         findings=(finding,),
     )
     assert field_names(Finding) == {"severity", "path", "summary"}
-    assert field_names(Review) == {"task_id", "reviewer", "verdict", "findings"}
+    assert field_names(Coverage) == {"path", "checked"}
+    assert field_names(Review) == {
+        "task_id",
+        "reviewer",
+        "verdict",
+        "findings",
+        "coverage",
+    }
     assert review.findings == (finding,)
 
 
@@ -242,9 +250,12 @@ def test_review_findings_default_to_empty() -> None:
         task_id="feat-x", reviewer=Reviewer.CODEX_REVIEW, verdict=Verdict.PASS
     )
     assert review.findings == ()
+    assert review.coverage == ()
 
 
-@pytest.mark.parametrize("cls", [Task, Run, Finding, Review, Lock, GateResult])
+@pytest.mark.parametrize(
+    "cls", [Task, Run, Finding, Coverage, Review, Lock, GateResult]
+)
 def test_data_classes_are_frozen_keyword_only_with_slots(cls: type) -> None:
     assert dataclasses.is_dataclass(cls)
     assert cls.__dataclass_params__.frozen is True  # type: ignore[attr-defined]

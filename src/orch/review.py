@@ -9,7 +9,7 @@ import tempfile
 import time
 import tomllib
 from collections import Counter
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
@@ -203,6 +203,16 @@ def has_blocking_review(paths: TargetPaths, task_id: str) -> bool:
     return review.verdict is Verdict.BLOCK
 
 
+def changed_safety_files(task: Task, target: Target, main_ref: str) -> tuple[str, ...]:
+    """Return the task's changed files under the target's safety paths, sorted."""
+    raise NotImplementedError
+
+
+def missing_coverage(review: Review, required: Iterable[str]) -> tuple[str, ...]:
+    """Return the required paths that no coverage item names, sorted; () unless PASS."""
+    raise NotImplementedError
+
+
 def save_review(
     conn: sqlite3.Connection,
     task_id: str,
@@ -211,6 +221,8 @@ def save_review(
     paths: TargetPaths,
     home: Path,
     orch_home: Path,
+    target: Target,
+    main_ref: str,
     triage_file: Path | None = None,
 ) -> TaskState:
     """Validate and store a review, and move the task out of reviewing."""
@@ -307,7 +319,9 @@ class ReviewRun:
     proxy_denials: int
 
 
-def review_prompt(task_id: str, *, spec_path: Path, diff_path: Path) -> str:
+def review_prompt(
+    task_id: str, *, spec_path: Path, diff_path: Path, safety_files: Sequence[str]
+) -> str:
     """Return the English prompt for a Codex review."""
     return (
         f'Task id: "{task_id}"\n'
@@ -407,7 +421,9 @@ def run_codex_review(
             port = px.start()
             command = codex.build_review_command(
                 worktree=worktree,
-                prompt=review_prompt(task_id, spec_path=spec_path, diff_path=diff_path),
+                prompt=review_prompt(
+                    task_id, spec_path=spec_path, diff_path=diff_path, safety_files=()
+                ),
                 output_path=output_path,
                 model=model,
                 effort=effort,
@@ -482,6 +498,8 @@ def run_codex_review(
                     paths=paths,
                     home=home,
                     orch_home=orch_home,
+                    target=target,
+                    main_ref=f"origin/{target.default_branch}",
                 )
             except OSError, UnicodeError, ReviewFlowError:
                 return finish(ReviewOutcome.INVALID, exit_code)
