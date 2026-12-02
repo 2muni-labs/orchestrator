@@ -1000,6 +1000,38 @@ def test_a_dry_run_reports_the_found_pull_request(
     assert api.mutations() == []
 
 
+@pytest.mark.parametrize("owner", ["task", "manual"])
+def test_only_a_harness_record_looks_up_its_branch(
+    run: Run, api: FakeApi, orch_home: Path, owner: str
+) -> None:
+    path = orch_home / TARGET / "github-tracking.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    data["records"]["x-branch"] = record(
+        "x-branch", owner, issue=7, branch="task/x-branch"
+    )
+    path.write_text(json.dumps(data), encoding="utf-8")
+    api.add(7, status="Todo")
+    api.heads["task/x-branch"] = [(f"{PULLS}40", "MERGED")]
+    report = run()
+    assert "find_pull_requests_by_head" not in api.calls
+    assert all(rid != "x-branch" for rid, _ in report.failed)
+    assert api.issues[7].state == "open"
+
+
+def test_a_harness_record_without_a_branch_does_not_look_one_up(
+    run: Run, api: FakeApi, orch_home: Path
+) -> None:
+    path = orch_home / TARGET / "github-tracking.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    data["records"]["h-bare"] = record("h-bare", "harness", issue=7)
+    path.write_text(json.dumps(data), encoding="utf-8")
+    api.add(7, status="Todo")
+    report = run()
+    assert "find_pull_requests_by_head" not in api.calls
+    assert all(rid != "h-bare" for rid, _ in report.failed)
+    assert 7 not in api.touched
+
+
 def test_a_project_failure_fails_its_records(run: Run, api: FakeApi) -> None:
     api.fail["get_project"] = GitHubError("x")
     report = run()
