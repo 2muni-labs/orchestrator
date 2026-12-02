@@ -31,7 +31,9 @@ REVIEW_QUERY = (
     "__typename ... on LabeledEvent{createdAt label{name}} "
     "... on UnlabeledEvent{createdAt label{name}}}} "
     "commits(last:1){nodes{commit{oid statusCheckRollup{contexts(first:100){nodes{"
-    "__typename ... on CheckRun{name status conclusion} "
+    "__typename ... on CheckRun{name status conclusion "
+    "steps(first:1){totalCount} annotations(first:20){nodes{message}} "
+    "checkSuite{app{slug}}} "
     "... on StatusContext{context state}}}}}}}}}}"
 )
 
@@ -460,6 +462,26 @@ def _nodes(connection: object) -> list[dict]:
     return nodes
 
 
+def _runner_unacquired(node: dict) -> bool:
+    """Recognize a cancelled GitHub Actions job that never got a hosted runner."""
+    try:
+        slug = node["checkSuite"]["app"]["slug"]
+        steps = node["steps"]["totalCount"]
+        annotations = _nodes(node["annotations"])
+    except KeyError, TypeError, ValueError:
+        return False
+    if slug != "github-actions" or type(steps) is not int or steps != 0:
+        return False
+    for annotation in annotations:
+        message = annotation.get("message")
+        if (
+            isinstance(message, str)
+            and "was not acquired by Runner of type hosted" in message
+        ):
+            return True
+    return False
+
+
 def _check_result(node: dict) -> tuple[str, CheckResult]:
     """Classify one check, rejecting unknown GitHub enum values."""
     kind = node["__typename"]
@@ -480,6 +502,8 @@ def _check_result(node: dict) -> tuple[str, CheckResult]:
         }
         if status == "COMPLETED":
             result = conclusions[conclusion]
+            if conclusion == "CANCELLED" and _runner_unacquired(node):
+                result = CheckResult.UNACQUIRED
         elif status in ("IN_PROGRESS", "QUEUED", "PENDING", "WAITING", "REQUESTED"):
             if conclusion not in (None, "") and conclusion not in conclusions:
                 raise ValueError
@@ -563,7 +587,8 @@ def review_state(*, url: str, token: str) -> ReviewState:
         severity = {
             CheckResult.PASSED: 0,
             CheckResult.PENDING: 1,
-            CheckResult.FAILED: 2,
+            CheckResult.UNACQUIRED: 2,
+            CheckResult.FAILED: 3,
         }
         if rollup is not None:
             for node in _nodes(rollup["contexts"]):

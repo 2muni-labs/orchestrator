@@ -46,6 +46,7 @@ def validate_event(event: str) -> None:
             "user_wait",
             "changes_requested_again",
             "review_stalled",
+            "ci_no_runner",
             "selfcheck_ready",
             "selfcheck_failed",
             "agent_unverified",
