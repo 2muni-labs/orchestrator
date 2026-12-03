@@ -367,8 +367,12 @@ def run_task(
     px: proxy.AllowlistProxy | None = None
     tmpdir: Path | None = None
     proxy_log = log_path.with_suffix(".proxy.log")
+    first_finish: tuple[TaskResult, int | None] | None = None
 
     def finish(result: TaskResult, exit_code: int | None) -> TaskResult:
+        nonlocal first_finish
+        if first_finish is None:
+            first_finish = result, exit_code
         if px is not None:
             px.stop()
             if denials := px.denials():
@@ -597,13 +601,21 @@ def run_task(
         except Exception as cleanup_error:
             exc.add_note(f"Failed to reject the report: {cleanup_error}")
         try:
-            result = substitute(
-                FailureReason.ABORTED, "에이전트 실행이 중단되었습니다."
-            )
-            finish(
-                result,
-                process.returncode if process is not None else None,
-            )
+            with store.transaction(conn):
+                run = store.get_run(conn, run_id) if first_finish is not None else None
+                if (
+                    first_finish is not None
+                    and run is not None
+                    and run.kill_requested_at is None
+                ):
+                    finish(*first_finish)
+                else:
+                    finish(
+                        substitute(
+                            FailureReason.ABORTED, "에이전트 실행이 중단되었습니다."
+                        ),
+                        process.returncode if process is not None else None,
+                    )
         except Exception as cleanup_error:
             exc.add_note(f"Failed to record the abort: {cleanup_error}")
         raise
