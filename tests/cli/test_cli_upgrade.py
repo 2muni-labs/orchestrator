@@ -254,7 +254,9 @@ def test_missing_tools_are_none(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     write_targets(env)
-    tools(tmp_path, monkeypatch)
+    # Only the empty tools directory: a Linux runner has /usr/bin/tmux, so the
+    # /usr/bin and /bin that tools() adds would find a real tmux there.
+    monkeypatch.setenv("PATH", str(tools(tmp_path, monkeypatch)))
     assert orch("upgrade")[0] == 0
     built: UpgradeEnv = captured.calls[0]["env"]
     assert (built.uv, built.orch, built.tmux) == (None, None, None)
