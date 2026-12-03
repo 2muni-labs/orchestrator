@@ -66,6 +66,9 @@ DENY = [
     "cat /Users/someone/.orch/secrets/app.pem",
     "cp x ~/.orch/secrets/y",
     "openssl x -in ~/.orch/secrets/a.pem",
+    # a mention in an argument is denied on purpose (#397)
+    "echo 'keys live in ~/.orch/secrets'",
+    "git commit -m 'document ~/.orch/secrets/key.pem'",
     # options with values before the rule (position independent)
     "gh -R o/r pr merge 3",
     "gh --repo o/r pr merge 3",
@@ -131,6 +134,9 @@ ALLOW = [
     "gh api repos/o/r/pulls/5/reviews",
     "gh api repos/o/r/pulls/5/merged",
     "cat ~/.orch/secretsx",
+    # prose in a heredoc body is no argument (#397)
+    "cat <<'EOF'\nkeys live in ~/.orch/secrets\nEOF",
+    "cat <<EOF\nkeys live in ~/.orch/secrets\nEOF",
     "ls ~/.orch/orchestrator/tasks",
     "cat ~/.orch/config",
     "git commit -m 'codex; gh pr merge'",

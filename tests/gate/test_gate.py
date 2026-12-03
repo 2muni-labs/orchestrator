@@ -326,6 +326,26 @@ def test_run_command_has_no_input(tmp_path: Path, log_path: Path) -> None:
     assert run_command("cat", tmp_path, log_path) == 0
 
 
+def test_run_command_times_out_and_stops_a_grandchild(
+    tmp_path: Path, log_path: Path
+) -> None:
+    pid_file = tmp_path / "grandchild.pid"
+    inner = f"sleep 60 & echo $! > {pid_file}; wait"
+    code = run_command(f"bash -c '{inner}'; true", tmp_path, log_path, timeout_sec=2)
+    assert code is None
+    pid = int(pid_file.read_text())
+    deadline = time.monotonic() + 5
+    while time.monotonic() < deadline:
+        try:
+            os.kill(pid, 0)
+        except ProcessLookupError:
+            break
+        time.sleep(0.05)
+    else:
+        os.kill(pid, signal.SIGKILL)
+        pytest.fail("A grandchild of the command survived the timeout")
+
+
 def test_run_command_times_out_and_stops_the_whole_group(
     tmp_path: Path, log_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

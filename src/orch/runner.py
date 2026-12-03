@@ -94,36 +94,46 @@ def log_label(log_path: Path, environ: Mapping[str, str]) -> str:
     return str(log_path)
 
 
-def process_started_at(pid: int) -> str:
-    """Return a process's start time from ps, or an empty string if ps cannot tell."""
+def _ps(*args: str) -> str:
     try:
         result = subprocess.run(
-            ["ps", "-o", "lstart=", "-p", str(pid)],
+            ["ps", *args],
             capture_output=True,
             text=True,
             stdin=subprocess.DEVNULL,
+            env={**os.environ, "LC_ALL": "C"},
         )
     except OSError:
         return ""
-    return result.stdout.strip() if result.returncode == 0 else ""
+    return result.stdout if result.returncode == 0 else ""
+
+
+def process_started_at(pid: int) -> str:
+    """Return a process's start time from ps, or an empty string if ps cannot tell."""
+    return _ps("-o", "lstart=", "-p", str(pid)).strip()
+
+
+def process_table() -> dict[int, tuple[int, str]]:
+    """Return each process's parent and start time, or an empty dict without ps."""
+    table: dict[int, tuple[int, str]] = {}
+    for line in _ps("-axo", "pid=,ppid=,lstart=").splitlines():
+        columns = line.split(maxsplit=2)
+        if len(columns) < 2:
+            continue
+        pid, ppid = map(int, columns[:2])
+        started_at = columns[2].strip() if len(columns) == 3 else ""
+        table[pid] = (ppid, started_at)
+    return table
 
 
 def descendants(root: int) -> set[int]:
     """Return a process's descendants from ps, or an empty set if ps cannot tell."""
-    try:
-        result = subprocess.run(
-            ["ps", "-axo", "pid=,ppid="],
-            capture_output=True,
-            text=True,
-            stdin=subprocess.DEVNULL,
-        )
-    except OSError:
-        return set()
-    if result.returncode != 0:
-        return set()
+    return _descendants(root, process_table())
+
+
+def _descendants(root: int, table: dict[int, tuple[int, str]]) -> set[int]:
     children: dict[int, list[int]] = {}
-    for line in result.stdout.splitlines():
-        pid, ppid = map(int, line.split())
+    for pid, (ppid, _) in table.items():
         children.setdefault(ppid, []).append(pid)
     found = {root}
     pending = [root]
@@ -148,15 +158,27 @@ def _send(pgid: int, pids: set[int], sig: signal.Signals) -> None:
             pass
 
 
+def _kill(pgid: int, pids: set[int], before: dict[int, tuple[int, str]]) -> None:
+    """Kill the group and recorded descendants whose start times still match."""
+    after = process_table()
+    matching: set[int] = set()
+    for pid in pids:
+        started_at = before[pid][1]
+        if started_at and pid in after and after[pid][1] == started_at:
+            matching.add(pid)
+    _send(pgid, matching, signal.SIGKILL)
+
+
 def stop_process(process: subprocess.Popen[bytes]) -> None:
     """Stop a process, its group and its descendants: SIGTERM, then SIGKILL."""
-    pids = descendants(process.pid)
+    before = process_table()
+    pids = _descendants(process.pid, before)
     _send(process.pid, pids, signal.SIGTERM)
     try:
         process.wait(timeout=TERM_GRACE_SEC)
     except subprocess.TimeoutExpired:
         pass
-    _send(process.pid, pids, signal.SIGKILL)
+    _kill(process.pid, pids, before)
     process.wait()
 
 
@@ -176,19 +198,21 @@ def stop_pid(
     """Stop a recorded agent that this process did not start.
 
     If alive(pid, started_at) is false, send nothing and return False. Otherwise
-    take descendants(pid), send SIGTERM to the group pid and those descendants,
+    record the descendants, send SIGTERM to the group pid and those descendants,
     poll alive every poll_sec until grace_sec passes, and if it is still alive,
-    send SIGKILL the same way. Return True.
+    send SIGKILL to the group and descendants with matching start times.
+    Return True.
     """
     if not alive(pid, started_at):
         return False
-    pids = descendants(pid)
+    before = process_table()
+    pids = _descendants(pid, before)
     _send(pid, pids, signal.SIGTERM)
     deadline = time.monotonic() + grace_sec
     while alive(pid, started_at):
         remaining = deadline - time.monotonic()
         if remaining <= 0:
-            _send(pid, pids, signal.SIGKILL)
+            _kill(pid, pids, before)
             break
         time.sleep(min(poll_sec, remaining))
     return True
@@ -343,8 +367,12 @@ def run_task(
     px: proxy.AllowlistProxy | None = None
     tmpdir: Path | None = None
     proxy_log = log_path.with_suffix(".proxy.log")
+    first_finish: tuple[TaskResult, int | None] | None = None
 
     def finish(result: TaskResult, exit_code: int | None) -> TaskResult:
+        nonlocal first_finish
+        if first_finish is None:
+            first_finish = result, exit_code
         if px is not None:
             px.stop()
             if denials := px.denials():
@@ -573,13 +601,21 @@ def run_task(
         except Exception as cleanup_error:
             exc.add_note(f"Failed to reject the report: {cleanup_error}")
         try:
-            result = substitute(
-                FailureReason.ABORTED, "에이전트 실행이 중단되었습니다."
-            )
-            finish(
-                result,
-                process.returncode if process is not None else None,
-            )
+            with store.transaction(conn):
+                run = store.get_run(conn, run_id) if first_finish is not None else None
+                if (
+                    first_finish is not None
+                    and run is not None
+                    and run.kill_requested_at is None
+                ):
+                    finish(*first_finish)
+                else:
+                    finish(
+                        substitute(
+                            FailureReason.ABORTED, "에이전트 실행이 중단되었습니다."
+                        ),
+                        process.returncode if process is not None else None,
+                    )
         except Exception as cleanup_error:
             exc.add_note(f"Failed to record the abort: {cleanup_error}")
         raise

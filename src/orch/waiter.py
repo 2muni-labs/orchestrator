@@ -13,6 +13,7 @@ from orch.config import Target
 from orch.models import Grade, Task, TaskState
 
 CHECK_FAILURE_LIMIT = 10
+TOKEN_REUSE_SEC = 45 * 60
 
 
 class MergeWaitError(Exception):
@@ -229,6 +230,8 @@ def _wait(
     deadline = clock() + max_wait_min * 60
     checks = 0
     failures = 0
+    check_token: str | None = None
+    token_started_at = 0.0
     review: github.ReviewState | None = None
     review_label: str | None = None
     notified: list[str] = []
@@ -258,10 +261,12 @@ def _wait(
         assert pr_url is not None
         checks += 1
         try:
-            try:
-                check_token = token()
-            except RuntimeError:
-                raise github.GitHubError("Token issuance failed") from None
+            if check_token is None or clock() - token_started_at >= TOKEN_REUSE_SEC:
+                token_started_at = clock()
+                try:
+                    check_token = token()
+                except RuntimeError:
+                    raise github.GitHubError("Token issuance failed") from None
             review = github.review_state(url=pr_url, token=check_token)
             review_label = next(
                 (label for label in github.REVIEW_LABELS if label in review.labels),
@@ -278,6 +283,7 @@ def _wait(
                 now=now,
             )
         except github.GitHubError:
+            check_token = None
             failures += 1
             if failures >= CHECK_FAILURE_LIMIT:
                 raise MergeCheckError("Ten consecutive merge checks failed") from None

@@ -342,19 +342,13 @@ def test_real_time_is_the_default() -> None:
     assert parameters["now"].default().tzinfo is not None
 
 
-def test_each_check_gets_one_new_token_for_all_its_calls(
+def test_one_check_uses_one_token_for_all_its_calls(
     conn: sqlite3.Connection, hub: Hub, tokens: Tokens, wait: Wait
 ) -> None:
     insert(conn)
     hub.states = [OPEN_PENDING, MERGED]
     wait()
-    assert tokens.issued == ["token-1", "token-2"]
-    assert [call[-1] for call in hub.calls] == [
-        "token-1",
-        "token-1",
-        "token-1",
-        "token-2",
-    ]
+    assert [call[-1] for call in hub.calls[:3]] == ["token-1"] * 3
 
 
 def test_the_target_names_the_repository_branch_and_head(

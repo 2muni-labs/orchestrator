@@ -2375,7 +2375,7 @@ def test_wait_exits_60_at_the_limit_and_the_same_command_can_wait_again(
     assert data == wait_output(
         pr_state="OPEN", merged=False, merged_at=None, checks=2, outcome="limit"
     )
-    assert token_call_count(env) == 2
+    assert token_call_count(env) == 1
     assert state_of(env) is TaskState.PR_OPEN
 
     reviews.repeat = pr_review("MERGED")
@@ -5195,6 +5195,18 @@ def test_gate_uses_thirty_minutes_without_a_setting(
     assert code == 0, data
     assert limits
     assert set(limits) == {config.GATE_TIMEOUT_DEFAULT_MIN * 60}
+
+
+@pytest.mark.usefixtures("target")
+def test_prepare_keeps_the_default_setup_limit(
+    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Setup is no gate: [gate] timeout_min does not change its 30 minutes."""
+    set_gate_limit(env, 45)
+    limits = record_gate_limits(monkeypatch)
+    prepare(orch, env)
+    assert limits == [None]
+    assert gate.COMMAND_TIMEOUT_SEC == 30 * 60
 
 
 @pytest.mark.parametrize("minutes", [0, 121, "true", '"30"'])
