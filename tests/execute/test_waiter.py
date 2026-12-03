@@ -674,6 +674,69 @@ def test_a_pending_or_missing_required_check_keeps_waiting(
     assert hub.label_calls() == []
 
 
+NO_RUNNER = {"ci": CheckResult.UNACQUIRED}
+
+
+def test_a_check_without_a_runner_notifies_once_and_keeps_waiting(
+    conn: sqlite3.Connection, hub: Hub, notes: Notes, wait: Wait
+) -> None:
+    insert(conn)
+    waiting = pr(checks=NO_RUNNER)
+    hub.states = [waiting, waiting, pr(checks={}), waiting, pr(), MERGED]
+    report = wait()
+    assert report.outcome is Outcome.MERGED
+    assert report.failed_checks == ()
+    assert notes.events == ["ci_no_runner"]
+    assert report.notified == ("ci_no_runner",)
+    # The label waits for the check to pass.
+    assert hub.label_calls() == [("add", URL, "verify-light")]
+
+
+def test_a_check_without_a_runner_waits_until_the_limit(
+    conn: sqlite3.Connection, hub: Hub, notes: Notes, wait: Wait
+) -> None:
+    insert(conn)
+    hub.repeat = pr(checks=NO_RUNNER)
+    report = wait(max_wait_min=5)
+    assert report.outcome is Outcome.LIMIT
+    assert report.failed_checks == ()
+    assert notes.events == ["ci_no_runner"]
+    assert hub.label_calls() == []
+
+
+def test_a_failed_check_ends_the_wait_next_to_one_without_a_runner(
+    conn: sqlite3.Connection, hub: Hub, notes: Notes, wait: Wait
+) -> None:
+    insert(conn)
+    hub.rules = RequiredChecks(names=("ci", "lint"), strict=True)
+    hub.states = [pr(checks={**NO_RUNNER, "lint": CheckResult.FAILED})]
+    report = wait()
+    assert report.outcome is Outcome.CHECKS_FAILED
+    assert report.failed_checks == ("lint",)
+    assert notes.events == []
+
+
+@pytest.mark.parametrize("other", list(CheckResult))
+def test_a_check_without_a_runner_never_counts_as_passed(
+    conn: sqlite3.Connection, hub: Hub, wait: Wait, other: CheckResult
+) -> None:
+    insert(conn)
+    hub.rules = RequiredChecks(names=("ci", "lint"), strict=True)
+    hub.states = [pr(checks={**NO_RUNNER, "lint": other}), MERGED]
+    wait()
+    assert hub.label_calls() == []
+
+
+def test_a_check_without_a_runner_that_is_not_required_is_ignored(
+    conn: sqlite3.Connection, hub: Hub, notes: Notes, wait: Wait
+) -> None:
+    insert(conn)
+    hub.states = [pr(checks={**PASSED, "extra": CheckResult.UNACQUIRED}), MERGED]
+    assert wait().outcome is Outcome.MERGED
+    assert hub.label_calls() == [("add", URL, "verify-light")]
+    assert notes.events == []
+
+
 def test_a_check_that_is_not_required_is_ignored(
     conn: sqlite3.Connection, hub: Hub, wait: Wait
 ) -> None:

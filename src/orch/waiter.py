@@ -145,6 +145,11 @@ def _check_review(
     if failed:
         return Outcome.CHECKS_FAILED, failed
     if any(
+        review.checks.get(name) == github.CheckResult.UNACQUIRED for name in rules.names
+    ):
+        notify("ci_no_runner")
+        return None, ()
+    if any(
         review.checks.get(name) != github.CheckResult.PASSED for name in rules.names
     ):
         return None, ()

@@ -132,6 +132,7 @@ def test_notify_state_path_sits_in_orch_home(tmp_path: Path) -> None:
         "user_wait",
         "changes_requested_again",
         "review_stalled",
+        "ci_no_runner",
         "selfcheck_ready",
         "selfcheck_failed",
         "fulltest_failed",
@@ -188,6 +189,7 @@ def test_unknown_events_raise(event: str) -> None:
             "orchestrator|changes_requested_again|m-x",
         ),
         ("review_stalled", "orchestrator", "m-x", "orchestrator|review_stalled|m-x"),
+        ("ci_no_runner", "orchestrator", "pr-7", "orchestrator|ci_no_runner|pr-7"),
         ("selfcheck_ready", "claude@2.1.326", "", "claude@2.1.326|selfcheck_ready|"),
         (
             "selfcheck_failed",

@@ -985,6 +985,120 @@ def test_review_state_takes_the_worst_result_of_one_name(
     assert read_review(gh, commits=rollup(*nodes)).checks == {"ci": expected}
 
 
+# A check that never got a runner (ADR 0036)
+
+NO_RUNNER = (
+    "The job was not acquired by Runner of type hosted even after multiple attempts"
+)
+CAPACITY = (
+    "Due to capacity constraints, jobs targeting macOS arm64 runners may "
+    "experience longer queue times."
+)
+
+
+def unacquired(**changes: object) -> dict[str, object]:
+    """The measured answer for the cancelled ci run of #722 (gh 2.102.0)."""
+    node = {
+        **run("ci", "COMPLETED", "CANCELLED"),
+        "steps": {"totalCount": 0},
+        "annotations": {"nodes": [{"message": NO_RUNNER}, {"message": CAPACITY}]},
+        "checkSuite": {"app": {"slug": "github-actions"}},
+    }
+    node.update(changes)
+    return node
+
+
+def test_the_query_asks_for_what_the_runner_check_reads() -> None:
+    for part in (
+        "steps(first:1){totalCount}",
+        "annotations(first:20){nodes{message}}",
+        "checkSuite{app{slug}}",
+    ):
+        assert github.REVIEW_QUERY.count(part) == 1
+    assert github.REVIEW_QUERY.count("{") == github.REVIEW_QUERY.count("}")
+
+
+def test_a_cancelled_check_without_a_runner_is_unacquired(gh: FakeGh) -> None:
+    state = read_review(gh, commits=rollup(unacquired()))
+    assert state.checks == {"ci": CheckResult.UNACQUIRED}
+    later = {"nodes": [{"message": CAPACITY}, {"message": NO_RUNNER}]}
+    state = read_review(gh, commits=rollup(unacquired(annotations=later)))
+    assert state.checks == {"ci": CheckResult.UNACQUIRED}
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"steps": {"totalCount": 1}},
+        {"steps": {"totalCount": False}},
+        {"steps": {"totalCount": "0"}},
+        {"steps": {"totalCount": None}},
+        {"steps": {}},
+        {"steps": None},
+        {"steps": []},
+        {"annotations": {"nodes": []}},
+        {"annotations": {"nodes": [{"message": CAPACITY}]}},
+        {"annotations": {"nodes": [{"message": None}]}},
+        {"annotations": {"nodes": [{}]}},
+        {"annotations": {"nodes": [None]}},
+        {"annotations": {"nodes": None}},
+        {"annotations": {"nodes": NO_RUNNER}},
+        {"annotations": {}},
+        {"annotations": None},
+        {"annotations": NO_RUNNER},
+        {"checkSuite": {"app": {"slug": "another-app"}}},
+        {"checkSuite": {"app": {"slug": None}}},
+        {"checkSuite": {"app": {}}},
+        {"checkSuite": {"app": None}},
+        {"checkSuite": {}},
+        {"checkSuite": None},
+        {"checkSuite": []},
+    ],
+)
+def test_a_cancelled_check_that_misses_one_condition_failed(
+    gh: FakeGh, changes: dict[str, object]
+) -> None:
+    state = read_review(gh, commits=rollup(unacquired(**changes)))
+    assert state.checks == {"ci": CheckResult.FAILED}
+
+
+@pytest.mark.parametrize("key", ["steps", "annotations", "checkSuite"])
+def test_a_cancelled_check_without_one_field_failed(gh: FakeGh, key: str) -> None:
+    node = unacquired()
+    del node[key]
+    state = read_review(gh, commits=rollup(node))
+    assert state.checks == {"ci": CheckResult.FAILED}
+
+
+@pytest.mark.parametrize(
+    ("status", "conclusion", "expected"),
+    [
+        ("COMPLETED", "SUCCESS", CheckResult.PASSED),
+        ("COMPLETED", "FAILURE", CheckResult.FAILED),
+        ("COMPLETED", "TIMED_OUT", CheckResult.FAILED),
+        ("COMPLETED", "ACTION_REQUIRED", CheckResult.FAILED),
+        ("COMPLETED", "STARTUP_FAILURE", CheckResult.FAILED),
+        ("QUEUED", None, CheckResult.PENDING),
+    ],
+)
+def test_only_a_cancelled_check_can_be_unacquired(
+    gh: FakeGh, status: str, conclusion: str | None, expected: CheckResult
+) -> None:
+    node = unacquired(status=status, conclusion=conclusion)
+    assert read_review(gh, commits=rollup(node)).checks == {"ci": expected}
+
+
+def test_unacquired_ranks_between_failed_and_pending(gh: FakeGh) -> None:
+    others = [
+        (run("ci", "COMPLETED", "FAILURE"), CheckResult.FAILED),
+        (run("ci", "QUEUED", None), CheckResult.UNACQUIRED),
+        (run("ci", "COMPLETED", "SUCCESS"), CheckResult.UNACQUIRED),
+    ]
+    for other, expected in others:
+        for nodes in ((unacquired(), other), (other, unacquired())):
+            assert read_review(gh, commits=rollup(*nodes)).checks == {"ci": expected}
+
+
 def bad_event(**changes: object) -> dict[str, object]:
     node: dict[str, object] = {
         "__typename": "LabeledEvent",
