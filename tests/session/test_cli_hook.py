@@ -279,6 +279,57 @@ def test_pre_bash_reads_no_orch_settings_or_state(
     assert not (runtime / "state.db").exists()
 
 
+AUDIT = """
+import sys
+seen = []
+def audit(event, args):
+    if event == "open" or event.startswith("sqlite3."):
+        seen.append(f"{event} {args[0] if args else ''}")
+sys.addaudithook(audit)
+from orch import cli
+if sys.argv[1] == "control":
+    import sqlite3
+    from orch import config
+    open(config.orch_home() / "config").close()
+    sqlite3.connect(config.orch_home() / "state.db").close()
+code = cli.main(["hook", "pre-bash"])
+print("\\n".join(seen), file=sys.stderr)
+sys.exit(code)
+"""
+
+
+@pytest.mark.parametrize("mode", ["hook", "control"])
+def test_pre_bash_opens_no_settings_or_state_file(
+    env: Path, tmp_path: Path, mode: str
+) -> None:
+    """An audit hook sees every open and connect, however the code reaches it."""
+    runtime = env / "runtime"
+    hub = tmp_path / "hub"
+    for directory in (runtime, hub):
+        directory.mkdir()
+    (runtime / "config").write_text("", encoding="utf-8")
+    (hub / "targets.toml").write_text("", encoding="utf-8")
+    done = subprocess.run(
+        [sys.executable, "-c", AUDIT, mode],
+        input=bash("codex exec"),
+        capture_output=True,
+        text=True,
+        env={**os.environ, "ORCH_HUB": str(hub)},
+        check=True,
+    )
+    assert decision(done.stdout) == "deny"
+    touched = [
+        line
+        for line in done.stderr.splitlines()
+        if line.startswith("sqlite3.") or str(runtime) in line or str(hub) in line
+    ]
+    if mode == "control":
+        assert any(line.startswith("open ") for line in touched)
+        assert any(line.startswith("sqlite3.connect") for line in touched)
+    else:
+        assert touched == []
+
+
 def test_pre_bash_works_with_a_relative_orch_home(
     run: Run, monkeypatch: pytest.MonkeyPatch
 ) -> None:

@@ -1498,6 +1498,8 @@ def test_an_alert_that_raises_changes_no_record_or_pause(
     h.results["codex"] = (1, "")
     report = h.go(send=fail_with(RuntimeError("private")), now=LATER)
     assert report.errors == ("codex_auth RuntimeError",)
+    # The judgment itself stands, so the item is in both checks and errors.
+    assert result_of(report, "codex_auth") == (CheckLevel.FAIL, "exit=1")
     assert row_of(conn, "codex_auth") == before
     assert pauses(conn) == []
     assert not conn.in_transaction
@@ -1586,6 +1588,8 @@ def test_a_failed_record_write_adds_no_pause(
         patch.setattr(store, "record_doctor_check", record)
         report = h.go(now=LATER)
     assert report.errors == ("codex_auth OperationalError",)
+    # The judgment itself stands, so the item is in both checks and errors.
+    assert result_of(report, "codex_auth") == (CheckLevel.FAIL, "exit=1")
     assert row_of(conn, "codex_auth") == before
     assert pauses(conn) == []
     assert not conn.in_transaction

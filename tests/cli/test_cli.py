@@ -4093,6 +4093,22 @@ def test_open_attaches_after_printing_json(
 
 
 @pytest.mark.usefixtures("openable")
+def test_open_flushes_the_json_before_it_attaches(
+    terminals: list[FakeTerminal], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    raw = io.BytesIO()
+    # A block-buffered stream, as when stdout is not a terminal.
+    stream = io.TextIOWrapper(io.BufferedWriter(raw, 1 << 20), encoding="utf-8")
+    flushed: list[bytes] = []
+    monkeypatch.setattr(cli_module, "_interactive", lambda: True)
+    monkeypatch.setattr(os, "execvp", lambda file, argv: flushed.append(raw.getvalue()))
+    monkeypatch.setattr(sys, "stdout", stream)
+    assert main(["open", TARGET]) == 0
+    [written] = flushed
+    assert json.loads(written)["attach"] is True
+
+
+@pytest.mark.usefixtures("openable")
 def test_open_attach_failure_exits_70(
     terminals: list[FakeTerminal],
     monkeypatch: pytest.MonkeyPatch,
