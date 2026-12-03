@@ -167,6 +167,8 @@ def run_command(
 
     With sandbox (the default) the command runs under sandbox.PROFILE with a new
     TMPDIR, after a start check that raises sandbox.SandboxError on failure.
+    Cleanup OSErrors are logged by exception class when possible and preserve
+    the command's outcome.
     """
     tmpdir = None
     try:
@@ -215,7 +217,14 @@ def run_command(
             return code
     finally:
         if tmpdir is not None:
-            shutil.rmtree(tmpdir)
+            try:
+                shutil.rmtree(tmpdir)
+            except OSError as exc:
+                try:
+                    with log_path.open("a", encoding="utf-8") as log:
+                        log.write(f"임시 디렉터리 삭제 실패: {type(exc).__name__}\n")
+                except OSError:
+                    pass
 
 
 def _command_failure(command: str, code: int | None) -> str | None:
