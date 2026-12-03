@@ -2028,6 +2028,18 @@ def test_an_exception_in_the_codex_check_is_isolated(
     assert [c.item for c in report.checks][-1] == "network"
 
 
+def test_an_exception_in_the_codex_check_keeps_the_pause(
+    h: Harness, conn: sqlite3.Connection
+) -> None:
+    h.codex_current = CurrentCheck("no_record", None, None)
+    h.go()
+    before = store.list_pauses(conn)
+    assert pauses(conn) == ["agent_unverified"]
+    h.codex_current = RuntimeError("boom")
+    assert h.go().errors == ("agent_versions RuntimeError",)
+    assert store.list_pauses(conn) == before
+
+
 def test_the_pause_reason_is_not_the_item_name(
     h: Harness, conn: sqlite3.Connection
 ) -> None:
