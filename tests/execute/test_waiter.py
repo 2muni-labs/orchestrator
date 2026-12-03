@@ -973,6 +973,8 @@ def test_a_large_number_is_kept() -> None:
         "https://github.com/owner/sample-x/pull/7",
         "https://github.com/owner/sampl/pull/7",
         "https://github.com/owner/sample/pull/7/",
+        "https://github.com/owner/sample/pull/٧",
+        "https://github.com/owner/sample/pull/1٧",
         "https://github.com/owner/sample/pull/07",
         "https://github.com/owner/sample/pull/0",
         "https://github.com/owner/sample/pull/",

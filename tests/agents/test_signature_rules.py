@@ -227,6 +227,14 @@ def test_a_non_critical_unknown_hashed_subpacket_verifies(kind: int) -> None:
     verify_detached(DOCUMENT, sign(hashed=CREATED + ISSUER_FPR + extra), KEY)
 
 
+def test_a_critical_hashed_issuer_key_id_is_refused() -> None:
+    issuer = bytes.fromhex(FINGERPRINT)[-8:]
+    verify_detached(DOCUMENT, sign(hashed=CREATED + subpacket(16, issuer)), KEY)
+    critical = CREATED + subpacket(16, issuer, critical=True)
+    with pytest.raises(SignatureError, match="Unsupported critical"):
+        verify_detached(DOCUMENT, sign(hashed=critical), KEY)
+
+
 def test_critical_creation_time_and_issuer_fingerprint_verify() -> None:
     hashed = subpacket(2, (1_700_000_000).to_bytes(4, "big"), critical=True)
     hashed += subpacket(33, b"\x04" + bytes.fromhex(FINGERPRINT), critical=True)

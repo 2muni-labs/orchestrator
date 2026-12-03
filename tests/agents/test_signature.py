@@ -234,6 +234,20 @@ def test_a_wrong_crc_is_refused(key: PublicKey) -> None:
         )
 
 
+def test_a_crc_line_before_the_end_is_refused(key: PublicKey) -> None:
+    lines = armor(raw_signature()).splitlines()
+    assert lines[-2].startswith("=")
+    lines.insert(3, lines.pop(-2))
+    with pytest.raises(SignatureError, match="Misplaced OpenPGP armor checksum"):
+        verify_detached(manifest("2.1.319"), "\n".join(lines) + "\n", key)
+
+
+@pytest.mark.parametrize("crc", [True, False])
+def test_an_empty_armor_body_is_refused(key: PublicKey, crc: bool) -> None:
+    with pytest.raises(SignatureError, match="Empty OpenPGP armor body"):
+        verify_detached(manifest("2.1.319"), armor(b"", crc=crc), key)
+
+
 @pytest.mark.parametrize(
     "text",
     [
@@ -304,19 +318,23 @@ def test_a_critical_flag_in_the_unhashed_area_is_not_refused(key: PublicKey) -> 
     verify_detached(manifest("2.1.319"), armor(data), key)
 
 
-def test_a_signature_with_s_not_below_n_is_refused(key: PublicKey) -> None:
+@pytest.mark.parametrize("case", ["zero", "n", "above"])
+def test_a_signature_with_s_outside_its_range_is_refused(
+    key: PublicKey, case: str
+) -> None:
     raw = raw_signature()
     body = raw[SIG_HEADER:]
     end = hashed_end(raw)
     unhashed = int.from_bytes(body[end : end + 2], "big")
     mpi = end + 2 + unhashed + 2
-    s = key.n + int.from_bytes(body[mpi + 2 :], "big")
+    real = int.from_bytes(body[mpi + 2 :], "big")
+    s = {"zero": 0, "n": key.n, "above": key.n + real}[case]
     new_mpi = s.bit_length().to_bytes(2, "big") + s.to_bytes(
         (s.bit_length() + 7) // 8, "big"
     )
     new_body = body[:mpi] + new_mpi
     header = bytes([0x89]) + len(new_body).to_bytes(2, "big")
-    with pytest.raises(SignatureError):
+    with pytest.raises(SignatureError, match="Invalid RSA signature value"):
         verify_detached(manifest("2.1.319"), armor(header + new_body), key)
 
 
