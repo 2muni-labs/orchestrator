@@ -600,22 +600,53 @@ def _handoff_done() -> tuple[int, dict[str, object]]:
     """Record the end of the main session's bundle after checking its handoff."""
     target = os.environ.get("ORCH_TARGET")
     if not target:
-        return 64, {"ok": False, "error": "no_target"}
+        return 64, {
+            "ok": False,
+            "error": "no_target",
+            "message": "ORCH_TARGET이 설정되지 않았습니다.",
+        }
     orch_home, hub = _environment("handoff", require_hub=True)
     assert hub is not None
     if target not in config.load_targets(hub / "targets.toml"):
-        return 64, {"ok": False, "error": "unknown_target"}
+        return 64, {
+            "ok": False,
+            "error": "unknown_target",
+            "message": "등록되지 않은 대상입니다.",
+        }
 
     path = config.target_paths(orch_home, target).root / launcher.HANDOFF_NAME
     try:
         info = path.lstat()
+    except FileNotFoundError:
+        return 64, {
+            "ok": False,
+            "error": "bad_handoff",
+            "message": "handoff.md가 없습니다.",
+        }
     except OSError:
-        return 64, {"ok": False, "error": "bad_handoff"}
-    if (
-        not stat.S_ISREG(info.st_mode)
-        or not 0 < info.st_size <= launcher.HANDOFF_MAX_BYTES
-    ):
-        return 64, {"ok": False, "error": "bad_handoff"}
+        return 64, {
+            "ok": False,
+            "error": "bad_handoff",
+            "message": "handoff.md를 확인할 수 없습니다.",
+        }
+    if not stat.S_ISREG(info.st_mode):
+        return 64, {
+            "ok": False,
+            "error": "bad_handoff",
+            "message": "handoff.md가 일반 파일이 아닙니다.",
+        }
+    if info.st_size == 0:
+        return 64, {
+            "ok": False,
+            "error": "bad_handoff",
+            "message": "handoff.md가 비어 있습니다.",
+        }
+    if info.st_size > launcher.HANDOFF_MAX_BYTES:
+        return 64, {
+            "ok": False,
+            "error": "bad_handoff",
+            "message": "handoff.md가 64 KiB를 넘습니다.",
+        }
 
     at = datetime.now(UTC).isoformat()
     with closing(store.connect(config.state_db_path(orch_home))) as conn:
