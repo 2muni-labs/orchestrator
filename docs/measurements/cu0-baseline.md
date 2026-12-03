@@ -2,6 +2,8 @@
 
 ADR 0027 결정 6의 기준선입니다. CU6(#155)는 같은 스크립트와 같은 계산법으로 시범 기간을 재고 이 값과 비교합니다. 관련 이슈: #149(CU0), #529.
 
+> 2026-12-04: CU6은 하지 않기로 했습니다(ADR 0038). 이 기록은 기준선으로 남기며, 아래 비교 규칙은 비슷한 비교를 다시 할 때의 참고입니다.
+
 - 측정: 2026-11-19 UTC, 허브 `main` `f474788`, 설치된 orch v0.18.0, 메인 에이전트
 - 스크립트: `scripts/usage_baseline.py`(읽기 전용, 표준 라이브러리만, 집계 수치만 JSON으로 출력)
 - 원천: `~/.orch/state.db`(tasks, events, runs), GitHub의 머지 시각, Claude Code 트랜스크립트(`~/.claude/projects`), Codex 세션 파일(`~/.codex/sessions`)
