@@ -13,7 +13,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from orch import config, guard, notify, render, runner, scheduler, store
-from orch.models import TaskState
+from orch.models import FailureReason, Outcome, TaskState
 
 Alive = Callable[[int, str], bool]
 RecoverErrorHandler = Callable[[str, Exception], None]
@@ -62,15 +62,28 @@ def recover(
                 and alive(run.pid, run.pid_started_at)
             ):
                 continue
-            store.transition(
-                conn,
-                task.id,
-                TaskState.RUNNING,
-                TaskState.ORPHANED,
-                actor="orch",
-                note="session-start",
-                at=now.isoformat(),
-            )
+            at = now.isoformat()
+            with store.transaction(conn):
+                store.transition(
+                    conn,
+                    task.id,
+                    TaskState.RUNNING,
+                    TaskState.ORPHANED,
+                    actor="orch",
+                    note="session-start",
+                    at=at,
+                )
+                if run is not None and run.run_id is not None:
+                    current_run = store.get_run(conn, run.run_id)
+                    if current_run is not None and current_run.ended_at is None:
+                        store.finish_run(
+                            conn,
+                            run.run_id,
+                            ended_at=at,
+                            exit_code=None,
+                            outcome=Outcome.FAILED,
+                            failure_reason=FailureReason.ABORTED,
+                        )
         except store.StateMismatchError:
             continue
         except Exception as exc:
