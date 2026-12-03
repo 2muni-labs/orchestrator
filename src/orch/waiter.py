@@ -13,6 +13,7 @@ from orch.config import Target
 from orch.models import Grade, Task, TaskState
 
 CHECK_FAILURE_LIMIT = 10
+TOKEN_REUSE_SEC = 45 * 60
 
 
 class MergeWaitError(Exception):

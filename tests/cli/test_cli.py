@@ -2375,7 +2375,7 @@ def test_wait_exits_60_at_the_limit_and_the_same_command_can_wait_again(
     assert data == wait_output(
         pr_state="OPEN", merged=False, merged_at=None, checks=2, outcome="limit"
     )
-    assert token_call_count(env) == 2
+    assert token_call_count(env) == 1
     assert state_of(env) is TaskState.PR_OPEN
 
     reviews.repeat = pr_review("MERGED")
