@@ -108,6 +108,11 @@ def process_started_at(pid: int) -> str:
     return result.stdout.strip() if result.returncode == 0 else ""
 
 
+def process_table() -> dict[int, tuple[int, str]]:
+    """Return each process's parent and start time, or an empty dict without ps."""
+    raise NotImplementedError
+
+
 def descendants(root: int) -> set[int]:
     """Return a process's descendants from ps, or an empty set if ps cannot tell."""
     try:
