@@ -346,6 +346,8 @@ def _recover_pushed_sha(
     if base != pushed_sha:
         return pushed_sha
 
+    # Keep gated_sha at its previous value. Recovery only records the push.
+    # The gate record reflects the commit from the last successful gate run.
     store.update_task(conn, task_id, pushed_sha=head)
     return head
 
