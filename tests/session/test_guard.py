@@ -243,6 +243,8 @@ KILL_REASON = "작업을 중단하려면 사용자 확인이 필요합니다."
         "nohup orch kill 3",
         "command orch kill 3",
         "time orch kill 3",
+        "sudo orch kill 3",
+        "sudo -u bob orch kill 3",
         "bash -c 'orch kill 3'",
     ],
 )
@@ -838,6 +840,25 @@ def test_a_command_over_the_length_limit_is_denied_before_it_is_split() -> None:
 
 def test_a_long_command_under_the_length_limit_is_judged() -> None:
     assert judge("ls " + "a" * 60_000, home=HOME) == Verdict("allow")
+
+
+PYTHON_LINE = "print(f\"it's {x['a']} $(codex exec) `codex`\")  # don't\n"
+
+
+@pytest.mark.parametrize("opener", ["<<'EOF'", '<<"EOF"', "<<-'EOF'"])
+def test_a_long_quoted_python_heredoc_is_allowed(opener: str) -> None:
+    body = PYTHON_LINE * 3000
+    command = f"python3 - {opener}\n{body}EOF\necho done"
+    assert 100_000 < len(command) < guard._MAX_COMMAND_CHARS
+    assert judge(command, home=HOME) == Verdict("allow")
+    assert judge(f"{command}; codex exec", home=HOME).decision == "deny"
+
+
+def test_a_python_heredoc_over_the_length_limit_is_denied() -> None:
+    body = PYTHON_LINE * (guard._MAX_COMMAND_CHARS // len(PYTHON_LINE) + 1)
+    verdict = judge(f"python3 - <<'EOF'\n{body}EOF", home=HOME)
+    assert verdict.decision == "deny"
+    assert verdict.reason
 
 
 # sudo shell mode: -s, -i and their long forms re-judge the joined command
