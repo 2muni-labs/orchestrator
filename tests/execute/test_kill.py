@@ -189,6 +189,77 @@ def test_kill_records_the_abort_when_no_runner_finishes(
     assert worktree.is_dir()
 
 
+@pytest.mark.parametrize("name", ["finish_run", "transition"])
+def test_a_failed_abort_record_rolls_back_and_a_second_kill_finishes(
+    conn: sqlite3.Connection,
+    paths: TargetPaths,
+    home: Path,
+    worktree: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    name: str,
+) -> None:
+    run_id = make_running(conn)
+    write(paths.logs / f"{TASK}.1.log")
+    write(worktree / ".orch-result.json", "{}")
+
+    def fail(*args: object, **options: object) -> None:
+        raise sqlite3.OperationalError("disk I/O error")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(store, name, fail)
+        with pytest.raises(sqlite3.OperationalError, match="disk I/O error"):
+            kill(conn, paths, home)
+    run = store.get_run(conn, run_id)
+    assert (run.ended_at, run.outcome, run.failure_reason) == (None, None, None)
+    assert run.kill_requested_at is not None
+    unchanged(conn, TaskState.RUNNING)
+    # Files are not rolled back: the report is rejected and the result is written.
+    rejected = paths.logs / f"{TASK}.1.rejected-result.json"
+    assert rejected.read_text(encoding="utf-8") == "{}"
+    assert not (worktree / ".orch-result.json").exists()
+    saved = results.load_result(paths.results / f"{TASK}.json", TASK)
+    assert saved.failure_reason is FailureReason.ABORTED
+
+    report = kill(conn, paths, home)
+    assert (report.state, report.finished_by) == (TaskState.JUDGING, "kill")
+    assert store.get_run(conn, run_id).kill_requested_at == run.kill_requested_at
+    assert rejected.read_text(encoding="utf-8") == "{}"
+
+
+def test_kill_waits_for_a_write_transaction_of_another_connection(
+    conn: sqlite3.Connection,
+    paths: TargetPaths,
+    home: Path,
+    worktree: Path,
+    tmp_path: Path,
+) -> None:
+    """The runner classifies a result inside one write transaction."""
+    make_running(conn)
+    held = threading.Event()
+    released: list[float] = []
+
+    def classify() -> None:
+        other = store.connect(tmp_path / "state.db")
+        try:
+            with store.transaction(other):
+                held.set()
+                time.sleep(0.5)
+                released.append(time.monotonic())
+        finally:
+            other.close()
+
+    thread = threading.Thread(target=classify)
+    thread.start()
+    try:
+        assert held.wait(10)
+        report = kill(conn, paths, home)
+        ended = time.monotonic()
+    finally:
+        thread.join()
+    assert ended >= released[0]
+    assert report.failure_reason is FailureReason.ABORTED
+
+
 def test_kill_without_a_process_records_the_abort_unsignalled(
     conn: sqlite3.Connection, paths: TargetPaths, home: Path, worktree: Path
 ) -> None:

@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from orch import proxy, results
+from orch import proxy, results, runner
 from orch.config import TargetPaths
 from orch.models import (
     Finding,
@@ -48,8 +48,10 @@ from test_runner import (  # noqa: F401 - fixtures used by name
     make_env,
     make_target,
     paths,
+    real_ps,
     repo,
     task_of,
+    wait_until_dead,
     write,
 )
 
@@ -438,7 +440,7 @@ def test_each_review_gets_its_own_log_and_ignores_a_stale_output(
     assert result.log_path == review_dir / f"{TASK}.2.log"
     assert result.output_path == review_dir / f"{TASK}.2.out"
     assert result.outcome is ReviewOutcome.FAILED
-    assert not (paths.logs / f"{TASK}.1.log").exists()
+    assert not result.output_path.exists()
 
 
 def test_next_review_log_numbers_per_task(tmp_path: Path) -> None:
@@ -873,3 +875,44 @@ def test_a_timed_out_review_stops_the_proxy_and_removes_the_run_tmpdir(
     assert made[0].alive() is False
     assert made[0]._stopped.is_set()
     assert list(run_tmp.iterdir()) == []
+
+
+def test_a_child_left_after_a_review_exits_is_stopped(
+    conn: sqlite3.Connection,
+    repo: Path,
+    paths: TargetPaths,
+    home: Path,
+    worktree: Path,
+    tmp_path: Path,
+) -> None:
+    pid_file = tmp_path / "pid"
+    result = review(
+        conn, repo, paths, home, "leftover_child", ORCH_FAKE_PID_FILE=str(pid_file)
+    )
+    assert result.exit_code == 0
+    assert wait_until_dead(int(pid_file.read_text(encoding="utf-8")))
+
+
+def test_a_timed_out_review_stops_a_child_in_its_own_session(
+    conn: sqlite3.Connection,
+    repo: Path,
+    paths: TargetPaths,
+    home: Path,
+    worktree: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    real_ps()
+    monkeypatch.setattr(runner, "TERM_GRACE_SEC", 2)
+    pid_file = tmp_path / "pid"
+    result = review(
+        conn,
+        repo,
+        paths,
+        home,
+        "detached_child",
+        timeout_sec=3,
+        ORCH_FAKE_PID_FILE=str(pid_file),
+    )
+    assert result.outcome is ReviewOutcome.TIMEOUT
+    assert wait_until_dead(int(pid_file.read_text(encoding="utf-8")))

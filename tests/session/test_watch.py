@@ -1,5 +1,6 @@
 import ast
 import io
+import os
 import sys
 from collections.abc import Callable, Iterable, Sequence
 from pathlib import Path
@@ -250,6 +251,27 @@ def test_load_panel_map_tolerates_bad_files(tmp_path: Path, text: str) -> None:
     assert load_panel_map(path) == expected
 
 
+@pytest.mark.parametrize("step", ["dump", "replace"])
+def test_a_failed_save_keeps_the_old_panel_map(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, step: str
+) -> None:
+    path = tmp_path / "t" / "panels.json"
+    save_panel_map(path, {"a": "%1"})
+
+    def fail(*args: object, **options: object) -> None:
+        raise OSError("disk full")
+
+    with monkeypatch.context() as patch:
+        if step == "dump":
+            patch.setattr(watch_module.json, "dump", fail)
+        else:
+            patch.setattr(os, "replace", fail)
+        with pytest.raises(OSError, match="disk full"):
+            save_panel_map(path, {"b": "%2"})
+    assert load_panel_map(path) == {"a": "%1"}
+    assert [p.name for p in path.parent.iterdir()] == ["panels.json"]
+
+
 def test_load_panel_map_missing_file(tmp_path: Path) -> None:
     assert load_panel_map(tmp_path / "panels.json") == {}
 
@@ -357,6 +379,16 @@ def test_watch_reports_a_tick_failure_and_keeps_going() -> None:
     assert code == 0
     assert out.getvalue() == "one\n패널 갱신 실패: tmux gone\ntwo\n"
     assert calls["n"] == 2
+
+
+def test_watch_reports_a_frame_and_a_tick_failure_together() -> None:
+    def tick() -> None:
+        raise RuntimeError("tmux gone")
+
+    out = io.StringIO()
+    code = watch(frames([ValueError("db locked")]), once=True, out=out, tick=tick)
+    assert code == 70
+    assert out.getvalue() == "조회 실패: db locked\n패널 갱신 실패: tmux gone\n"
 
 
 def test_watch_once_tick_failure_keeps_exit_code() -> None:
