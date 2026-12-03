@@ -1462,6 +1462,25 @@ def test_changes_are_read_without_following_a_tampered_git_file(
     assert (worktree / ".git").read_bytes() == original
 
 
+def test_the_git_file_is_restored_before_the_first_git_call(
+    worktree: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    original = (worktree / ".git").read_bytes()
+    snap = snapshot_worktree(worktree)
+    (worktree / ".git").write_bytes(b"gitdir: /nowhere\n")
+    seen: list[bytes] = []
+    run_git = gitops._run_git
+
+    def spy(*args: object, **kwargs: object) -> str:
+        seen.append((worktree / ".git").read_bytes())
+        return run_git(*args, **kwargs)
+
+    monkeypatch.setattr(gitops, "_run_git", spy)
+    assert worktree_changes(worktree, snap) == (".git",)
+    assert seen
+    assert set(seen) == {original}
+
+
 # Files named like revisions (m-gitops-separator, #499)
 
 
