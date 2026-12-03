@@ -50,6 +50,19 @@ def isolated(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     return home
 
 
+@pytest.fixture
+def fixed_home(isolated: Path, monkeypatch: pytest.MonkeyPatch) -> str:
+    """A home that does not depend on where the tests run. Nothing is written there.
+
+    Under the session's temporary directory, --show would replace the start of a
+    home below tmp_path first, and withhold the line.
+    """
+    home = "/Users/someone"
+    monkeypatch.setenv("HOME", home)
+    monkeypatch.setenv("ORCH_HOME", f"{home}/.orch")
+    return home
+
+
 def _bash(command: str, *, sidechain: bool = False) -> dict:
     return {
         "isSidechain": sidechain,
@@ -178,22 +191,22 @@ def test_summary_without_show_never_prints_commands(
 
 
 def test_show_prints_flagged_commands_with_home_replaced(
-    tmp_path: Path, isolated: Path, capsys: pytest.CaptureFixture[str]
+    tmp_path: Path, fixed_home: str, capsys: pytest.CaptureFixture[str]
 ) -> None:
     directory = tmp_path / "t"
     _write(
         directory,
         "a.jsonl",
         [
-            _bash(f"{isolated}/bin/codex exec marker-abc"),
-            _bash(f"ls {isolated}/allowed"),
+            _bash(f"{fixed_home}/bin/codex exec marker-abc"),
+            _bash(f"ls {fixed_home}/allowed"),
         ],
     )
     code, out, _ = _run(capsys, ["--transcripts", str(directory), "--show"])
     assert code == 0
     assert "--- deny: Codex 직접 실행은 차단합니다. orch를 사용하세요." in out
     assert "~/bin/codex exec marker-abc" in out
-    assert str(isolated) not in out
+    assert fixed_home not in out
     assert "allowed" not in out
 
 
@@ -280,12 +293,12 @@ def test_transcript_dir_encodes_every_non_alphanumeric_character() -> None:
 
 
 def test_default_directory_follows_orch_hub(
-    tmp_path: Path,
     isolated: Path,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    hub = tmp_path / "hub"
+    # One directory name holds the whole path, so a path under tmp_path can be too long.
+    hub = Path("/sample/hub")
     monkeypatch.setenv("ORCH_HUB", str(hub))
     _write(gr.transcript_dir(hub, isolated), "a.jsonl", [_bash("ls")])
     code, out, _ = _run(capsys, [])
@@ -374,13 +387,13 @@ def test_show_marks_an_unparsable_withheld_command(
 
 
 def test_show_redacts_before_truncating(
-    tmp_path: Path, isolated: Path, capsys: pytest.CaptureFixture[str]
+    tmp_path: Path, fixed_home: str, capsys: pytest.CaptureFixture[str]
 ) -> None:
     directory = tmp_path / "t"
     # Cut before redact, the line would end inside the home path and be withheld.
-    padding = "a" * (gr.SHOW_LIMIT - 40)
-    command = f"codex exec {padding} {isolated}/tail"
-    assert len(command) > gr.SHOW_LIMIT
+    padding = "a" * (gr.SHOW_LIMIT - len("codex exec  /Users/some"))
+    command = f"codex exec {padding} {fixed_home}/tail"
+    assert command[: gr.SHOW_LIMIT].endswith(" /Users/some")
     _write(directory, "a.jsonl", [_bash(command)])
     code, out, _ = _run(capsys, ["--transcripts", str(directory), "--show"])
     assert code == 0

@@ -245,6 +245,26 @@ def test_a_tampered_git_file_is_restored_and_reported(
     assert (worktree / ".git").read_bytes() == original
 
 
+@pytest.mark.parametrize("error", [OSError("boom"), KeyboardInterrupt()])
+def test_another_exception_still_restores_the_git_file(
+    worktree: Path,
+    log_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    error: BaseException,
+) -> None:
+    original = (worktree / ".git").read_bytes()
+
+    def fail(*args: object, **kwargs: object) -> int:
+        (worktree / ".git").write_bytes(b"gitdir: /nowhere\n")
+        raise error
+
+    monkeypatch.setattr(gate, "run_command", fail)
+    with pytest.raises(type(error)) as caught:
+        run_sandboxed(["true"], worktree, log_path)
+    assert caught.value is error
+    assert (worktree / ".git").read_bytes() == original
+
+
 # Refusals
 
 

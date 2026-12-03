@@ -8,10 +8,12 @@ tests/integration/test_sandbox_gate.py outside the sandbox.
 
 import os
 import shlex
+import signal
 import socket
 import subprocess
 import sys
 import threading
+import time
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -266,6 +268,24 @@ def test_a_real_sandboxed_command_keeps_process_group_signals(
         'raise SystemExit(0 if p.wait() == -15 else 1)"'
     )
     assert gate.run_command(command, worktree, log_path) == 0
+
+
+def test_a_real_sandboxed_command_that_times_out_leaves_no_grandchild(
+    worktree: Path, log_path: Path
+) -> None:
+    command = "bash -c 'sleep 60 & echo $! > pid.txt; wait'; true"
+    assert gate.run_command(command, worktree, log_path, timeout_sec=3) is None
+    pid = int((worktree / "pid.txt").read_text(encoding="utf-8"))
+    deadline = time.monotonic() + 5
+    while time.monotonic() < deadline:
+        try:
+            os.kill(pid, 0)
+        except ProcessLookupError:
+            break
+        time.sleep(0.05)
+    else:
+        os.kill(pid, signal.SIGKILL)
+        pytest.fail("A grandchild of the sandboxed command survived the timeout")
 
 
 @pytest.mark.parametrize(
