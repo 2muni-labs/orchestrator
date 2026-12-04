@@ -24,9 +24,20 @@ The merge policy is the Merge policy section of `config/main.md`. This adds only
 what is specific to the hub.
 
 - The required check is the `ci` job of `.github/workflows/ci.yml`: the full tests,
-  `ruff check` and `ruff format --check` on the combined state. The lint column of
-  the merge table is ruff. The bot has no `workflows` permission, so only the user
-  adds or changes a workflow file.
+  `ruff check` and `ruff format --check` on the combined state, on `ubuntu-24.04`
+  with Python 3.14 (ADR 0037). The lint column of the merge table is ruff. The bot
+  has no `workflows` permission, so only the user adds or changes a workflow file.
+- `tests/gate/test_sandbox_real.py` and `tests/integration/test_sandbox_gate.py`
+  skip on Linux. The `ci-macos` job of `.github/workflows/ci-macos.yml` runs them
+  on macOS and fails on any skip. It is not a required check, because a macOS
+  runner can go unassigned: a `ci-macos` failure does not block a merge, but read
+  its log and fix it, after the merge if need be. When a task pull request changes
+  `src/orch/sandbox.py` or `src/orch/gate.py`, also run step 4 of the sandboxed
+  checks below on its worktree and report the result.
+- A pull request the user opened, such as every workflow change, cannot pass the
+  review tasks: they act as the user's account and cannot approve the user's own
+  pull request, so the deep review ends `머지 거부` with `needs-user`. The user
+  merges it personally; its `Merge by` is `user`.
 - A harness pull request has no task, so it gets no `user_check` and no
   `needs_review` notification. Its label is always `verify-deep`: after it is open,
   run `orch wait --pr <number> --merged` in a background shell, which adds the label
