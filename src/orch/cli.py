@@ -180,6 +180,11 @@ def _parser() -> argparse.ArgumentParser:
     explore_parser = commands.add_parser("explore")
     explore_parser.add_argument("question", type=Path, metavar="QUESTION")
     explore_parser.add_argument("--dir", type=Path, metavar="DIR")
+    explore_parser.add_argument(
+        "--form",
+        choices=tuple(form.value for form in explore.ExploreForm),
+        default=explore.ExploreForm.ANSWER.value,
+    )
     wait = commands.add_parser("wait")
     wait.add_argument("id", nargs="?")
     wait.add_argument("--pr")
@@ -1015,6 +1020,7 @@ def _execute(
             paths=config.target_paths(orch_home, name),
             environ=os.environ,
             model=_codex_model(hub, orch_home),
+            form=explore.ExploreForm(args.form),
         )
         code = {
             explore.ExploreOutcome.SAVED: 0,

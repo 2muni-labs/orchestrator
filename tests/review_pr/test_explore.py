@@ -18,6 +18,7 @@ from orch.explore import (
     EXPLORE_TIMEOUT_SEC,
     QUESTION_LIMIT_BYTES,
     ExploreError,
+    ExploreForm,
     ExploreOutcome,
     ExploreRun,
     acquire_slot,
@@ -634,6 +635,7 @@ def test_a_valid_answer_is_saved(
     log = paths.logs / "explore" / f"{EID}.1.log"
     assert result == ExploreRun(
         explore_id=EID,
+        form=ExploreForm.ANSWER,
         outcome=ExploreOutcome.SAVED,
         exit_code=0,
         answer_path=explore_root(paths) / f"{EID}.json",
@@ -895,6 +897,7 @@ def test_a_busy_run_starts_nothing_and_writes_no_log(
     )
     assert result == ExploreRun(
         explore_id=EID,
+        form=ExploreForm.ANSWER,
         outcome=ExploreOutcome.BUSY,
         exit_code=None,
         answer_path=explore_root(paths) / f"{EID}.json",

@@ -6919,6 +6919,7 @@ def test_explore_saves_a_checked_answer(
     assert data == {
         "ok": True,
         "explore_id": EXPLORE_ID,
+        "form": "answer",
         "outcome": "saved",
         "exit_code": 0,
         **explore_files(env),
@@ -7005,6 +7006,7 @@ def test_explore_reports_an_invalid_answer(
     assert data == {
         "ok": False,
         "explore_id": EXPLORE_ID,
+        "form": "answer",
         "outcome": "invalid",
         "exit_code": 0,
         **explore_files(env),
@@ -7012,6 +7014,87 @@ def test_explore_reports_an_invalid_answer(
         "unresolved": 0,
         "proxy_denials": 0,
     }
+
+
+def valid_task_draft(eid: str = EXPLORE_ID) -> dict[str, object]:
+    return {
+        "explore_id": eid,
+        "form": "task",
+        "draft": {
+            "purpose": "app.py를 고친다.",
+            "grade": {"value": "L2", "reason": "한 모듈만 바꾼다."},
+            "modify": ["src/app.py"],
+            "read": ["src/**"],
+            "interfaces": [],
+            "done": ["테스트가 통과한다."],
+            "verify": ".venv/bin/python -m pytest",
+            "depends_on": [],
+        },
+        "claims": valid_explore_answer(eid)["claims"],
+        "unresolved": [],
+    }
+
+
+@pytest.mark.usefixtures("target")
+def test_explore_saves_a_task_draft_with_form_task(
+    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    explore_answer(env, monkeypatch, valid_task_draft())
+    monkeypatch.setenv("ORCH_TARGET", TARGET)
+    code, data = orch("explore", str(explore_question(env)), "--form", "task")
+    assert code == 0, data
+    assert data == {
+        "ok": True,
+        "explore_id": EXPLORE_ID,
+        "form": "task",
+        "outcome": "saved",
+        "exit_code": 0,
+        **explore_files(env),
+        "claims": 1,
+        "unresolved": 0,
+        "proxy_denials": 0,
+    }
+    saved = json.loads(Path(data["answer_path"]).read_text(encoding="utf-8"))
+    assert saved == valid_task_draft()
+
+
+@pytest.mark.usefixtures("target")
+def test_explore_with_form_investigate_refuses_a_task_draft(
+    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    explore_answer(env, monkeypatch, valid_task_draft())
+    monkeypatch.setenv("ORCH_TARGET", TARGET)
+    code, data = orch("explore", str(explore_question(env)), "--form", "investigate")
+    assert code == 20, data
+    assert (data["ok"], data["form"], data["outcome"]) == (
+        False,
+        "investigate",
+        "invalid",
+    )
+    assert not Path(data["answer_path"]).exists()
+
+
+@pytest.mark.usefixtures("target")
+def test_explore_without_form_refuses_a_task_draft(
+    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    explore_answer(env, monkeypatch, valid_task_draft())
+    monkeypatch.setenv("ORCH_TARGET", TARGET)
+    code, data = orch("explore", str(explore_question(env)))
+    assert code == 20, data
+    assert (data["form"], data["outcome"]) == ("answer", "invalid")
+
+
+@pytest.mark.usefixtures("target")
+@pytest.mark.parametrize("form", ["draft", "TASK", ""])
+def test_explore_refuses_an_unknown_form(
+    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch, form: str
+) -> None:
+    explore_answer(env, monkeypatch, valid_task_draft())
+    monkeypatch.setenv("ORCH_TARGET", TARGET)
+    result = orch("explore", str(explore_question(env)), "--form", form)
+    assert_error(result, USAGE, "usage")
+    assert not (env.paths.logs / "explore").exists()
 
 
 @pytest.mark.usefixtures("target")
@@ -7036,6 +7119,7 @@ def test_explore_is_busy_at_the_a_lane_limit(
     assert data == {
         "ok": False,
         "explore_id": EXPLORE_ID,
+        "form": "answer",
         "outcome": "busy",
         "exit_code": None,
         "answer_path": explore_files(env)["answer_path"],
