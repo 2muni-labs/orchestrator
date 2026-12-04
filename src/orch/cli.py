@@ -38,6 +38,7 @@ from orch import (
     review,
     roadmap,
     runner,
+    runtime_migration,
     scheduler,
     selfcheck,
     selfcheck_codex,
@@ -129,6 +130,13 @@ def _nonnegative_int(value: str) -> int:
     if number < 0:
         raise argparse.ArgumentTypeError("must be a nonnegative integer")
     return number
+
+
+def _rename_pair(value: str) -> tuple[str, str]:
+    old, separator, new = value.partition("=")
+    if not separator or not old or not new or "=" in new:
+        raise argparse.ArgumentTypeError("must be an old=new pair")
+    return old, new
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -254,6 +262,10 @@ def _parser() -> argparse.ArgumentParser:
     upgrade_mode.add_argument("--tag")
     upgrade_mode.add_argument("--resume-only", action="store_true")
     upgrade_parser.add_argument("--dry-run", action="store_true")
+    migrate_parser = commands.add_parser("migrate-runtime")
+    migrate_parser.add_argument("--to", type=Path, required=True)
+    migrate_parser.add_argument("--target", type=_rename_pair, required=True)
+    migrate_parser.add_argument("--repository", type=_rename_pair, required=True)
     commands.add_parser("handoff").add_subparsers(
         dest="handoff_command", required=True
     ).add_parser("done")
@@ -512,6 +524,24 @@ def _refresh_todos(
         return
     for target in targets:
         _refresh_target_plans(conn, orch_home, target, now, secrets)
+
+
+def _migrate_runtime(args: argparse.Namespace) -> tuple[int, dict[str, object]]:
+    """Run orch migrate-runtime and report its outcome."""
+    old_target, new_target = args.target
+    old_repository, new_repository = args.repository
+    report = runtime_migration.migrate_runtime(
+        source=config.orch_home(),
+        destination=args.to,
+        old_target=old_target,
+        new_target=new_target,
+        old_repository=old_repository,
+        new_repository=new_repository,
+    )
+    return runtime_migration.EXIT_CODES[report.outcome], {
+        **asdict(report),
+        "ok": report.outcome == "migrated",
+    }
 
 
 def _upgrade(
@@ -1005,6 +1035,8 @@ def _execute(
         return _upgrade(args, secrets)
     if args.command == "handoff":
         return _handoff_done()
+    if args.command == "migrate-runtime":
+        return _migrate_runtime(args)
     if args.command == "explore":
         name = os.environ.get("ORCH_TARGET")
         if not name:
