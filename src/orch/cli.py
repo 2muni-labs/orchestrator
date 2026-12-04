@@ -812,10 +812,7 @@ def _track(
             _refresh_target_plans(conn, orch_home, name, datetime.now(UTC), secrets)
             return 0, {"ok": True, "target": name, **asdict(imported)}
 
-        if args.track_command == "cancel":
-            raise NotImplementedError
-
-        if args.track_command in {"bind", "accept"}:
+        if args.track_command in {"bind", "accept", "cancel"}:
             record = tracking.resolve(conn, name, args.record)
             if record is None:
                 raise tracking.TrackingError(f"Record not found: {args.record}")
@@ -834,20 +831,26 @@ def _track(
                     "record_id": record.record_id,
                     "changed": changed,
                 }
-            changed = tracking.accept_record(
+            if args.track_command == "accept":
+                update_record = tracking.accept_record
+                timestamp_field = "accepted_at"
+            else:
+                update_record = tracking.cancel_record
+                timestamp_field = "cancelled_at"
+            changed = update_record(
                 conn,
                 target=name,
                 record_id=record.record_id,
                 at=datetime.now(UTC).isoformat(),
             )
-            accepted = tracking.resolve(conn, name, record.record_id)
-            assert accepted is not None
+            updated = tracking.get_record(conn, name, record.record_id)
+            assert updated is not None
             _refresh_target_plans(conn, orch_home, name, datetime.now(UTC), secrets)
             return 0, {
                 "ok": True,
                 "target": name,
-                "record_id": accepted.record_id,
-                "accepted_at": accepted.accepted_at,
+                "record_id": updated.record_id,
+                timestamp_field: getattr(updated, timestamp_field),
                 "changed": changed,
             }
 
@@ -874,6 +877,7 @@ def _track(
             "records": len(records),
             "by_owner": dict(sorted(by_owner.items())),
             "accepted": sum(record.accepted_at is not None for record in records),
+            "cancelled": sum(record.cancelled_at is not None for record in records),
             "failing": failing,
             "run": asdict(run) if run is not None else None,
         }

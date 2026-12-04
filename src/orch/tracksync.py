@@ -102,9 +102,12 @@ def compute_wanted(
             "CLOSED": ("closed", "not_planned", "Cancelled"),
         }[pr_state]
     elif record.completion_owner in {"manual", "aggregate"}:
-        if record.accepted_at is None:
+        if record.cancelled_at is not None:
+            issue_state, reason, status = "closed", "not_planned", "Cancelled"
+        elif record.accepted_at is not None:
+            issue_state, reason, status = "closed", "completed", "Done"
+        else:
             return None
-        issue_state, reason, status = "closed", "completed", "Done"
     elif record.issue_url is None:
         issue_state, reason, status = "open", None, "Todo"
     else:
