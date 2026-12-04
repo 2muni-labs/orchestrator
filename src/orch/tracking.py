@@ -44,6 +44,7 @@ class Record:
     branch: str | None = None
     pr_url: str | None = None
     accepted_at: str | None = None
+    cancelled_at: str | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -89,9 +90,10 @@ class SyncRun:
 _ID = r"[A-Za-z0-9][A-Za-z0-9._-]{0,99}"
 _RECORD_COLUMNS = (
     "record_id, title, kind, completion_owner, project_key, "
-    "issue_url, branch, pr_url, accepted_at"
+    "issue_url, branch, pr_url, accepted_at, cancelled_at"
 )
 _RECORD_FIELDS = tuple(column.strip() for column in _RECORD_COLUMNS.split(","))
+_RECORD_FILE_FIELDS = _RECORD_FIELDS[:-2]
 
 
 def _matches(value: object, pattern: str) -> bool:
@@ -277,10 +279,10 @@ def import_file(
             )
         for record in data.records:
             old = get_record(conn, target, record.record_id)
-            values = tuple(getattr(record, field) for field in _RECORD_FIELDS[:-1])
+            values = tuple(getattr(record, field) for field in _RECORD_FILE_FIELDS)
             if old is None:
                 added.append(record.record_id)
-            elif values != tuple(getattr(old, field) for field in _RECORD_FIELDS[:-1]):
+            elif values != tuple(getattr(old, field) for field in _RECORD_FILE_FIELDS):
                 updated.append(record.record_id)
             else:
                 unchanged += 1
@@ -442,10 +444,32 @@ def accept_record(
         record = _require_record(conn, target, record_id)
         if record.completion_owner not in ACCEPTABLE_OWNERS:
             raise TrackingError("Record does not allow acceptance")
+        if record.cancelled_at is not None:
+            raise TrackingError("Cancelled record cannot be accepted")
         if record.accepted_at is not None:
             return False
         conn.execute(
             "UPDATE tracking_records SET accepted_at = ? "
+            "WHERE target = ? AND record_id = ?",
+            (at, target, record_id),
+        )
+    return True
+
+
+def cancel_record(
+    conn: sqlite3.Connection, *, target: str, record_id: str, at: str
+) -> bool:
+    """Record the first cancellation of a manual or aggregate record."""
+    with store.transaction(conn):
+        record = _require_record(conn, target, record_id)
+        if record.completion_owner not in ACCEPTABLE_OWNERS:
+            raise TrackingError("Record does not allow cancellation")
+        if record.accepted_at is not None:
+            raise TrackingError("Accepted record cannot be cancelled")
+        if record.cancelled_at is not None:
+            return False
+        conn.execute(
+            "UPDATE tracking_records SET cancelled_at = ? "
             "WHERE target = ? AND record_id = ?",
             (at, target, record_id),
         )

@@ -287,7 +287,7 @@ def entry_open(entry: PlanEntry) -> bool:
         )
     if entry.record.completion_owner == "harness":
         return not entry.issue_closed
-    return entry.record.accepted_at is None
+    return entry.record.accepted_at is None and entry.record.cancelled_at is None
 
 
 def plan_text(

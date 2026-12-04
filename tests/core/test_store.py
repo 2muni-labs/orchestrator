@@ -138,6 +138,7 @@ EXPECTED_COLUMNS = {
         "branch",
         "pr_url",
         "accepted_at",
+        "cancelled_at",
     },
     "tracking_tasks": {"target", "task_id", "record_id"},
     "tracking_aliases": {"target", "alias", "record_id"},
@@ -1447,6 +1448,7 @@ def test_the_v6_tables_match_the_design(conn: sqlite3.Connection) -> None:
         ("branch", 0),
         ("pr_url", 0),
         ("accepted_at", 0),
+        ("cancelled_at", 0),
     ]
     assert table_columns(conn, "tracking_tasks") == [
         ("target", 1),
@@ -1863,3 +1865,10 @@ def test_record_main_event_refuses_other_kinds(
     with pytest.raises(ValueError):
         store.record_main_event(conn, kind=kind, target="sample", actor="x", at="t")
     assert conn.execute("SELECT COUNT(*) FROM events").fetchone() == (0,)
+
+
+def test_v10_migration_is_the_cancelled_at_column_only() -> None:
+    assert len(store.MIGRATIONS) == 10
+    assert store.MIGRATIONS[9] == (
+        "ALTER TABLE tracking_records ADD COLUMN cancelled_at TEXT",
+    )

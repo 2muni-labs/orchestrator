@@ -305,6 +305,17 @@ def test_harness_and_manual_records_close_by_local_evidence(
     assert "- 작업 미등록: m-empty\n" in text
 
 
+def test_a_cancelled_manual_record_closes_its_group(
+    conn: sqlite3.Connection, orch_home: Path
+) -> None:
+    plan_dir(orch_home).mkdir(parents=True)
+    (plan_dir(orch_home) / "G01.md").write_text("old", encoding="utf-8")
+    tracking.cancel_record(conn, target=TARGET, record_id="B03", at="t1")
+    written, removed = plans.refresh_plans(conn, orch_home, TARGET, NOW)
+    assert "G01" not in written and removed == ("G01",)
+    assert not (plan_dir(orch_home) / "G01.md").exists()
+
+
 def test_an_open_harness_issue_keeps_the_record(
     conn: sqlite3.Connection, orch_home: Path
 ) -> None:
