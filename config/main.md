@@ -179,8 +179,11 @@ head: <head commit, at least 7 hex digits>
 | `상향` | yes | no | Replaces `verify-light` with `verify-deep`. |
 | `보류` | no | yes | The effect on the safety mechanisms cannot be judged from the diff alone. Replaces `verify-deep` with `needs-user`. |
 
-- Only a verdict comment whose author is the user's account counts. A comment from
-  the bot or anyone else is ignored, whatever it says.
+- Only a verdict comment whose author is the user's account counts, and only when
+  the REST comment (`GET /repos/{owner}/{repo}/issues/{number}/comments`) has
+  `performed_via_github_app` null or with slug `claude`, the app the review tasks
+  post through (ADR 0041). A comment from the bot, from anyone else, or from the
+  user's account through another app is ignored, whatever it says.
 - The latest verdict of a head is the newest counted verdict comment whose `head`
   names that commit.
 
@@ -200,8 +203,12 @@ head: <head commit, at least 7 hex digits>
 `user-approved` is added, and all of these must hold. If one does not, it does not
 merge and leaves the labels as they are.
 
-- The actor of the `user-approved` label event is the user, and nothing was pushed
-  after that event.
+- The actor of the `user-approved` label event is the user, the event was not made
+  through an app, and nothing was pushed after that event. Read the event with REST,
+  `GET /repos/{owner}/{repo}/issues/{number}/events`, and require
+  `performed_via_github_app` to be null. The GraphQL `LabeledEvent` has no such
+  field, so a GraphQL timeline alone never proves the user's own approval
+  (ADR 0041).
 - The latest verdict of the current head is `머지 거부` or `보류`.
 - Every required check has passed on the head commit.
 - The pull request is open and has no `review-overridden` label.
