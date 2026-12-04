@@ -34,10 +34,9 @@ what is specific to the hub.
   its log and fix it, after the merge if need be. When a task pull request changes
   `src/orch/sandbox.py` or `src/orch/gate.py`, also run step 4 of the sandboxed
   checks below on its worktree and report the result.
-- A pull request the user opened, such as every workflow change, cannot pass the
-  review tasks: they act as the user's account and cannot approve the user's own
-  pull request, so the deep review ends `머지 거부` with `needs-user`. The user
-  merges it personally; its `Merge by` is `user`.
+- The bot has no `workflows` permission, so every workflow change is a pull request
+  the user opened. The Merge policy of `config/main.md` covers it: the user merges
+  it personally and its `Merge by` is `user` (ADR 0039).
 - A harness pull request has no task, so it gets no `user_check` and no
   `needs_review` notification. Its label is always `verify-deep`: after it is open,
   run `orch wait --pr <number> --merged` in a background shell, which adds the label
