@@ -1,0 +1,172 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "orch explore task draft",
+  "description": "The final message of orch explore --form task (ADR 0040). orch also checks that explore_id equals the question id, that each claim path names a regular file inside --dir and each line is within that file, that each depends_on item is a valid task id, and that no modify item is absolute, has an empty, '.' or '..' part, or is 'tests' or under 'tests/'.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "explore_id",
+    "form",
+    "draft",
+    "claims",
+    "unresolved"
+  ],
+  "properties": {
+    "explore_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+    },
+    "form": {
+      "const": "task"
+    },
+    "draft": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "purpose",
+        "grade",
+        "modify",
+        "read",
+        "interfaces",
+        "done",
+        "verify",
+        "depends_on"
+      ],
+      "properties": {
+        "purpose": {
+          "description": "The finished state, in Korean.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600
+        },
+        "grade": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "value",
+            "reason"
+          ],
+          "properties": {
+            "value": {
+              "enum": [
+                "L1",
+                "L2",
+                "L3",
+                "L3R"
+              ]
+            },
+            "reason": {
+              "description": "In Korean.",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300
+            }
+          }
+        },
+        "modify": {
+          "description": "Candidate paths or globs relative to --dir.",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 20,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          }
+        },
+        "read": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          }
+        },
+        "interfaces": {
+          "description": "Candidate signatures or schemas, one per item.",
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          }
+        },
+        "done": {
+          "description": "Completion criteria, in Korean.",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 10,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          }
+        },
+        "verify": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "depends_on": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          }
+        }
+      }
+    },
+    "claims": {
+      "type": "array",
+      "maxItems": 40,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "statement",
+          "path",
+          "line",
+          "method"
+        ],
+        "properties": {
+          "statement": {
+            "description": "One fact, in Korean.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 600
+          },
+          "path": {
+            "description": "Relative to --dir, with forward slashes.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "line": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "method": {
+            "enum": [
+              "read",
+              "grep"
+            ]
+          }
+        }
+      }
+    },
+    "unresolved": {
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "description": "What could not be confirmed, in Korean.",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 300
+      }
+    }
+  }
+}
