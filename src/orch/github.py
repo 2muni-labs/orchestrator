@@ -81,6 +81,7 @@ class ReviewState:
     labels: tuple[str, ...]
     events: tuple[LabelEvent, ...]
     checks: Mapping[str, CheckResult]
+    author_type: str | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
