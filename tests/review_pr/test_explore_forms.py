@@ -139,6 +139,31 @@ def test_the_default_prompt_is_the_answer_prompt() -> None:
     assert '"form"' not in explore_prompt(EID, QUESTION)
 
 
+# The answer prompt of orch 0.30.0, character for character (ADR 0040: the
+# default form is unchanged).
+ANSWER_PROMPT_0300 = (
+    'Explore id: "q1"\n'
+    "Read the repository to answer the question below. Do not modify any files.\n"
+    "Your final message must be exactly one JSON object with these fields:\n"
+    '- "explore_id": "q1"\n'
+    '- "claims": an array of at most 40 objects, each containing "statement" '
+    '(one fact in Korean, 1-600 characters), "path" (a path relative to the '
+    'working directory using forward slashes, 1-300 characters), "line" (an '
+    'integer line number starting at 1), and "method" ("read" or "grep"). '
+    "Cite existing files and lines.\n"
+    '- "unresolved": an array of at most 20 strings in Korean (1-300 characters '
+    "each) describing what could not be confirmed.\n"
+    "Use exactly these fields, with no Markdown fences or other text in the "
+    "final message.\n\nQuestion:\n"
+    "runner.py에서 프록시를 시작하는 함수는 무엇인가?\n"
+)
+
+
+def test_the_answer_prompt_is_the_0300_prompt() -> None:
+    assert explore_prompt(EID, QUESTION) == ANSWER_PROMPT_0300
+    assert explore_prompt(EID, QUESTION, ExploreForm.ANSWER) == ANSWER_PROMPT_0300
+
+
 @pytest.mark.parametrize(
     ("form", "words"),
     [
