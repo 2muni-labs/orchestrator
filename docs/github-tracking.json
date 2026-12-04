@@ -2,7 +2,7 @@
   "schema_version": 1,
   "target": "orchestrator",
   "repository": "2muni-labs/orchestrator",
-  "seeded_at": "2026-11-17",
+  "seeded_at": "2026-12-04",
   "projects": {
     "G01": {
       "title": "orch 01 — 초기 구축과 MVP (Phase 0–2)",
@@ -35,6 +35,10 @@
     "G08": {
       "title": "orch 08 — 운영 확대와 작업공간 v2·v3",
       "url": "https://github.com/orgs/2muni-labs/projects/9"
+    },
+    "G09": {
+      "title": "orch 09 — Dots 연계: 접수·검토·보고 순환",
+      "url": "https://github.com/orgs/2muni-labs/projects/13"
     }
   },
   "records": {
@@ -1356,10 +1360,12 @@
     },
     "roadmap-11": {
       "title": "[M18] h-tests-split",
-      "kind": "task",
+      "kind": "harness",
       "issue_url": "https://github.com/2muni-labs/orchestrator/issues/315",
       "project_key": "G05",
-      "completion_owner": "manual"
+      "completion_owner": "harness",
+      "branch": "task/h-tests-split",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/563"
     },
     "roadmap-12": {
       "title": "[M18] m-p5-test-select",
@@ -1394,56 +1400,60 @@
       "kind": "task",
       "issue_url": "https://github.com/2muni-labs/orchestrator/issues/320",
       "project_key": "G05",
-      "completion_owner": "manual"
+      "completion_owner": "task"
     },
     "roadmap-17": {
       "title": "[M19] m-p5-input-wait",
       "kind": "task",
       "issue_url": "https://github.com/2muni-labs/orchestrator/issues/321",
       "project_key": "G05",
-      "completion_owner": "manual"
+      "completion_owner": "task"
     },
     "roadmap-18": {
       "title": "[M19] h-roadmap-hub",
-      "kind": "task",
+      "kind": "harness",
       "issue_url": "https://github.com/2muni-labs/orchestrator/issues/322",
       "project_key": "G05",
-      "completion_owner": "manual"
+      "completion_owner": "harness",
+      "branch": "task/h-roadmap-hub",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/598"
     },
     "roadmap-19": {
       "title": "[M19] m-p5-roadmap",
       "kind": "task",
       "issue_url": "https://github.com/2muni-labs/orchestrator/issues/323",
       "project_key": "G05",
-      "completion_owner": "manual"
+      "completion_owner": "task"
     },
     "explore-contract": {
       "title": "[M19] Implement the existing orch explore contract",
       "kind": "task",
       "issue_url": "https://github.com/2muni-labs/orchestrator/issues/324",
       "project_key": "G05",
-      "completion_owner": "manual"
+      "completion_owner": "task"
     },
     "roadmap-21": {
       "title": "[M19] schemas/explore.json 준비 하네스 PR",
-      "kind": "task",
+      "kind": "harness",
       "issue_url": "https://github.com/2muni-labs/orchestrator/issues/325",
       "project_key": "G05",
-      "completion_owner": "manual"
+      "completion_owner": "harness",
+      "branch": "task/h-docs-explore",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/587"
     },
     "roadmap-22": {
       "title": "[M19] m-p5-codex-sandbox",
       "kind": "task",
       "issue_url": "https://github.com/2muni-labs/orchestrator/issues/326",
       "project_key": "G05",
-      "completion_owner": "manual"
+      "completion_owner": "aggregate"
     },
     "roadmap-23": {
       "title": "[M19] 프록시 모듈 safety_paths 등록, exact host 검사·IP literal 거부, 프록시 시작/실행 중 실패 시 fail closed, 직접 연결/DNS 차단, 실행 이벤트 없는 거짓 성공 차단",
       "kind": "task",
       "issue_url": "https://github.com/2muni-labs/orchestrator/issues/327",
       "project_key": "G05",
-      "completion_owner": "manual"
+      "completion_owner": "aggregate"
     },
     "roadmap-24": {
       "title": "[5a] M17~M19 설치 뒤 실제 1주 무인 운용, 장애·조치 기록·미처리 장애 없음 확인",
@@ -1577,14 +1587,16 @@
       "kind": "task",
       "issue_url": "https://github.com/2muni-labs/orchestrator/issues/346",
       "project_key": "G05",
-      "completion_owner": "task"
+      "completion_owner": "task",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/486"
     },
     "lr-release": {
       "title": "[LR] Release the review workflow and update the main procedure",
       "kind": "task",
       "issue_url": "https://github.com/2muni-labs/orchestrator/issues/347",
       "project_key": "G05",
-      "completion_owner": "manual"
+      "completion_owner": "manual",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/488"
     },
     "scheduled-policy": {
       "title": "[LR] Verify scheduled review tasks match ADR 0022",
@@ -1640,7 +1652,7 @@
       "kind": "backlog",
       "issue_url": "https://github.com/2muni-labs/orchestrator/issues/355",
       "project_key": "G01",
-      "completion_owner": "manual"
+      "completion_owner": "task"
     },
     "B06": {
       "title": "[Backlog B06] home 밖 orch_home의 encoded 형태 검사 누락",
@@ -1682,28 +1694,32 @@
       "kind": "backlog",
       "issue_url": "https://github.com/2muni-labs/orchestrator/issues/361",
       "project_key": "G02",
-      "completion_owner": "manual"
+      "completion_owner": "harness",
+      "branch": "task/h-docs-g02",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/743"
     },
     "B17": {
       "title": "[Backlog B17] runner.stop_process의 오래된 자손 PID 목록에 SIGKILL. 시작 시각 재검증 등 검토",
       "kind": "backlog",
       "issue_url": "https://github.com/2muni-labs/orchestrator/issues/362",
       "project_key": "G02",
-      "completion_owner": "manual"
+      "completion_owner": "task"
     },
     "B20": {
       "title": "[Backlog B20] stop_process 내부 실패의 ABORTED 분류, finish_run DB 오류 뒤 재시도 시 ABORTED 덮어쓰기·테스트",
       "kind": "backlog",
       "issue_url": "https://github.com/2muni-labs/orchestrator/issues/363",
       "project_key": "G02",
-      "completion_owner": "manual"
+      "completion_owner": "task"
     },
     "B21": {
       "title": "[Backlog B21] 샌드박스 판별 skip과 실제 sandbox 테스트 외부 재실행 절차는 도입. 임의 skip의 G2 기계적 실패 처리는 남은 정책/구현 검토. m-pr-fix-2도 ps 권한으로 2 skipped 보고",
       "kind": "backlog",
       "issue_url": "https://github.com/2muni-labs/orchestrator/issues/364",
       "project_key": "G02",
-      "completion_owner": "manual"
+      "completion_owner": "harness",
+      "branch": "task/h-docs-g02",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/743"
     },
     "B23": {
       "title": "[Backlog B23] load_targets가 직접 편집한 절대 경로를 허용. 등록 명령의 ~/ 강제와 차이",
@@ -1770,10 +1786,12 @@
     },
     "B33": {
       "title": "[Backlog B33] 통합 테스트/전체 suite 성능. 73건·9분 등 과거 수치는 폐기하고 M18 측정 기반으로 관리",
-      "kind": "backlog",
+      "kind": "harness",
       "issue_url": "https://github.com/2muni-labs/orchestrator/issues/374",
       "project_key": "G02",
-      "completion_owner": "manual"
+      "completion_owner": "harness",
+      "branch": "task/h-test-time",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/572"
     },
     "B34": {
       "title": "[Backlog B34] fault fake agent 시작이 10초를 넘으면 불안정할 수 있음. 현실 문제 발생 시 동기화/대기 개선",
@@ -1787,7 +1805,9 @@
       "kind": "backlog",
       "issue_url": "https://github.com/2muni-labs/orchestrator/issues/376",
       "project_key": "G02",
-      "completion_owner": "manual"
+      "completion_owner": "harness",
+      "branch": "task/h-docs-g02",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/743"
     },
     "B37": {
       "title": "[Backlog B37] TODO.md mode 0600. 현재 적절한 기본값으로 결정, 변경 필요 없음",
@@ -1801,7 +1821,7 @@
       "kind": "backlog",
       "issue_url": "https://github.com/2muni-labs/orchestrator/issues/378",
       "project_key": "G02",
-      "completion_owner": "manual"
+      "completion_owner": "task"
     },
     "B39": {
       "title": "[Backlog B39] notifications disabled 테스트에서 notify.send 비호출/결과를 직접 검사",
@@ -1815,21 +1835,27 @@
       "kind": "backlog",
       "issue_url": "https://github.com/2muni-labs/orchestrator/issues/380",
       "project_key": "G02",
-      "completion_owner": "manual"
+      "completion_owner": "harness",
+      "branch": "task/h-test-g02",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/743"
     },
     "B43": {
       "title": "[Backlog B43] Codex review stale-output의 항상 참 단언, timeout/정상 종료 후 그룹·자식 정리 테스트",
       "kind": "backlog",
       "issue_url": "https://github.com/2muni-labs/orchestrator/issues/381",
       "project_key": "G02",
-      "completion_owner": "manual"
+      "completion_owner": "harness",
+      "branch": "task/h-test-g02",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/743"
     },
     "B44": {
       "title": "[Backlog B44] 분류 중 BEGIN IMMEDIATE로 kill 지연; kill 직접 기록 실패 rollback·결과/거부 파일 부작용 테스트",
       "kind": "backlog",
       "issue_url": "https://github.com/2muni-labs/orchestrator/issues/382",
       "project_key": "G02",
-      "completion_owner": "manual"
+      "completion_owner": "harness",
+      "branch": "task/h-test-g02",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/743"
     },
     "B45": {
       "title": "[Backlog B45] 서버에서 취소된 인증은 report_missing 유지. 실제 발생 시 auth regex→BLOCKED+pause 확장 검토",
@@ -1843,21 +1869,23 @@
       "kind": "backlog",
       "issue_url": "https://github.com/2muni-labs/orchestrator/issues/384",
       "project_key": "G02",
-      "completion_owner": "manual"
+      "completion_owner": "task"
     },
     "B47": {
       "title": "[Backlog B47] doctor 판정 후 send/저장 실패 시 checks와 errors에 중복 노출되는 동작 결정/고정",
       "kind": "backlog",
       "issue_url": "https://github.com/2muni-labs/orchestrator/issues/385",
       "project_key": "G02",
-      "completion_owner": "manual"
+      "completion_owner": "harness",
+      "branch": "task/h-test-g02",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/743"
     },
     "B48": {
       "title": "[Backlog B48] doctor list_tasks/list_pauses DB 오류가 전체 pass를 끝내는 경로의 격리 범위",
       "kind": "backlog",
       "issue_url": "https://github.com/2muni-labs/orchestrator/issues/386",
       "project_key": "G02",
-      "completion_owner": "manual"
+      "completion_owner": "task"
     },
     "B49": {
       "title": "[Backlog B49] FakeTerminal.probe_session 예외 분기 미사용 테스트/fixture 정리",
@@ -1871,56 +1899,70 @@
       "kind": "backlog",
       "issue_url": "https://github.com/2muni-labs/orchestrator/issues/388",
       "project_key": "G03",
-      "completion_owner": "manual"
+      "completion_owner": "harness",
+      "branch": "task/h-test-gate-followups",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/738"
     },
     "B53": {
       "title": "[Backlog B53] guard_regress 두 테스트가 긴 TMPDIR에서 실패하는 경로 길이 의존성",
       "kind": "backlog",
       "issue_url": "https://github.com/2muni-labs/orchestrator/issues/389",
       "project_key": "G03",
-      "completion_owner": "manual"
+      "completion_owner": "harness",
+      "branch": "task/h-test-gate-followups",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/738"
     },
     "B54": {
       "title": "[Backlog B54] gate TMPDIR shutil.rmtree 오류가 원래 exit/SandboxError를 가리는 문제",
       "kind": "backlog",
       "issue_url": "https://github.com/2muni-labs/orchestrator/issues/390",
       "project_key": "G03",
-      "completion_owner": "manual"
+      "completion_owner": "task"
     },
     "B55": {
       "title": "[Backlog B55] sandbox timeout에서 손자까지 실제 프로세스 그룹 종료 테스트",
       "kind": "backlog",
       "issue_url": "https://github.com/2muni-labs/orchestrator/issues/391",
       "project_key": "G03",
-      "completion_owner": "manual"
+      "completion_owner": "harness",
+      "branch": "task/h-test-gate-followups",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/738"
     },
     "B56": {
       "title": "[Backlog B56] 임시 index snapshot이 실제 git object store에 미참조 blob 남김. 임시 GIT_OBJECT_DIRECTORY 검토",
       "kind": "backlog",
       "issue_url": "https://github.com/2muni-labs/orchestrator/issues/392",
       "project_key": "G03",
-      "completion_owner": "manual"
+      "completion_owner": "harness",
+      "branch": "task/h-docs-g03",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/743"
     },
     "B57": {
       "title": "[Backlog B57] git 복원 테스트 marker 단언이 복원 타이밍을 직접 보장하지 않음. byte 비교는 존재",
       "kind": "backlog",
       "issue_url": "https://github.com/2muni-labs/orchestrator/issues/393",
       "project_key": "G03",
-      "completion_owner": "manual"
+      "completion_owner": "harness",
+      "branch": "task/h-test-gate-followups",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/738"
     },
     "B58": {
       "title": "[Backlog B58] sandbox run의 non-SandboxError에서도 finally/.git 복원 실행 테스트",
       "kind": "backlog",
       "issue_url": "https://github.com/2muni-labs/orchestrator/issues/394",
       "project_key": "G03",
-      "completion_owner": "manual"
+      "completion_owner": "harness",
+      "branch": "task/h-test-gate-followups",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/738"
     },
     "B59": {
       "title": "[Backlog B59] guard_regress가 미머지 branch guard를 sandbox 밖에서 실행하는 운용 범위",
       "kind": "backlog",
       "issue_url": "https://github.com/2muni-labs/orchestrator/issues/395",
       "project_key": "G03",
-      "completion_owner": "manual"
+      "completion_owner": "harness",
+      "branch": "task/h-docs-g03",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/743"
     },
     "B60": {
       "title": "[Backlog B60] runner 테스트 마지막 조건부 assert 가독성",
@@ -1934,21 +1976,25 @@
       "kind": "backlog",
       "issue_url": "https://github.com/2muni-labs/orchestrator/issues/397",
       "project_key": "G03",
-      "completion_owner": "manual"
+      "completion_owner": "harness",
+      "branch": "task/h-docs-g03",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/743"
     },
     "B62": {
       "title": "[Backlog B62] orphaned 복구 뒤 run ended_at/outcome이 열린 채 남음. Phase 4 이월과 같은 작업",
       "kind": "backlog",
       "issue_url": "https://github.com/2muni-labs/orchestrator/issues/398",
       "project_key": "G04",
-      "completion_owner": "manual"
+      "completion_owner": "task"
     },
     "B63": {
       "title": "[Backlog B63] 긴 Python heredoc의 guard unparsable 오탐. 차단 후 재작성 우회 금지, 사전 파일 작성 절차와 구분",
       "kind": "backlog",
       "issue_url": "https://github.com/2muni-labs/orchestrator/issues/399",
       "project_key": "G02",
-      "completion_owner": "manual"
+      "completion_owner": "harness",
+      "branch": "task/h-docs-g02",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/743"
     },
     "B64": {
       "title": "[Backlog B64] kill CI flake: fake agent SIGTERM handler readiness 동기화",
@@ -2123,14 +2169,18 @@
       "kind": "review",
       "issue_url": "https://github.com/2muni-labs/orchestrator/issues/424",
       "project_key": "G02",
-      "completion_owner": "manual"
+      "completion_owner": "harness",
+      "branch": "task/h-test-g02",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/743"
     },
     "review-extra-09": {
       "title": "[Review follow-up] orch open attach 실패 메시지의 splitlines/join 가독성",
       "kind": "review",
       "issue_url": "https://github.com/2muni-labs/orchestrator/issues/425",
       "project_key": "G02",
-      "completion_owner": "manual"
+      "completion_owner": "harness",
+      "branch": "task/h-docs-g02",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/743"
     },
     "review-extra-10": {
       "title": "[Review follow-up] launcher 테스트의 shell=False 단언이 인자 미지정에도 통과",
@@ -2144,14 +2194,18 @@
       "kind": "review",
       "issue_url": "https://github.com/2muni-labs/orchestrator/issues/427",
       "project_key": "G02",
-      "completion_owner": "manual"
+      "completion_owner": "harness",
+      "branch": "task/h-test-g02",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/743"
     },
     "review-extra-12": {
       "title": "[Review follow-up] sudo orch kill ask 전파 테스트",
       "kind": "review",
       "issue_url": "https://github.com/2muni-labs/orchestrator/issues/428",
       "project_key": "G02",
-      "completion_owner": "manual"
+      "completion_owner": "harness",
+      "branch": "task/h-test-g02",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/743"
     },
     "future-01": {
       "title": "[작업공간 v2] OR-5 orch next/wait 및 kill/resume/discard 확인 흐름",
@@ -2452,7 +2506,9 @@
       "kind": "docs",
       "issue_url": "https://github.com/2muni-labs/orchestrator/issues/468",
       "project_key": "G05",
-      "completion_owner": "manual"
+      "completion_owner": "harness",
+      "branch": "task/h-docs-stale",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/732"
     },
     "discarded-m-gate-sandbox": {
       "title": "[Discarded m-gate-sandbox] Run gate commands under a sandbox-exec profile",
@@ -2564,7 +2620,1059 @@
       "kind": "harness",
       "issue_url": "https://github.com/2muni-labs/orchestrator/issues/485",
       "project_key": "G05",
-      "completion_owner": "harness"
+      "completion_owner": "harness",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/490",
+      "branch": "task/h-github-tracking-2"
+    },
+    "meas-track-api": {
+      "title": "[측정] GitHub 이슈·Projects API 동작과 App 권한 측정",
+      "kind": "measurement",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/491",
+      "project_key": "G05",
+      "completion_owner": "manual"
+    },
+    "m-track-store": {
+      "title": "[track] state.db 추적 테이블과 대응표 가져오기",
+      "kind": "task",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/492",
+      "project_key": "G05",
+      "completion_owner": "task"
+    },
+    "m-track-api": {
+      "title": "[track] github.py 이슈·Projects 함수",
+      "kind": "task",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/493",
+      "project_key": "G05",
+      "completion_owner": "task"
+    },
+    "m-track-sync": {
+      "title": "[track] tracksync.py 동기화 엔진",
+      "kind": "task",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/494",
+      "project_key": "G05",
+      "completion_owner": "task"
+    },
+    "m-track-cli": {
+      "title": "[track] orch track 명령줄 연결",
+      "kind": "task",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/495",
+      "project_key": "G05",
+      "completion_owner": "task"
+    },
+    "m-track-service": {
+      "title": "[track] launchd orch.track 서비스와 doctor 점검",
+      "kind": "task",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/496",
+      "project_key": "G05",
+      "completion_owner": "task"
+    },
+    "h-version-0160": {
+      "title": "[하네스] v0.16.0 버전 올림",
+      "kind": "harness",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/497",
+      "project_key": "G05",
+      "completion_owner": "harness",
+      "branch": "task/h-version-0160",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/514"
+    },
+    "h-track-switch": {
+      "title": "[하네스] 추적 절차를 orch track으로 전환",
+      "kind": "harness",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/498",
+      "project_key": "G05",
+      "completion_owner": "harness",
+      "branch": "task/h-track-switch",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/515"
+    },
+    "p3-gitops-separator": {
+      "title": "[백로그] gitops task_changed_paths의 git log에 -- 구분자 추가",
+      "kind": "backlog",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/499",
+      "project_key": "G05",
+      "completion_owner": "task"
+    },
+    "p3-update-pr-db-after-push": {
+      "title": "[백로그] update_pull_request push 성공 뒤 DB 갱신 실패 처리",
+      "kind": "backlog",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/500",
+      "project_key": "G05",
+      "completion_owner": "task"
+    },
+    "p3-compare-base-dot": {
+      "title": "[백로그] github.compare()가 점으로 끝나는 base를 허용",
+      "kind": "backlog",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/501",
+      "project_key": "G05",
+      "completion_owner": "task"
+    },
+    "h-test-kill-flaky": {
+      "title": "[하네스] kill 테스트의 간헐 실패 수정",
+      "kind": "harness",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/502",
+      "project_key": "G05",
+      "completion_owner": "harness",
+      "branch": "task/h-test-kill-flaky",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/489"
+    },
+    "m-track-sync-2": {
+      "title": "[track] tracksync.py 동기화 엔진 (재배분)",
+      "kind": "task",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/505",
+      "project_key": "G05",
+      "completion_owner": "task"
+    },
+    "m-track-service-2": {
+      "title": "[track] launchd orch.track 서비스와 doctor 점검 (재배분)",
+      "kind": "task",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/511",
+      "project_key": "G05",
+      "completion_owner": "task"
+    },
+    "h-docs-priority": {
+      "title": "[하네스] 우선도·의존 기록 규칙과 계획 파일 설계, 한국어 README",
+      "kind": "harness",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/509",
+      "project_key": "G05",
+      "completion_owner": "harness",
+      "branch": "task/h-docs-priority",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/518"
+    },
+    "m-plan-render": {
+      "title": "[plan] 프로젝트별 계획 파일을 state.db에서 생성",
+      "kind": "task",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/516",
+      "project_key": "G05",
+      "completion_owner": "task"
+    },
+    "h-version-0170": {
+      "title": "[하네스] v0.17.0 버전 올림과 계획 파일 규칙",
+      "kind": "harness",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/517",
+      "project_key": "G05",
+      "completion_owner": "harness",
+      "branch": "task/h-version-0170",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/520"
+    },
+    "h-docs-wait-pr": {
+      "title": "[하네스] 작업 없는 PR의 orch wait 설계와 gh 대기 규칙",
+      "kind": "harness",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/521",
+      "project_key": "G05",
+      "completion_owner": "harness",
+      "branch": "task/h-docs-wait-pr",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/525"
+    },
+    "m-wait-pr": {
+      "title": "[wait] 작업 없는 PR을 기다리는 orch wait --pr",
+      "kind": "task",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/522",
+      "project_key": "G05",
+      "completion_owner": "task"
+    },
+    "h-version-0180": {
+      "title": "[하네스] v0.18.0 버전 올림과 하네스 PR 대기 절차 전환",
+      "kind": "harness",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/523",
+      "project_key": "G05",
+      "completion_owner": "harness",
+      "branch": "task/h-version-0180",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/528"
+    },
+    "h-docs-cu0": {
+      "title": "[하네스] CU0 Codex 위임 정책 ADR과 설계 반영",
+      "kind": "harness",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/524",
+      "project_key": "G07",
+      "completion_owner": "harness",
+      "branch": "task/h-docs-cu0",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/527"
+    },
+    "h-cu0-baseline": {
+      "title": "[하네스] CU0 기준선 기록과 측정 스크립트",
+      "kind": "harness",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/529",
+      "project_key": "G07",
+      "completion_owner": "harness",
+      "branch": "task/h-cu0-baseline",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/530"
+    },
+    "m-guard-wrapper": {
+      "title": "[guard] mise exec 차단 누락과 감싸는 명령 오탐 수정, selfcheck 전환 확인",
+      "kind": "task",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/531",
+      "project_key": "G05",
+      "completion_owner": "task"
+    },
+    "fl-m6": {
+      "title": "[측정] FL-M6 Claude 차단 항목 자동 검사 방법과 사용량",
+      "kind": "measurement",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/532",
+      "project_key": "G05",
+      "completion_owner": "manual"
+    },
+    "m-signature": {
+      "title": "[selfcheck] OpenPGP 분리 서명 검증 signature.py",
+      "kind": "task",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/533",
+      "project_key": "G05",
+      "completion_owner": "task"
+    },
+    "m-selfcheck-claude": {
+      "title": "[selfcheck] Claude Code 후보 검증과 설치 준비",
+      "kind": "task",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/534",
+      "project_key": "G05",
+      "completion_owner": "task"
+    },
+    "m-selfcheck-codex": {
+      "title": "[selfcheck] Codex 전용 mise 설치 준비와 코드 서명 검증",
+      "kind": "task",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/535",
+      "project_key": "G05",
+      "completion_owner": "task"
+    },
+    "m-selfcheck-cli": {
+      "title": "[selfcheck] --apply·--rollback과 지금 버전 확인",
+      "kind": "task",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/536",
+      "project_key": "G05",
+      "completion_owner": "task"
+    },
+    "h-version-0190": {
+      "title": "[하네스] v0.19.0 버전 올림과 FL 묶음 문서 반영",
+      "kind": "harness",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/537",
+      "project_key": "G05",
+      "completion_owner": "harness",
+      "branch": "task/h-version-0190",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/544"
+    },
+    "fl-switch": {
+      "title": "[운용] Claude Code 첫 selfcheck 전환과 Code Mode 설정",
+      "kind": "manual",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/538",
+      "project_key": "G05",
+      "completion_owner": "manual"
+    },
+    "m-selfcheck-deny-edit": {
+      "title": "[selfcheck] Edit 차단 검사가 실제 Edit 호출을 검사하도록 수정",
+      "kind": "task",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/545",
+      "project_key": "G05",
+      "completion_owner": "task"
+    },
+    "h-version-0191": {
+      "title": "[하네스] v0.19.1 버전 올림",
+      "kind": "harness",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/546",
+      "project_key": "G05",
+      "completion_owner": "harness",
+      "branch": "task/h-version-0191",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/548"
+    },
+    "fl-m7": {
+      "title": "[측정] FL-M7 Codex 전용 mise 설치와 체크섬 검증 방법",
+      "kind": "measurement",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/549",
+      "project_key": "G05",
+      "completion_owner": "manual"
+    },
+    "h-docs-agent-mise": {
+      "title": "[하네스] orch 전용 mise 디렉터리 이름 변경과 FL-M7 반영",
+      "kind": "harness",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/550",
+      "project_key": "G05",
+      "completion_owner": "harness",
+      "branch": "task/h-docs-agent-mise",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/551"
+    },
+    "m-selfcheck-codex-cli": {
+      "title": "Codex selfcheck를 명령, orch open, doctor에 연결",
+      "kind": "task",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/553",
+      "project_key": "G05",
+      "completion_owner": "task"
+    },
+    "h-version-0200": {
+      "title": "[하네스] v0.20.0 버전 올림과 Codex selfcheck 문서 반영",
+      "kind": "harness",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/555",
+      "project_key": "G05",
+      "completion_owner": "harness",
+      "branch": "task/h-version-0200",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/556"
+    },
+    "h-version-0210": {
+      "title": "[하네스] v0.21.0 버전 올림과 M17 문서 반영",
+      "kind": "harness",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/561",
+      "project_key": "G05",
+      "completion_owner": "harness",
+      "branch": "task/h-version-0210",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/562"
+    },
+    "h-version-0220": {
+      "title": "[하네스] v0.22.0 버전 올림과 M18 테스트 묶음 정의",
+      "kind": "harness",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/569",
+      "project_key": "G05",
+      "completion_owner": "harness",
+      "branch": "task/h-version-0220",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/570"
+    },
+    "h-test-fixture": {
+      "title": "[하네스] 테스트 git 저장소 fixture 재사용으로 setup 시간 줄이기",
+      "kind": "backlog",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/571",
+      "project_key": "G02",
+      "completion_owner": "manual"
+    },
+    "cx-measure": {
+      "title": "[측정] Codex 프로필 안의 ~/.codex 쓰기 경로, 프록시 접속 호스트, 명령 실행 이벤트",
+      "kind": "measurement",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/573",
+      "project_key": "G05",
+      "completion_owner": "manual"
+    },
+    "h-docs-codex-sandbox": {
+      "title": "[하네스] Codex 프록시 모듈 안전 장치 경로 등록과 Codex 샌드박스 설계 반영",
+      "kind": "harness",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/574",
+      "project_key": "G05",
+      "completion_owner": "harness",
+      "branch": "task/h-docs-codex-sandbox",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/578"
+    },
+    "m-selfcheck-codex-checks": {
+      "title": "Codex selfcheck에 S-M2·S-M2b 검사와 후보 검증 경로 추가",
+      "kind": "task",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/575",
+      "project_key": "G05",
+      "completion_owner": "task"
+    },
+    "m-selfcheck-codex-switch": {
+      "title": "Codex selfcheck 전환과 되돌리기(--apply/--rollback codex)",
+      "kind": "task",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/576",
+      "project_key": "G05",
+      "completion_owner": "task"
+    },
+    "h-version-0230": {
+      "title": "[하네스] v0.23.0 버전 올림과 Codex 전환 문서 반영",
+      "kind": "harness",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/577",
+      "project_key": "G05",
+      "completion_owner": "harness",
+      "branch": "task/h-version-0230",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/585"
+    },
+    "h-version-0240": {
+      "title": "[하네스] v0.24.0 버전 올림과 orch explore 메인 규칙 반영",
+      "kind": "harness",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/586",
+      "project_key": "G05",
+      "completion_owner": "harness",
+      "branch": "task/h-version-0240",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/589"
+    },
+    "h-docs-m19": {
+      "title": "[하네스] M19 나머지 결정 기록과 versions·roadmap·events 출력 스키마",
+      "kind": "harness",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/590",
+      "project_key": "G05",
+      "completion_owner": "harness",
+      "branch": "task/h-docs-m19",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/593"
+    },
+    "h-version-0250": {
+      "title": "[하네스] v0.25.0 버전 올림과 M19 문서 반영",
+      "kind": "harness",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/591",
+      "project_key": "G05",
+      "completion_owner": "harness",
+      "branch": "task/h-version-0250",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/599"
+    },
+    "h-input-wait-hooks": {
+      "title": "[하네스] 입력 대기 기록 훅 등록",
+      "kind": "harness",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/592",
+      "project_key": "G05",
+      "completion_owner": "harness",
+      "branch": "task/h-input-wait-hooks",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/600"
+    },
+    "h-docs-p5a-start": {
+      "title": "[하네스] 5a 1주 무인 운용 시작 기록",
+      "kind": "harness",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/601",
+      "project_key": "G05",
+      "completion_owner": "harness",
+      "branch": "task/h-docs-p5a-start",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/603"
+    },
+    "h-docs-p5a-done": {
+      "title": "[하네스] 5a 1주 무인 운용 결과 기록",
+      "kind": "harness",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/602",
+      "project_key": "G05",
+      "completion_owner": "harness",
+      "branch": "task/h-docs-p5a-done"
+    },
+    "p2-explore-robust": {
+      "title": "[백로그] orch explore 답 검사·슬롯 잠금 예외 처리",
+      "kind": "backlog",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/604",
+      "project_key": "G05",
+      "completion_owner": "task"
+    },
+    "p2-latest-https": {
+      "title": "[백로그] latest 최신 버전 조회의 리다이렉트·버전 형식·시간 상한",
+      "kind": "backlog",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/605",
+      "project_key": "G05",
+      "completion_owner": "task"
+    },
+    "h-version-0251": {
+      "title": "[하네스] v0.25.1 버전 올리기",
+      "kind": "harness",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/610",
+      "project_key": "G05",
+      "completion_owner": "harness",
+      "branch": "task/h-version-0251",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/614"
+    },
+    "p2-latest-read1": {
+      "title": "[백로그] latest 조회 본문을 read1로 읽어 전체 시간 상한 보장",
+      "kind": "backlog",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/611",
+      "project_key": "G05",
+      "completion_owner": "task"
+    },
+    "p3-explore-cleanup": {
+      "title": "[백로그] orch explore 슬롯 정리 위치와 답 저장 fsync",
+      "kind": "backlog",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/612",
+      "project_key": "G05",
+      "completion_owner": "task"
+    },
+    "h-docs-doctor-stale": {
+      "title": "[하네스] doctor 미실행 표시 설계",
+      "kind": "harness",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/613",
+      "project_key": "G05",
+      "completion_owner": "harness",
+      "branch": "task/h-docs-doctor-stale",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/615"
+    },
+    "h-version-0252": {
+      "title": "[하네스] v0.25.2 버전 PR",
+      "kind": "harness",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/620",
+      "project_key": "G05",
+      "completion_owner": "harness",
+      "branch": "task/h-version-0252",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/621"
+    },
+    "h-docs-agent-models": {
+      "title": "[하네스] 에이전트 모델 최신 추종 설계 (ADR 0032)",
+      "kind": "harness",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/622",
+      "project_key": "G05",
+      "completion_owner": "harness",
+      "branch": "task/h-docs-agent-models",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/627"
+    },
+    "agent-codex-model": {
+      "title": "Codex selfcheck에서 최우선 모델 선택·기록·롤백",
+      "kind": "task",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/623",
+      "project_key": "G05",
+      "completion_owner": "task"
+    },
+    "agent-claude-alias": {
+      "title": "Claude 등급 별칭과 해석된 모델 ID 기록",
+      "kind": "task",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/624",
+      "project_key": "G05",
+      "completion_owner": "task"
+    },
+    "agent-model-use": {
+      "title": "기록된 Codex 모델을 지시서 검사와 리뷰에 사용",
+      "kind": "task",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/625",
+      "project_key": "G05",
+      "completion_owner": "task"
+    },
+    "h-version-0260": {
+      "title": "[하네스] v0.26.0 버전 PR과 모델 전환",
+      "kind": "harness",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/626",
+      "project_key": "G05",
+      "completion_owner": "harness",
+      "branch": "task/h-version-0260",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/631"
+    },
+    "pr-setup-after-rebase": {
+      "title": "[5a] orch pr·update가 rebase 뒤 setup을 다시 실행",
+      "kind": "task",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/632",
+      "project_key": "G05",
+      "completion_owner": "task"
+    },
+    "pr-adopt": {
+      "title": "[5a] orch pr이 5xx 중 만들어진 PR을 찾아 기록",
+      "kind": "task",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/633",
+      "project_key": "G05",
+      "completion_owner": "task"
+    },
+    "h-version-0261": {
+      "title": "[하네스] v0.26.1 버전 PR과 에이전트 버전 전환",
+      "kind": "harness",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/634",
+      "project_key": "G05",
+      "completion_owner": "harness",
+      "branch": "task/h-version-0261",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/637"
+    },
+    "runner-denial-trim": {
+      "title": "[5a] 프록시 거부 메모가 결과 700자 한도를 넘지 않게",
+      "kind": "task",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/638",
+      "project_key": "G05",
+      "completion_owner": "task"
+    },
+    "proxy-busy-503": {
+      "title": "[5a] 프록시가 연결 한도 초과 시 바로 503 응답",
+      "kind": "task",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/639",
+      "project_key": "G05",
+      "completion_owner": "task"
+    },
+    "h-test-adopt-label": {
+      "title": "[하네스] PR 채택 중 라벨 실패 테스트 보강",
+      "kind": "harness",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/640",
+      "project_key": "G05",
+      "completion_owner": "harness",
+      "branch": "task/h-test-adopt-label",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/643"
+    },
+    "h-version-0262": {
+      "title": "[하네스] v0.26.2 버전 PR",
+      "kind": "harness",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/641",
+      "project_key": "G05",
+      "completion_owner": "harness",
+      "branch": "task/h-version-0262",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/645"
+    },
+    "runner-lane-cause": {
+      "title": "[백로그] runner lane B 준비 실패에서 LaneError 원인 보존",
+      "kind": "backlog",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/646",
+      "project_key": "G05",
+      "completion_owner": "task"
+    },
+    "summary-doctor-robust": {
+      "title": "[백로그] 세션 시작 요약의 doctor 줄 계산 격리",
+      "kind": "backlog",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/647",
+      "project_key": "G05",
+      "completion_owner": "task"
+    },
+    "h-version-0263": {
+      "title": "[하네스] v0.26.3 버전 PR",
+      "kind": "harness",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/648",
+      "project_key": "G05",
+      "completion_owner": "harness",
+      "branch": "task/h-version-0263",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/651"
+    },
+    "tracksync-record-error": {
+      "title": "[백로그] tracksync 기록별 TrackingError 격리",
+      "kind": "backlog",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/652",
+      "project_key": "G05",
+      "completion_owner": "task"
+    },
+    "fulltest-target-isolation": {
+      "title": "[백로그] fulltest --all 대상별 예외 격리",
+      "kind": "backlog",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/653",
+      "project_key": "G05",
+      "completion_owner": "task"
+    },
+    "versions-flake": {
+      "title": "[하네스] versions CLI 테스트가 전체 스위트 동시 실행 중 실패",
+      "kind": "backlog",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/654",
+      "project_key": "G05",
+      "completion_owner": "harness",
+      "branch": "task/h-test-versions-flake",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/667"
+    },
+    "tracksync-harness-pr": {
+      "title": "[백로그] 하네스 기록의 PR을 브랜치로 찾지 않음",
+      "kind": "backlog",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/655",
+      "project_key": "G05",
+      "completion_owner": "task"
+    },
+    "selfcheck-switch-restore": {
+      "title": "[백로그] selfcheck 전환의 링크 복원·정리 예외 처리와 Codex 초기화 회귀 테스트",
+      "kind": "backlog",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/656",
+      "project_key": "G05",
+      "completion_owner": "task"
+    },
+    "guard-sudo-shell": {
+      "title": "[백로그] guard가 sudo -s/-i의 셸 문자열을 다시 판정하지 않음",
+      "kind": "backlog",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/657",
+      "project_key": "G05",
+      "completion_owner": "task"
+    },
+    "latest-total-timeout": {
+      "title": "[백로그] latest 조회의 전체 시간 제한이 연결 단계에 적용되지 않음",
+      "kind": "backlog",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/658",
+      "project_key": "G05",
+      "completion_owner": "task"
+    },
+    "codex-sandbox-test-gaps": {
+      "title": "[백로그] 프록시·레인 B·Codex 프로필·Codex 리뷰 정리 테스트 공백",
+      "kind": "backlog",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/659",
+      "project_key": "G05",
+      "completion_owner": "manual"
+    },
+    "review-p3-followups": {
+      "title": "[백로그] 리뷰 후속 P3 묶음 (waiter, signature, doctor, pr adopt, testselect, explore)",
+      "kind": "backlog",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/660",
+      "project_key": "G05",
+      "completion_owner": "harness",
+      "branch": "task/h-test-p3-followups",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/734"
+    },
+    "runner-safety-path": {
+      "title": "[결정] runner.py를 safety_paths에 넣을지와 orch-reviewer의 읽기 범위",
+      "kind": "measurement",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/661",
+      "project_key": "G05",
+      "completion_owner": "harness",
+      "branch": "task/h-runner-safety",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/678"
+    },
+    "h-docs-redact-encoded": {
+      "title": "[하네스] redact 인코딩 경로 검사 범위 설계 반영",
+      "kind": "backlog",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/662",
+      "project_key": "G01",
+      "completion_owner": "harness",
+      "branch": "task/h-docs-redact-encoded",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/666"
+    },
+    "h-version-0264": {
+      "title": "[하네스] v0.26.4 버전 PR",
+      "kind": "harness",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/669",
+      "project_key": "G05",
+      "completion_owner": "harness",
+      "branch": "task/h-version-0264",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/670"
+    },
+    "h-test-guard-sudo": {
+      "title": "[하네스] guard sudo 셸 모드 테스트 보강",
+      "kind": "harness",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/674",
+      "project_key": "G05",
+      "completion_owner": "harness",
+      "branch": "task/h-test-guard-sudo",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/676"
+    },
+    "h-version-0265": {
+      "title": "[하네스] v0.26.5 버전 PR",
+      "kind": "harness",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/675",
+      "project_key": "G05",
+      "completion_owner": "harness",
+      "branch": "task/h-version-0265",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/677"
+    },
+    "h-docs-autorelease": {
+      "title": "[하네스] 릴리스·설치·세션 재개 자동화 설계 문서",
+      "kind": "harness",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/679",
+      "project_key": "G05",
+      "completion_owner": "harness",
+      "branch": "task/h-docs-autorelease",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/685"
+    },
+    "release-workflow": {
+      "title": "[운영] release 워크플로와 v* 태그 ruleset 설정",
+      "kind": "harness",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/680",
+      "project_key": "G05",
+      "completion_owner": "harness",
+      "branch": "task/h-release-workflow",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/686"
+    },
+    "upgrade-command": {
+      "title": "orch upgrade로 새 태그 자동 설치",
+      "kind": "task",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/681",
+      "project_key": "G05",
+      "completion_owner": "task"
+    },
+    "upgrade-agent": {
+      "title": "orch.upgrade launchd 에이전트로 유휴 시 자동 설치",
+      "kind": "task",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/682",
+      "project_key": "G05",
+      "completion_owner": "task"
+    },
+    "open-resume": {
+      "title": "handoff 인계 파일과 orch open --resume",
+      "kind": "task",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/683",
+      "project_key": "G05",
+      "completion_owner": "task"
+    },
+    "h-version-0270": {
+      "title": "[하네스] v0.27.0 버전 PR",
+      "kind": "harness",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/684",
+      "project_key": "G05",
+      "completion_owner": "harness",
+      "branch": "task/h-version-0270",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/692"
+    },
+    "h-upgrade-paths": {
+      "title": "[하네스] upgrade.py를 안전 경로와 ops 시험 그룹에 추가",
+      "kind": "harness",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/687",
+      "project_key": "G05",
+      "completion_owner": "harness",
+      "branch": "task/h-upgrade-paths",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/688"
+    },
+    "h-docs-bundle-restart": {
+      "title": "[하네스] 묶음 단위 세션 자동 재시작 설계와 ADR 0034",
+      "kind": "harness",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/693",
+      "project_key": "G05",
+      "completion_owner": "harness",
+      "branch": "task/h-docs-bundle-restart",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/698"
+    },
+    "resume-confirm": {
+      "title": "재개된 메인 세션의 시작 차단 해소와 시작 확인",
+      "kind": "task",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/694",
+      "project_key": "G05",
+      "completion_owner": "task"
+    },
+    "bundle-end": {
+      "title": "묶음 종료 신호로 메인 세션 자동 재시작",
+      "kind": "task",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/695",
+      "project_key": "G05",
+      "completion_owner": "task"
+    },
+    "h-version-0280": {
+      "title": "[하네스] v0.28.0 버전 PR",
+      "kind": "harness",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/696",
+      "project_key": "G05",
+      "completion_owner": "harness",
+      "branch": "task/h-version-0280",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/702"
+    },
+    "bundle-restart-accept": {
+      "title": "[운용] 묶음 종료 자동 재시작 수용 실측",
+      "kind": "manual",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/697",
+      "project_key": "G05",
+      "completion_owner": "manual"
+    },
+    "pr-adopt-case": {
+      "title": "orch pr adopt의 PR URL 저장소 비교가 대소문자를 구분함",
+      "kind": "backlog",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/706",
+      "project_key": "G05",
+      "completion_owner": "task"
+    },
+    "open-resume-busy": {
+      "title": "orch open --resume의 busy 거부를 에이전트 점검 앞으로",
+      "kind": "backlog",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/707",
+      "project_key": "G05",
+      "completion_owner": "task"
+    },
+    "h-docs-backlog-1201": {
+      "title": "[하네스] 백로그 정리 묶음 설계 문서",
+      "kind": "harness",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/708",
+      "project_key": "G05",
+      "completion_owner": "harness",
+      "branch": "task/h-docs-backlog-1201",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/709"
+    },
+    "review-followups-1201": {
+      "title": "[백로그] 백로그 정리 묶음 리뷰 후속 테스트 공백",
+      "kind": "backlog",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/714",
+      "project_key": "G05",
+      "completion_owner": "manual"
+    },
+    "h-version-0281": {
+      "title": "[하네스] v0.28.1 버전 PR",
+      "kind": "harness",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/715",
+      "project_key": "G05",
+      "completion_owner": "harness",
+      "branch": "task/h-version-0281",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/716"
+    },
+    "h-test-backlog-1202": {
+      "title": "[하네스] 백로그 테스트 보강(#714, B12)",
+      "kind": "harness",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/717",
+      "project_key": "G05",
+      "completion_owner": "harness",
+      "branch": "task/h-test-backlog-1202",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/718"
+    },
+    "handoff-done-message": {
+      "title": "[백로그] orch handoff done 거부 출력에 이유(message)가 없음",
+      "kind": "backlog",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/719",
+      "project_key": "G05",
+      "completion_owner": "task"
+    },
+    "h-docs-review-coverage": {
+      "title": "[하네스] 리뷰 확인 범위 설계 문서(#703)",
+      "kind": "harness",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/720",
+      "project_key": "G05",
+      "completion_owner": "harness",
+      "branch": "task/h-docs-review-coverage",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/722"
+    },
+    "h-version-0290": {
+      "title": "[하네스] v0.29.0 버전 PR",
+      "kind": "harness",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/721",
+      "project_key": "G05",
+      "completion_owner": "harness",
+      "branch": "task/h-version-0290",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/728"
+    },
+    "review-shallow-pass": {
+      "title": "orch-reviewer가 안전 경로 diff에 얕은 PASS를 다시 냄",
+      "kind": "backlog",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/703",
+      "project_key": "G05",
+      "completion_owner": "task"
+    },
+    "h-docs-ci-runner": {
+      "title": "[하네스] 러너 미배정 취소의 대기 설계 문서",
+      "kind": "harness",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/723",
+      "project_key": "G05",
+      "completion_owner": "harness",
+      "branch": "task/h-docs-ci-runner",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/725"
+    },
+    "wait-runner-unacquired": {
+      "title": "orch wait가 러너 미배정으로 취소된 체크를 실패로 끝냄",
+      "kind": "backlog",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/724",
+      "project_key": "G05",
+      "completion_owner": "task"
+    },
+    "h-docs-p4-carryover": {
+      "title": "[하네스] Phase 4에서 넘긴 항목의 결정 기록",
+      "kind": "harness",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/729",
+      "project_key": "G04",
+      "completion_owner": "harness",
+      "branch": "task/h-docs-p4-carryover",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/730"
+    },
+    "h-version-0291": {
+      "title": "[하네스] v0.29.1 버전 PR",
+      "kind": "harness",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/735",
+      "project_key": "G05",
+      "completion_owner": "harness",
+      "branch": "task/h-version-0291",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/736"
+    },
+    "h-ci-ubuntu": {
+      "title": "[하네스] 필수 ci를 우분투 러너로 이전",
+      "kind": "harness",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/741",
+      "project_key": "G02",
+      "completion_owner": "manual"
+    },
+    "h-version-0292": {
+      "title": "[하네스] v0.29.2 버전 PR",
+      "kind": "harness",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/744",
+      "project_key": "G02",
+      "completion_owner": "harness",
+      "branch": "task/h-version-0292",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/745"
+    },
+    "h-docs-cu-cut": {
+      "title": "[하네스] CU3~CU6 취소를 설계 문서에 반영",
+      "kind": "harness",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/746",
+      "project_key": "G07",
+      "completion_owner": "harness",
+      "branch": "task/h-docs-cu-cut",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/747"
+    },
+    "h-test-linux": {
+      "title": "[하네스] 리눅스에서 실패하는 테스트 수정",
+      "kind": "harness",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/749",
+      "project_key": "G02",
+      "completion_owner": "harness",
+      "branch": "task/h-test-linux",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/750"
+    },
+    "gap-cut-records": {
+      "title": "닫은 '하지 않음' 이슈의 기록이 계획 파일에 열린 기록으로 남음",
+      "kind": "new",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/752",
+      "project_key": "G02",
+      "completion_owner": "task"
+    },
+    "gap-user-pr-merge": {
+      "title": "사용자 계정 PR의 머지 경로를 머지 정책과 orch wait에 반영",
+      "kind": "new",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/753",
+      "project_key": "G02",
+      "completion_owner": "task"
+    },
+    "h-docs-g02-gaps": {
+      "title": "[하네스] 기록 취소와 사용자 계정 PR 머지 경로를 설계 문서에 반영",
+      "kind": "harness",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/755",
+      "project_key": "G02",
+      "completion_owner": "harness",
+      "branch": "task/h-docs-g02-gaps",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/756"
+    },
+    "h-version-0300": {
+      "title": "[하네스] orch 0.30.0 버전 올림",
+      "kind": "harness",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/759",
+      "project_key": "G02",
+      "completion_owner": "harness",
+      "branch": "task/h-version-0300",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/760"
+    },
+    "h-docs-cu2": {
+      "title": "[하네스] CU2 초안·실패 조사 설계(ADR 0040)와 답 스키마",
+      "kind": "harness",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/761",
+      "project_key": "G07",
+      "completion_owner": "harness",
+      "branch": "task/h-docs-cu2",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/764"
+    },
+    "cu2-explore-forms": {
+      "title": "orch explore --form으로 지시서 초안과 실패 조사 답 받기",
+      "kind": "new",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/762",
+      "project_key": "G07",
+      "completion_owner": "task"
+    },
+    "h-version-0310": {
+      "title": "[하네스] orch 0.31.0 버전 올림",
+      "kind": "harness",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/763",
+      "project_key": "G07",
+      "completion_owner": "harness",
+      "branch": "task/h-version-0310",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/766"
+    },
+    "h-test-explore-prompt": {
+      "title": "[하네스] explore 기본 프롬프트 고정 문자열 테스트",
+      "kind": "harness",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/767",
+      "project_key": "G07",
+      "completion_owner": "harness",
+      "branch": "task/h-test-explore-prompt",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/768"
+    },
+    "dots-cycle": {
+      "title": "[Dots] 접수·검토·보고 순환 연계",
+      "kind": "aggregate",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/769",
+      "project_key": "G09",
+      "completion_owner": "aggregate"
+    },
+    "dots-measure": {
+      "title": "[Dots] GitHub 연결 권한·행위자·알림 측정",
+      "kind": "measurement",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/770",
+      "project_key": "G09",
+      "completion_owner": "manual"
+    },
+    "h-approve-app-actor": {
+      "title": "[하네스] user-approved 라벨의 앱 경유 이벤트 거부",
+      "kind": "harness",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/771",
+      "project_key": "G09",
+      "completion_owner": "harness",
+      "branch": "task/h-approve-app-actor",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/776"
+    },
+    "h-docs-dots": {
+      "title": "[하네스] Dots 접수 순환 문서·라벨·지시문",
+      "kind": "harness",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/772",
+      "project_key": "G09",
+      "completion_owner": "harness",
+      "branch": "task/h-docs-dots",
+      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/778"
+    },
+    "dots-review-task": {
+      "title": "[Dots] 접수 검토 예약 작업 생성",
+      "kind": "manual",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/773",
+      "project_key": "G09",
+      "completion_owner": "manual"
+    },
+    "dots-pilot": {
+      "title": "[Dots] 접수 순환 시범 3회와 수락",
+      "kind": "measurement",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/774",
+      "project_key": "G09",
+      "completion_owner": "manual"
+    },
+    "plan-rename-rota": {
+      "title": "[계획] 프로젝트명 Rota로 단계적 개명",
+      "kind": "manual",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/777",
+      "project_key": "G08",
+      "completion_owner": "manual"
+    },
+    "h-seed-g09": {
+      "title": "[하네스] 작업 기록 seed에 G09와 최근 기록 반영",
+      "kind": "harness",
+      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/779",
+      "project_key": "G09",
+      "completion_owner": "harness",
+      "branch": "task/h-seed-g09"
     }
   },
   "tasks": {
@@ -2741,6 +3849,204 @@
     },
     "m-wait-review": {
       "record_id": "m-wait-review"
+    },
+    "m-track-store": {
+      "record_id": "m-track-store"
+    },
+    "m-track-api": {
+      "record_id": "m-track-api"
+    },
+    "m-track-sync": {
+      "record_id": "m-track-sync"
+    },
+    "m-track-cli": {
+      "record_id": "m-track-cli"
+    },
+    "m-track-service": {
+      "record_id": "m-track-service"
+    },
+    "m-track-sync-2": {
+      "record_id": "m-track-sync-2"
+    },
+    "m-track-service-2": {
+      "record_id": "m-track-service-2"
+    },
+    "m-plan-render": {
+      "record_id": "m-plan-render"
+    },
+    "m-plan-render-2": {
+      "record_id": "m-plan-render"
+    },
+    "m-wait-pr": {
+      "record_id": "m-wait-pr"
+    },
+    "m-guard-wrapper": {
+      "record_id": "m-guard-wrapper"
+    },
+    "m-signature": {
+      "record_id": "m-signature"
+    },
+    "m-selfcheck-claude": {
+      "record_id": "m-selfcheck-claude"
+    },
+    "m-selfcheck-codex": {
+      "record_id": "m-selfcheck-codex"
+    },
+    "m-selfcheck-cli": {
+      "record_id": "m-selfcheck-cli"
+    },
+    "m-signature-2": {
+      "record_id": "m-signature"
+    },
+    "m-selfcheck-deny-edit": {
+      "record_id": "m-selfcheck-deny-edit"
+    },
+    "m-selfcheck-codex-cli": {
+      "record_id": "m-selfcheck-codex-cli"
+    },
+    "m-codex-proxy": {
+      "record_id": "roadmap-23"
+    },
+    "m-codex-profile": {
+      "record_id": "roadmap-22"
+    },
+    "m-codex-lane-sandbox": {
+      "record_id": "roadmap-22"
+    },
+    "m-selfcheck-codex-checks": {
+      "record_id": "m-selfcheck-codex-checks"
+    },
+    "m-selfcheck-codex-switch": {
+      "record_id": "m-selfcheck-codex-switch"
+    },
+    "m-explore": {
+      "record_id": "explore-contract"
+    },
+    "m-p5-latest": {
+      "record_id": "roadmap-16"
+    },
+    "m-p5-versions": {
+      "record_id": "roadmap-16"
+    },
+    "m-p5-input-wait": {
+      "record_id": "roadmap-17"
+    },
+    "m-p5-roadmap": {
+      "record_id": "roadmap-19"
+    },
+    "m-explore-robust": {
+      "record_id": "p2-explore-robust"
+    },
+    "m-latest-https": {
+      "record_id": "p2-latest-https"
+    },
+    "m-gitops-separator": {
+      "record_id": "p3-gitops-separator"
+    },
+    "m-compare-base-dot": {
+      "record_id": "p3-compare-base-dot"
+    },
+    "m-latest-read1": {
+      "record_id": "p2-latest-read1"
+    },
+    "m-explore-p3": {
+      "record_id": "p3-explore-cleanup"
+    },
+    "m-doctor-stale": {
+      "record_id": "B46"
+    },
+    "m-doctor-stale-2": {
+      "record_id": "B46"
+    },
+    "m-codex-model-select": {
+      "record_id": "agent-codex-model"
+    },
+    "m-claude-model-alias": {
+      "record_id": "agent-claude-alias"
+    },
+    "m-agent-model-use": {
+      "record_id": "agent-model-use"
+    },
+    "m-pr-setup-after-rebase": {
+      "record_id": "pr-setup-after-rebase"
+    },
+    "m-pr-adopt": {
+      "record_id": "pr-adopt"
+    },
+    "m-runner-denial-trim": {
+      "record_id": "runner-denial-trim"
+    },
+    "m-proxy-busy-503": {
+      "record_id": "proxy-busy-503"
+    },
+    "m-runner-lane-cause": {
+      "record_id": "runner-lane-cause"
+    },
+    "m-summary-doctor-robust": {
+      "record_id": "summary-doctor-robust"
+    },
+    "m-doctor-list-isolation": {
+      "record_id": "B48"
+    },
+    "m-fulltest-target-isolation": {
+      "record_id": "fulltest-target-isolation"
+    },
+    "m-tracksync-record-error": {
+      "record_id": "tracksync-record-error"
+    },
+    "m-redact-encoded-paths": {
+      "record_id": "B05"
+    },
+    "m-upgrade": {
+      "record_id": "upgrade-command"
+    },
+    "m-upgrade-agent": {
+      "record_id": "upgrade-agent"
+    },
+    "m-open-resume": {
+      "record_id": "open-resume"
+    },
+    "m-resume-confirm": {
+      "record_id": "resume-confirm"
+    },
+    "m-bundle-end": {
+      "record_id": "bundle-end"
+    },
+    "m-open-settings": {
+      "record_id": "resume-confirm"
+    },
+    "m-pr-adopt-case": {
+      "record_id": "pr-adopt-case"
+    },
+    "m-open-resume-busy": {
+      "record_id": "open-resume-busy"
+    },
+    "m-update-pr-db": {
+      "record_id": "p3-update-pr-db-after-push"
+    },
+    "m-track-branch-pr": {
+      "record_id": "tracksync-harness-pr"
+    },
+    "m-update-pr-db-2": {
+      "record_id": "p3-update-pr-db-after-push"
+    },
+    "m-review-coverage": {
+      "record_id": "review-shallow-pass"
+    },
+    "m-wait-runner": {
+      "record_id": "wait-runner-unacquired"
+    },
+    "m-track-cancel": {
+      "record_id": "gap-cut-records"
+    },
+    "m-track-cancel-2": {
+      "record_id": "gap-cut-records"
+    },
+    "m-wait-user-pr": {
+      "record_id": "gap-user-pr-merge"
+    },
+    "m-explore-forms": {
+      "record_id": "cu2-explore-forms"
     }
   },
   "aliases": {
