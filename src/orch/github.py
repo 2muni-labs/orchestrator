@@ -26,7 +26,7 @@ NEVER_REMOVED_LABEL = "review-overridden"
 REVIEW_QUERY = (
     "query($owner:String!,$name:String!,$number:Int!){"
     "repository(owner:$owner,name:$name){pullRequest(number:$number){"
-    "state mergedAt headRefOid labels(first:100){nodes{name}} "
+    "state mergedAt headRefOid author{__typename} labels(first:100){nodes{name}} "
     "timelineItems(last:100,itemTypes:[LABELED_EVENT,UNLABELED_EVENT]){nodes{"
     "__typename ... on LabeledEvent{createdAt label{name}} "
     "... on UnlabeledEvent{createdAt label{name}}}} "
@@ -72,7 +72,7 @@ class LabelEvent:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ReviewState:
-    """A pull request's state, labels, label events and head commit checks."""
+    """A pull request's state, author type, labels, events and head checks."""
 
     state: str
     merged: bool
@@ -81,6 +81,7 @@ class ReviewState:
     labels: tuple[str, ...]
     events: tuple[LabelEvent, ...]
     checks: Mapping[str, CheckResult]
+    author_type: str | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -527,7 +528,7 @@ def _check_result(node: dict) -> tuple[str, CheckResult]:
 
 
 def review_state(*, url: str, token: str) -> ReviewState:
-    """Return a pull request's state, labels, label events and head checks."""
+    """Return a pull request's state, author type, labels, events and head checks."""
     _validate_token(token)
     _validate_url(url)
     owner, repo, _, number = url.removeprefix("https://github.com/").split("/")
@@ -556,6 +557,14 @@ def review_state(*, url: str, token: str) -> ReviewState:
             or not isinstance(head_sha, str)
         ):
             raise ValueError
+        author = answer.get("author")
+        author_type = None
+        if author is not None:
+            if not isinstance(author, dict):
+                raise ValueError
+            author_type = author["__typename"]
+            if not isinstance(author_type, str) or not author_type:
+                raise ValueError
         labels = tuple(node["name"] for node in _nodes(answer["labels"]))
         if any(not isinstance(name, str) for name in labels):
             raise ValueError
@@ -603,6 +612,7 @@ def review_state(*, url: str, token: str) -> ReviewState:
             labels=labels,
             events=tuple(sorted(events, key=lambda event: event.at)),
             checks=checks,
+            author_type=author_type,
         )
     except KeyError, TypeError, ValueError, OverflowError:
         pass

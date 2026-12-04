@@ -130,6 +130,7 @@ def test_notify_state_path_sits_in_orch_home(tmp_path: Path) -> None:
         "input_wait",
         "test",
         "user_wait",
+        "user_merge",
         "changes_requested_again",
         "review_stalled",
         "ci_no_runner",

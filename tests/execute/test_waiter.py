@@ -50,6 +50,7 @@ def pr(
     events: tuple[LabelEvent, ...] = (),
     checks: dict[str, CheckResult] | None = None,
     head: str = SHA,
+    author: str | None = None,
 ) -> ReviewState:
     return ReviewState(
         state=state,
@@ -59,6 +60,7 @@ def pr(
         labels=labels,
         events=events,
         checks=PASSED if checks is None else checks,
+        author_type=author,
     )
 
 
@@ -1277,3 +1279,97 @@ def test_the_pr_wait_does_not_change_state_db(
     wait_pr()
     assert store.list_tasks(conn) == before
     assert conn.total_changes == changes
+
+
+# A pull request the user opened (ADR 0039)
+
+
+def test_a_user_pull_request_gets_no_label_and_notifies_user_merge_once(
+    hub: Hub, notes: Notes, wait_pr: WaitPr
+) -> None:
+    user = pr(author="User")
+    hub.states = [user, user, user, MERGED]
+    report = wait_pr()
+    assert report.outcome is Outcome.MERGED
+    assert hub.label_calls() == []
+    assert notes.events == ["user_merge"]
+    assert report.notified == ("user_merge",)
+    assert report.review_label is None
+    assert report.checks == 4
+
+
+def test_a_user_pull_request_waits_for_its_checks_before_the_notice(
+    hub: Hub, notes: Notes, wait_pr: WaitPr
+) -> None:
+    hub.states = [pr(checks={}, author="User"), pr(author="User"), MERGED]
+    report = wait_pr()
+    assert report.outcome is Outcome.MERGED
+    assert notes.events == ["user_merge"]
+    assert hub.label_calls() == []
+
+
+def test_a_user_pull_request_still_ends_on_a_failed_check(
+    hub: Hub, notes: Notes, wait_pr: WaitPr
+) -> None:
+    hub.states = [pr(checks={"ci": CheckResult.FAILED}, author="User")]
+    report = wait_pr()
+    assert report.outcome is Outcome.CHECKS_FAILED
+    assert report.failed_checks == ("ci",)
+    assert notes.events == []
+
+
+def test_a_user_pull_request_behind_a_strict_branch_is_behind(
+    hub: Hub, notes: Notes, wait_pr: WaitPr
+) -> None:
+    hub.comparison = Comparison(behind_by=1, files=(), truncated=False)
+    hub.states = [pr(author="User")]
+    report = wait_pr()
+    assert report.outcome is Outcome.BEHIND
+    assert notes.events == []
+    assert hub.label_calls() == []
+
+
+def test_a_user_pull_request_with_needs_user_notifies_user_wait(
+    hub: Hub, notes: Notes, wait_pr: WaitPr
+) -> None:
+    waiting = pr(labels=("needs-user",), author="User")
+    hub.states = [waiting, MERGED]
+    report = wait_pr()
+    assert report.outcome is Outcome.MERGED
+    assert notes.events == ["user_wait"]
+
+
+def test_a_labeled_user_pull_request_is_not_relabeled_when_stale(
+    hub: Hub, notes: Notes, time_: Time, wait_pr: WaitPr
+) -> None:
+    labeled = pr(
+        labels=("verify-deep",),
+        events=(event("verify-deep", minutes=-120),),
+        author="User",
+    )
+    hub.states = [labeled, labeled, MERGED]
+    report = wait_pr()
+    assert report.outcome is Outcome.MERGED
+    assert hub.label_calls() == []
+    assert notes.events == ["user_merge"]
+
+
+@pytest.mark.parametrize("author", ["Bot", None, "Organization"])
+def test_other_authors_still_get_the_deep_label(
+    hub: Hub, notes: Notes, wait_pr: WaitPr, author: str | None
+) -> None:
+    hub.states = [pr(author=author), MERGED]
+    wait_pr()
+    assert hub.label_calls() == [("add", URL, "verify-deep")]
+    assert notes.events == []
+
+
+def test_a_task_pull_request_ignores_the_author(
+    conn: sqlite3.Connection, hub: Hub, notes: Notes, wait: Wait
+) -> None:
+    insert(conn)
+    hub.states = [pr(author="User"), MERGED]
+    report = wait()
+    assert report.outcome is Outcome.MERGED
+    assert [call[0] for call in hub.label_calls()] == ["add"]
+    assert notes.events == []

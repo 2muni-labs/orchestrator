@@ -893,6 +893,40 @@ def test_review_state_of_an_open_pull_request_without_checks(gh: FakeGh) -> None
     )
 
 
+def test_review_query_asks_for_the_author_type_only() -> None:
+    assert "headRefOid author{__typename} labels(first:100)" in github.REVIEW_QUERY
+    assert "login" not in github.REVIEW_QUERY
+
+
+@pytest.mark.parametrize(
+    ("author", "expected"),
+    [
+        ({"__typename": "User"}, "User"),
+        ({"__typename": "Bot"}, "Bot"),
+        ({"__typename": "User", "login": "someone"}, "User"),
+        (None, None),
+    ],
+)
+def test_review_state_reads_the_author_type(
+    gh: FakeGh, author: object, expected: str | None
+) -> None:
+    assert read_review(gh, author=author).author_type == expected
+
+
+def test_review_state_without_an_author_key_has_no_author_type(gh: FakeGh) -> None:
+    assert read_review(gh).author_type is None
+
+
+@pytest.mark.parametrize(
+    "author", ["User", {}, {"__typename": None}, {"__typename": ""}, {"__typename": 3}]
+)
+def test_review_state_refuses_a_malformed_author(gh: FakeGh, author: object) -> None:
+    gh.stdout = review_answer(author=author)
+    gh.write()
+    with pytest.raises(GitHubError, match="Invalid response"):
+        review_state(url=URL, token=TOKEN)
+
+
 def test_review_state_of_a_closed_pull_request(gh: FakeGh) -> None:
     state = read_review(gh, state="CLOSED")
     assert (state.state, state.merged, state.merged_at) == ("CLOSED", False, None)

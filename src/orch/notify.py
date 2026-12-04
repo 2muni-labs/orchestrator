@@ -44,6 +44,7 @@ def validate_event(event: str) -> None:
             "input_wait",
             "test",
             "user_wait",
+            "user_merge",
             "changes_requested_again",
             "review_stalled",
             "ci_no_runner",
