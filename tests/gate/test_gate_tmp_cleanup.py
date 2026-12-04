@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from orch import gate
-from orch.sandbox import SandboxError
+from rota import gate
+from rota.sandbox import SandboxError
 
 PREFIX = "임시 디렉터리 삭제 실패: "
 
@@ -24,7 +24,7 @@ class Removal:
         self.calls: list[Path] = []
 
     def __call__(self, path: object, *args: object, **kwargs: object) -> None:
-        if not Path(str(path)).name.startswith("orch-gate-"):
+        if not Path(str(path)).name.startswith("rota-gate-"):
             REAL_RMTREE(path, *args, **kwargs)
             return
         self.calls.append(Path(str(path)))

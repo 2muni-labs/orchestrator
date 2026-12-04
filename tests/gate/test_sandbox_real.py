@@ -2,7 +2,7 @@
 
 Every test here takes the autouse real_sandbox fixture, so all of them skip inside a
 sandbox and none skip outside one. The main agent runs the full suite through
-orch sandbox run, where exactly these tests skip, then runs this file and
+rota sandbox run, where exactly these tests skip, then runs this file and
 tests/integration/test_sandbox_gate.py outside the sandbox.
 """
 
@@ -19,7 +19,7 @@ from pathlib import Path
 
 import pytest
 
-from orch import gate, sandbox
+from rota import gate, sandbox
 from sandbox_env import REAL_SANDBOX_EXEC, real_sandbox_reason
 
 
@@ -115,8 +115,8 @@ def test_a_real_sandboxed_command_has_no_network(
 
 
 SECRET_PATHS = [
-    ".orch/secrets/token",
-    ".orch/config",
+    ".rota/secrets/token",
+    ".rota/config",
     ".ssh/id_test",
     ".config/gh/hosts.yml",
     ".codex/auth.json",
@@ -181,7 +181,7 @@ def test_a_real_sandboxed_command_cannot_read_credentials(
 def test_a_real_sandboxed_command_cannot_list_the_secrets_directory(
     decoy_home: Path, worktree: Path, log_path: Path
 ) -> None:
-    command = f"ls {decoy_home}/.orch/secrets"
+    command = f"ls {decoy_home}/.rota/secrets"
     assert gate.run_command(command, worktree, log_path) != 0
 
 
@@ -225,8 +225,8 @@ def test_a_real_sandboxed_git_reads_a_linked_worktree(
 @pytest.mark.parametrize(
     "command",
     [
-        "git config orchprobe.value 1",
-        "touch {common}/hooks/orch-probe",
+        "git config rotaprobe.value 1",
+        "touch {common}/hooks/rota-probe",
         "echo >> {common}/config",
         "touch new.txt && git add new.txt",
     ],
@@ -239,7 +239,7 @@ def test_a_real_sandboxed_command_cannot_write_the_shared_git_directory(
     code = gate.run_command(command.format(common=common), linked, log_path)
     assert code != 0
     assert (common / "config").read_text(encoding="utf-8") == before
-    assert not (common / "hooks" / "orch-probe").exists()
+    assert not (common / "hooks" / "rota-probe").exists()
     assert "new.txt" not in git(linked, "ls-files")
 
 
@@ -295,7 +295,7 @@ def test_a_real_sandboxed_command_that_times_out_leaves_no_grandchild(
 def test_a_real_sandboxed_command_cannot_change_the_git_file_or_venv(
     linked_worktree: tuple[Path, Path], log_path: Path, command: str
 ) -> None:
-    """orch runs git through the .git file outside the sandbox, and later commands
+    """rota runs git through the .git file outside the sandbox, and later commands
     run code from .venv."""
     _, linked = linked_worktree
     original = (linked / ".git").read_bytes()
@@ -386,7 +386,7 @@ def test_a_real_sandboxed_command_cannot_reach_launch_services(
 def test_a_real_sandbox_run_keeps_the_gate_profile(
     linked_worktree: tuple[Path, Path], tmp_path: Path, log_path: Path
 ) -> None:
-    """orch sandbox run uses the same profile: no writes outside, no .git rewrite."""
+    """rota sandbox run uses the same profile: no writes outside, no .git rewrite."""
     _, linked = linked_worktree
     outside = tmp_path / "outside"
     outside.mkdir()

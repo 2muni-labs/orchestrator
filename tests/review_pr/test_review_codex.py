@@ -11,9 +11,9 @@ from pathlib import Path
 
 import pytest
 
-from orch import proxy, results, runner
-from orch.config import TargetPaths
-from orch.models import (
+from rota import proxy, results, runner
+from rota.config import TargetPaths
+from rota.models import (
     Finding,
     Grade,
     Lane,
@@ -24,9 +24,9 @@ from orch.models import (
     TaskState,
     Verdict,
 )
-from orch.redact import redact
-from orch.render import build_body
-from orch.review import (
+from rota.redact import redact
+from rota.render import build_body
+from rota.review import (
     ReviewFlowError,
     ReviewOutcome,
     ReviewRun,
@@ -110,7 +110,7 @@ def review(
         model=MODEL,
         effort="high",
         home=home,
-        orch_home=home / ".orch",
+        rota_home=home / ".rota",
         timeout_sec=timeout_sec,
     )
 
@@ -266,7 +266,7 @@ def test_the_agent_gets_the_sandboxed_command_and_the_prompt(
     tmp_path: Path,
 ) -> None:
     args_file = tmp_path / "args.json"
-    environ_extra = {"ORCH_FAKE_ARGS_FILE": str(args_file), "GH_TOKEN": "secret"}
+    environ_extra = {"ROTA_FAKE_ARGS_FILE": str(args_file), "GH_TOKEN": "secret"}
     result = review(conn, repo, paths, home, "review_args", **environ_extra)
     seen = json.loads(args_file.read_text(encoding="utf-8"))
     argv = seen["argv"]
@@ -414,7 +414,7 @@ def test_an_agent_that_cannot_start_is_a_failure(
         model=MODEL,
         effort="high",
         home=home,
-        orch_home=home / ".orch",
+        rota_home=home / ".rota",
     )
     assert (result.outcome, result.state, result.exit_code) == (
         ReviewOutcome.FAILED,
@@ -520,10 +520,10 @@ def test_the_pull_request_body_carries_counts_not_review_text() -> None:
     assert "Verdict: BLOCK, P1: 1, P3: 1" in body
     assert "SECRET-LOG-MARKER" not in body
     assert "사소한" not in body
-    assert redact(body, home=home, orch_home=home / ".orch") == body
+    assert redact(body, home=home, rota_home=home / ".rota") == body
 
 
-# Under the orch profile behind the allowlist proxy (m-codex-review-sandbox)
+# Under the rota profile behind the allowlist proxy (m-codex-review-sandbox)
 
 
 def proxy_log(paths: TargetPaths, n: int = 1) -> Path:
@@ -563,8 +563,8 @@ def test_a_proxy_that_cannot_start_fails_without_starting_codex(
         paths,
         home,
         "review_args",
-        ORCH_FAKE_PROXY=mode,
-        ORCH_FAKE_ARGS_FILE=str(args_file),
+        ROTA_FAKE_PROXY=mode,
+        ROTA_FAKE_ARGS_FILE=str(args_file),
     )
     assert_failed_without_review(result, conn)
     assert (result.exit_code, result.proxy_denials) == (None, 0)
@@ -584,11 +584,11 @@ def test_a_review_without_valid_proxy_hosts_fails_without_starting_codex(
     hub: str,
 ) -> None:
     args_file = tmp_path / "args.json"
-    environ = make_env(home, "review_args", ORCH_FAKE_ARGS_FILE=str(args_file))
+    environ = make_env(home, "review_args", ROTA_FAKE_ARGS_FILE=str(args_file))
     if hub == "unset":
-        del environ["ORCH_HUB"]
+        del environ["ROTA_HUB"]
     elif hub == "relative":
-        environ["ORCH_HUB"] = "hub"
+        environ["ROTA_HUB"] = "hub"
     else:
         root = tmp_path / "hub-no-hosts"
         (root / "config").mkdir(parents=True)
@@ -597,7 +597,7 @@ def test_a_review_without_valid_proxy_hosts_fails_without_starting_codex(
         (root / "config" / "pins.toml").write_text(
             "[codex]\nproxy_hosts = []\n", encoding="utf-8"
         )
-        environ["ORCH_HUB"] = str(root)
+        environ["ROTA_HUB"] = str(root)
     result = run_codex_review(
         conn,
         TASK,
@@ -608,7 +608,7 @@ def test_a_review_without_valid_proxy_hosts_fails_without_starting_codex(
         model=MODEL,
         effort="high",
         home=home,
-        orch_home=home / ".orch",
+        rota_home=home / ".rota",
     )
     assert_failed_without_review(result, conn)
     assert result.exit_code is None
@@ -632,9 +632,9 @@ def test_a_proxy_that_stops_during_the_review_stops_codex(
         paths,
         home,
         "review_env_then_hang",
-        ORCH_FAKE_PROXY="die",
-        ORCH_FAKE_ENV_FILE=str(env_file),
-        ORCH_FAKE_READY=str(tmp_path / "ready"),
+        ROTA_FAKE_PROXY="die",
+        ROTA_FAKE_ENV_FILE=str(env_file),
+        ROTA_FAKE_READY=str(tmp_path / "ready"),
     )
     assert time.monotonic() - started < 30
     assert_failed_without_review(result, conn)
@@ -658,8 +658,8 @@ def test_a_review_written_before_the_proxy_stops_is_not_saved(
         paths,
         home,
         "review_pass_then_hang",
-        ORCH_FAKE_PROXY="die",
-        ORCH_FAKE_READY=str(tmp_path / "ready"),
+        ROTA_FAKE_PROXY="die",
+        ROTA_FAKE_READY=str(tmp_path / "ready"),
     )
     assert_failed_without_review(result, conn)
     assert result.output_path.exists()
@@ -673,7 +673,7 @@ def test_a_review_without_command_events_is_invalid(
     home: Path,
     worktree: Path,
 ) -> None:
-    result = review(conn, repo, paths, home, "review_pass", ORCH_FAKE_NO_COMMANDS="1")
+    result = review(conn, repo, paths, home, "review_pass", ROTA_FAKE_NO_COMMANDS="1")
     assert (result.outcome, result.state, result.exit_code) == (
         ReviewOutcome.INVALID,
         TaskState.REVIEWING,
@@ -700,7 +700,7 @@ def test_without_a_final_message_the_command_check_changes_nothing(
     scenario: str,
     outcome: ReviewOutcome,
 ) -> None:
-    result = review(conn, repo, paths, home, scenario, ORCH_FAKE_NO_COMMANDS="1")
+    result = review(conn, repo, paths, home, scenario, ROTA_FAKE_NO_COMMANDS="1")
     assert result.outcome is outcome
 
 
@@ -715,7 +715,7 @@ def test_codex_gets_the_proxy_variables_and_a_run_tmpdir_that_is_removed(
 ) -> None:
     env_file = tmp_path / "env.json"
     result = review(
-        conn, repo, paths, home, "review_env_values", ORCH_FAKE_ENV_FILE=str(env_file)
+        conn, repo, paths, home, "review_env_values", ROTA_FAKE_ENV_FILE=str(env_file)
     )
     assert result.outcome is ReviewOutcome.SAVED
     values = json.loads(env_file.read_text(encoding="utf-8"))
@@ -730,7 +730,7 @@ def test_codex_gets_the_proxy_variables_and_a_run_tmpdir_that_is_removed(
         assert values[name] == "http://127.0.0.1:9"
     assert values["tmpdir_is_dir"] is True
     tmpdir = Path(values["TMPDIR"])
-    assert tmpdir.name.startswith("orch-codex-")
+    assert tmpdir.name.startswith("rota-codex-")
     assert tmpdir == tmpdir.resolve()
     assert not tmpdir.exists()
     assert list(run_tmp.iterdir()) == []
@@ -771,7 +771,7 @@ def test_a_denied_connection_is_counted_and_logged(
     home: Path,
     worktree: Path,
 ) -> None:
-    result = review(conn, repo, paths, home, "review_slow_pass", ORCH_FAKE_PROXY="deny")
+    result = review(conn, repo, paths, home, "review_slow_pass", ROTA_FAKE_PROXY="deny")
     assert result.outcome is ReviewOutcome.SAVED
     assert result.proxy_denials == 1
     lines = [
@@ -845,7 +845,7 @@ def test_a_bad_codex_home_stops_the_proxy_and_removes_the_run_tmpdir(
         home,
         "review_pass",
         CODEX_HOME=str(other),
-        ORCH_FAKE_ARGS_FILE=str(args_file),
+        ROTA_FAKE_ARGS_FILE=str(args_file),
     )
     assert_failed_without_review(result, conn)
     assert result.exit_code is None
@@ -887,7 +887,7 @@ def test_a_child_left_after_a_review_exits_is_stopped(
 ) -> None:
     pid_file = tmp_path / "pid"
     result = review(
-        conn, repo, paths, home, "leftover_child", ORCH_FAKE_PID_FILE=str(pid_file)
+        conn, repo, paths, home, "leftover_child", ROTA_FAKE_PID_FILE=str(pid_file)
     )
     assert result.exit_code == 0
     assert wait_until_dead(int(pid_file.read_text(encoding="utf-8")))
@@ -912,7 +912,7 @@ def test_a_timed_out_review_stops_a_child_in_its_own_session(
         home,
         "detached_child",
         timeout_sec=3,
-        ORCH_FAKE_PID_FILE=str(pid_file),
+        ROTA_FAKE_PID_FILE=str(pid_file),
     )
     assert result.outcome is ReviewOutcome.TIMEOUT
     assert wait_until_dead(int(pid_file.read_text(encoding="utf-8")))

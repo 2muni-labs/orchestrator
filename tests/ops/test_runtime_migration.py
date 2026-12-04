@@ -8,9 +8,9 @@ from pathlib import Path
 
 import pytest
 
-from orch import store
-from orch.models import Grade, Lane, Task, TaskState
-from orch.runtime_migration import (
+from rota import store
+from rota.models import Grade, Lane, Task, TaskState
+from rota.runtime_migration import (
     EXIT_CODES,
     MigrationReport,
     migrate_runtime,
@@ -180,7 +180,7 @@ def build_source(home: Path, outside: Path) -> None:
     for sub in ("tasks", "worktrees/leftover", "fulltest", "plans"):
         (old_root / sub).mkdir(parents=True)
     (old_root / "fulltest" / "lock").write_text("", encoding="utf-8")
-    (old_root / ".orch-target.toml").write_text(
+    (old_root / ".rota-target.toml").write_text(
         f'github = "{OLD_REPO}"\n', encoding="utf-8"
     )
     (old_root / "tasks" / "t-old.md").write_text(
@@ -214,7 +214,7 @@ def build_source(home: Path, outside: Path) -> None:
 
     other_root = home / OTHER
     (other_root / "tasks").mkdir(parents=True)
-    (other_root / ".orch-target.toml").write_text(
+    (other_root / ".rota-target.toml").write_text(
         f'github = "{OTHER_REPO}"\n', encoding="utf-8"
     )
 
@@ -390,10 +390,10 @@ def test_rewrites_the_runtime_input_files(world: World) -> None:
     dest = world.destination
     new_root = dest / NEW
 
-    assert (new_root / ".orch-target.toml").read_text(encoding="utf-8") == (
+    assert (new_root / ".rota-target.toml").read_text(encoding="utf-8") == (
         f'github = "{NEW_REPO}"\n'
     )
-    assert (dest / OTHER / ".orch-target.toml").read_text(encoding="utf-8") == (
+    assert (dest / OTHER / ".rota-target.toml").read_text(encoding="utf-8") == (
         f'github = "{OTHER_REPO}"\n'
     )
     assert (new_root / "tasks" / "t-old.md").read_text(encoding="utf-8") == (
@@ -437,7 +437,7 @@ def test_rewrites_the_runtime_input_files(world: World) -> None:
     assert report.links == 2
 
     assert set(report.files) == {
-        f"{NEW}/.orch-target.toml",
+        f"{NEW}/.rota-target.toml",
         f"{NEW}/tasks/t-old.md",
         f"{NEW}/github-tracking.json",
         "notify.json",

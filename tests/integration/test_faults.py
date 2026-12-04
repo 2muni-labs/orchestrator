@@ -25,13 +25,13 @@ RUN_BOUND_SEC = 60
 
 
 def result_file(sandbox: Sandbox, task_id: str = TASK) -> dict:
-    path = sandbox.orch_home / TARGET / "results" / f"{task_id}.json"
+    path = sandbox.rota_home / TARGET / "results" / f"{task_id}.json"
     return json.loads(path.read_text(encoding="utf-8"))
 
 
 def set_timeout(sandbox: Sandbox, task_id: str, seconds: int) -> None:
     """Shorten the limit in the database: a spec's unit is minutes."""
-    conn = sqlite3.connect(sandbox.orch_home / "state.db")
+    conn = sqlite3.connect(sandbox.rota_home / "state.db")
     try:
         with conn:
             conn.execute(
@@ -107,7 +107,7 @@ def test_a_usage_limit_blocks_and_resume_keeps_the_attempt(
     worktree = sandbox.reserve(TASK)
     test_sha = sandbox.head(worktree)
 
-    result = sandbox.orch("run", TASK, env={"ORCH_FAKE_SCENARIO": "usage_limit"})
+    result = sandbox.rota("run", TASK, env={"ROTA_FAKE_SCENARIO": "usage_limit"})
     assert result.code == 40, result
     assert result.data["status"] == "BLOCKED_QUOTA"
     assert result.data["failure_reason"] is None
@@ -117,8 +117,8 @@ def test_a_usage_limit_blocks_and_resume_keeps_the_attempt(
     assert result_file(sandbox)["status"] == "BLOCKED_QUOTA"
 
     # A blocked task cannot retry or go through the gates.
-    assert sandbox.orch("retry", TASK).code == 64
-    assert sandbox.orch("gate", TASK, unchecked=True).code == 64
+    assert sandbox.rota("retry", TASK).code == 64
+    assert sandbox.rota("gate", TASK, unchecked=True).code == 64
     assert sandbox.state(TASK) == "blocked"
 
     # Leave an untracked file, to tell a reset from --keep.
@@ -140,7 +140,7 @@ def test_a_usage_limit_blocks_and_resume_keeps_the_attempt(
         (1, "BLOCKED_QUOTA"),
         (1, "DONE"),
     ]
-    logs = sandbox.orch_home / TARGET / "logs"
+    logs = sandbox.rota_home / TARGET / "logs"
     first_log = (logs / f"{TASK}.1.log").read_text(encoding="utf-8")
     assert "usage limit" in first_log
     assert (logs / f"{TASK}.2.log").exists()
@@ -151,14 +151,14 @@ def test_a_limit_message_beside_a_valid_report_is_not_a_block(
 ) -> None:
     sandbox.reserve(TASK)
     data = sandbox.ok(
-        "run", TASK, env={"ORCH_FAKE_SCENARIO": "report_with_limit_message"}
+        "run", TASK, env={"ROTA_FAKE_SCENARIO": "report_with_limit_message"}
     )
     assert (data["status"], data["state"]) == ("DONE", "judging")
 
 
 def test_resume_needs_a_blocked_task(sandbox: Sandbox) -> None:
     sandbox.reserve(TASK)
-    result = sandbox.orch("resume", TASK)
+    result = sandbox.rota("resume", TASK)
     assert result.code == 64 and result.data["error"] == "refused"
     assert sandbox.state(TASK) == "reserved"
 
@@ -180,7 +180,7 @@ def test_a_timeout_stops_the_agent_and_rejects_its_report(
     set_timeout(sandbox, TASK, limit)
 
     started = time.monotonic()
-    result = sandbox.orch("run", TASK, env={"ORCH_FAKE_SCENARIO": scenario})
+    result = sandbox.rota("run", TASK, env={"ROTA_FAKE_SCENARIO": scenario})
     assert time.monotonic() - started < RUN_BOUND_SEC
     assert result.code == 20, result
     assert (result.data["status"], result.data["failure_reason"]) == (
@@ -191,8 +191,8 @@ def test_a_timeout_stops_the_agent_and_rejects_its_report(
 
     report = result_file(sandbox)
     assert (report["status"], report["failure_reason"]) == ("FAILED", "timeout")
-    assert not (worktree / ".orch-result.json").exists()
-    rejected = sandbox.orch_home / TARGET / "logs" / f"{TASK}.1.rejected-result.json"
+    assert not (worktree / ".rota-result.json").exists()
+    rejected = sandbox.rota_home / TARGET / "logs" / f"{TASK}.1.rejected-result.json"
     assert rejected.exists() is (scenario == "report_then_hang")
 
     run = sandbox.query("SELECT pid, outcome FROM runs WHERE task_id = ?", TASK)[0]
@@ -200,7 +200,7 @@ def test_a_timeout_stops_the_agent_and_rejects_its_report(
     assert wait_until_gone(run["pid"])
 
     # A timeout is a failure with evidence: the gate refuses, retry is open.
-    assert sandbox.orch("gate", TASK, unchecked=True).code == 64
+    assert sandbox.rota("gate", TASK, unchecked=True).code == 64
     assert sandbox.ok("retry", TASK)["state"] == "reserved"
     assert sandbox.status(TASK)["attempt"] == 2
 
@@ -211,12 +211,12 @@ def test_a_timeout_also_stops_a_child_in_another_session(sandbox: Sandbox) -> No
     sandbox.reserve(TASK)
     set_timeout(sandbox, TASK, AGENT_WAIT_SEC)
     pid_file = sandbox.root / "child-pid"
-    result = sandbox.orch(
+    result = sandbox.rota(
         "run",
         TASK,
         env={
-            "ORCH_FAKE_SCENARIO": "detached_child",
-            "ORCH_FAKE_PID_FILE": str(pid_file),
+            "ROTA_FAKE_SCENARIO": "detached_child",
+            "ROTA_FAKE_PID_FILE": str(pid_file),
         },
     )
     assert result.data["failure_reason"] == "timeout", result
@@ -228,7 +228,7 @@ def test_a_timeout_also_stops_a_child_in_another_session(sandbox: Sandbox) -> No
 
 
 def wait_for_agent(sandbox: Sandbox, task_id: str = TASK) -> int:
-    """Return the agent's pid once orch run has recorded it with its start time."""
+    """Return the agent's pid once rota run has recorded it with its start time."""
     deadline = time.monotonic() + AGENT_WAIT_SEC
     while time.monotonic() < deadline:
         rows = sandbox.query(
@@ -239,17 +239,17 @@ def wait_for_agent(sandbox: Sandbox, task_id: str = TASK) -> int:
         if rows and rows[0]["pid"] is not None and rows[0]["pid_started_at"]:
             return int(rows[0]["pid"])
         time.sleep(0.05)
-    pytest.fail("orch run did not record the agent process")
+    pytest.fail("rota run did not record the agent process")
 
 
 def test_kill_stops_a_running_agent_and_keeps_the_worktree(sandbox: Sandbox) -> None:
     require_ps()
     worktree = sandbox.reserve(TASK)
     args = ("run", TASK)
-    check_call(sandbox.orch_home / "state.db", args)
+    check_call(sandbox.rota_home / "state.db", args)
     run = subprocess.Popen(
-        [str(sandbox.orch_command), *args],
-        env={**sandbox.env, "ORCH_FAKE_SCENARIO": "timeout"},
+        [str(sandbox.rota_command), *args],
+        env={**sandbox.env, "ROTA_FAKE_SCENARIO": "timeout"},
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         text=True,
@@ -257,7 +257,7 @@ def test_kill_stops_a_running_agent_and_keeps_the_worktree(sandbox: Sandbox) -> 
     agent = None
     try:
         agent = wait_for_agent(sandbox)
-        killed = sandbox.orch("kill", TASK)
+        killed = sandbox.rota("kill", TASK)
         # A failed kill leaves the agent running: stop here instead of waiting on it.
         assert killed.code == 0, killed
         out, _ = run.communicate(timeout=RUN_BOUND_SEC)
@@ -301,7 +301,7 @@ def test_kill_stops_a_running_agent_and_keeps_the_worktree(sandbox: Sandbox) -> 
     assert worktree.is_dir()
 
     # A second kill finds nothing to stop; the aborted task can retry.
-    again = sandbox.orch("kill", TASK, unchecked=True)
+    again = sandbox.rota("kill", TASK, unchecked=True)
     assert again.code == 64 and again.data["error"] == "refused"
     assert sandbox.ok("retry", TASK)["state"] == "reserved"
     assert sandbox.status(TASK)["attempt"] == 2
@@ -323,7 +323,7 @@ def test_a_change_out_of_scope_fails_the_run_and_records_the_path(
     worktree = sandbox.reserve(TASK)
     test_sha = sandbox.head(worktree)
 
-    result = sandbox.orch("run", TASK, env={"ORCH_FAKE_SCENARIO": scenario})
+    result = sandbox.rota("run", TASK, env={"ROTA_FAKE_SCENARIO": scenario})
     assert result.code == 20, result
     assert (result.data["status"], result.data["failure_reason"]) == (
         "FAILED",
@@ -333,7 +333,7 @@ def test_a_change_out_of_scope_fails_the_run_and_records_the_path(
     assert result_file(sandbox)["out_of_scope_changes"] == [path]
 
     # Nothing is committed or pushed, and a retry removes the stray file.
-    assert sandbox.orch("gate", TASK, unchecked=True).code == 64
+    assert sandbox.rota("gate", TASK, unchecked=True).code == 64
     assert sandbox.head(worktree) == test_sha
     assert sandbox.remote_sha(f"task/{TASK}") is None
     assert (worktree / path).exists()
@@ -375,7 +375,7 @@ def test_a_discarded_dependency_blocks_the_chain_and_resume_keeps_it_blocked(
         ("dep-task", "blocked", (TASK,)),
         ("last-task", "queued", ("dep-task",)),
     }
-    human = sandbox.orch("status", "--human")
+    human = sandbox.rota("status", "--human")
     assert human.code == 0
     lines = human.stdout.splitlines()
     assert f"dep-task blocked: {TASK}" in lines
@@ -438,7 +438,7 @@ def test_main_breaking_the_tests_warns_on_the_pull_request(sandbox: Sandbox) -> 
     pushed = sandbox.head(worktree)
     sandbox.advance_main("tests/base.sh", "exit 1\n")
 
-    result = sandbox.orch("update", TASK)
+    result = sandbox.rota("update", TASK)
     assert result.code == 20, result
     assert result.data["state"] == "pr_open"
     assert result.data["gates"]["failed_gate"] == "G2"
@@ -456,7 +456,7 @@ def test_a_conflict_is_resolved_and_replaced_with_a_lease_push(
     make_conflict(sandbox, url)
 
     # update finds the conflict, restores the worktree and pushes nothing.
-    result = sandbox.orch("update", TASK)
+    result = sandbox.rota("update", TASK)
     assert result.code == 20, result
     assert result.data["state"] == "conflict"
     assert result.data["conflicts"] == [CHANGED]
@@ -466,7 +466,7 @@ def test_a_conflict_is_resolved_and_replaced_with_a_lease_push(
     assert comments(sandbox, url) == []
 
     # While it conflicts, a pr without the resolution reports the conflict again.
-    again = sandbox.orch("pr", TASK)
+    again = sandbox.rota("pr", TASK)
     assert again.code == 20, again
     assert again.data["state"] == "conflict"
     assert again.data["conflicts"] == [CHANGED]
@@ -498,10 +498,10 @@ def test_a_lease_push_is_refused_when_the_remote_branch_moved(
     worktree, url = sandbox.open_pull_request(TASK)
     pushed = sandbox.head(worktree)
     make_conflict(sandbox, url)
-    assert sandbox.orch("update", TASK).data["state"] == "conflict"
+    assert sandbox.rota("update", TASK).data["state"] == "conflict"
     resolved = resolve_by_hand(sandbox, worktree)
 
-    # Someone else pushes to the task branch after orch's last push.
+    # Someone else pushes to the task branch after rota's last push.
     other = sandbox.root / "other-clone"
     sandbox.git(sandbox.root, "clone", "-q", str(sandbox.bare), str(other))
     sandbox.git(other, "checkout", "-q", f"task/{TASK}")
@@ -512,7 +512,7 @@ def test_a_lease_push_is_refused_when_the_remote_branch_moved(
     theirs = sandbox.head(other)
     assert theirs != pushed
 
-    result = sandbox.orch("pr", TASK, "--resolution", "Should not land.")
+    result = sandbox.rota("pr", TASK, "--resolution", "Should not land.")
     assert result.code == 64, result
     assert result.data["ok"] is False
     assert result.data["error"] == "refused"
@@ -536,7 +536,7 @@ def test_a_plain_push_is_never_a_force_push(sandbox: Sandbox) -> None:
     sandbox.git(other, "push", "-q", "origin", f"task/{TASK}")
     theirs = sandbox.head(other)
 
-    result = sandbox.orch("pr", TASK)
+    result = sandbox.rota("pr", TASK)
     assert result.code != 0, result
     assert sandbox.remote_sha(f"task/{TASK}") == theirs
     assert sandbox.head(worktree) != theirs
@@ -555,7 +555,7 @@ def test_a_pull_request_made_during_a_server_error_is_adopted(
     sandbox.write_gh_state(state)
 
     # create answers with a server error, but the pull request exists on GitHub.
-    failed = sandbox.orch("pr", TASK, unchecked=True)
+    failed = sandbox.rota("pr", TASK, unchecked=True)
     assert failed.code != 0, failed
     assert failed.data["ok"] is False
     assert sandbox.state(TASK) == "ready"

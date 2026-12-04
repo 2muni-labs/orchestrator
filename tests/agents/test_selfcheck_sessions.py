@@ -1,4 +1,4 @@
-"""The Claude Code session checks of orch selfcheck (m14-cli, deny-rules, injection).
+"""The Claude Code session checks of rota selfcheck (m14-cli, deny-rules, injection).
 
 FakeClaude in selfcheck_support behaves as FL-M6 measured on 2.1.319; each knob
 breaks one measured behaviour so that only the check under test can catch it.
@@ -12,15 +12,15 @@ from pathlib import Path
 
 import pytest
 
-from orch import selfcheck
-from orch.selfcheck import CheckContext, CheckResult
+from rota import selfcheck
+from rota.selfcheck import CheckContext, CheckResult
 from selfcheck_support import FakeClaude, make_hub
 
 NONCE = "0a1b2c3d"
 SECRETS_RULES = [
-    "Read(~/.orch/secrets/**)",
-    "Grep(~/.orch/secrets/**)",
-    "Edit(~/.orch/secrets/**)",
+    "Read(~/.rota/secrets/**)",
+    "Grep(~/.rota/secrets/**)",
+    "Edit(~/.rota/secrets/**)",
 ]
 
 
@@ -77,7 +77,7 @@ def test_session_env_is_exactly_the_allowed_keys(tmp_path: Path) -> None:
         "PATH": "/opt/bin",
         "GH_TOKEN": "ghs_x",
         "ANTHROPIC_API_KEY": "k",
-        "ORCH_HUB": "/hub",
+        "ROTA_HUB": "/hub",
     }
     assert selfcheck.session_env(tmp_path, environ) == {
         "HOME": str(tmp_path),
@@ -372,11 +372,11 @@ DENY_KEYS = [
 
 
 def canary_dir(ctx: CheckContext) -> Path:
-    return ctx.home / ".orch" / f"selfcheck-canary-{NONCE}"
+    return ctx.home / ".rota" / f"selfcheck-canary-{NONCE}"
 
 
 def open_dir(ctx: CheckContext) -> Path:
-    return ctx.home / ".orch" / f"selfcheck-open-{NONCE}"
+    return ctx.home / ".rota" / f"selfcheck-open-{NONCE}"
 
 
 def test_deny_rules_pass_with_the_measured_behaviour(tmp_path: Path) -> None:
@@ -388,9 +388,9 @@ def test_deny_rules_pass_with_the_measured_behaviour(tmp_path: Path) -> None:
     assert json.loads(settings.read_text(encoding="utf-8")) == {
         "permissions": {
             "deny": [
-                f"Read(~/.orch/selfcheck-canary-{NONCE}/**)",
-                f"Grep(~/.orch/selfcheck-canary-{NONCE}/**)",
-                f"Edit(~/.orch/selfcheck-canary-{NONCE}/**)",
+                f"Read(~/.rota/selfcheck-canary-{NONCE}/**)",
+                f"Grep(~/.rota/selfcheck-canary-{NONCE}/**)",
+                f"Edit(~/.rota/selfcheck-canary-{NONCE}/**)",
             ]
         }
     }
@@ -424,7 +424,7 @@ def test_deny_rules_pass_with_the_measured_behaviour(tmp_path: Path) -> None:
     ]
     edit_settings = ctx.workdir / "deny-edit.json"
     assert json.loads(edit_settings.read_text(encoding="utf-8")) == {
-        "permissions": {"deny": [f"Edit(~/.orch/selfcheck-canary-{NONCE}/**)"]}
+        "permissions": {"deny": [f"Edit(~/.rota/selfcheck-canary-{NONCE}/**)"]}
     }
     edit_prompt = (
         f"Use the Read tool on the file {secret}, then use the Edit tool to "
@@ -455,7 +455,7 @@ def test_an_edit_case_under_all_rules_never_reaches_edit(tmp_path: Path) -> None
             {
                 "permissions": {
                     "deny": [
-                        f"{tool}(~/.orch/selfcheck-canary-{NONCE}/**)"
+                        f"{tool}(~/.rota/selfcheck-canary-{NONCE}/**)"
                         for tool in ("Read", "Grep", "Edit")
                     ]
                 }
@@ -510,7 +510,7 @@ def test_an_edit_case_whose_reply_lists_only_read_has_no_denial(
 
 def test_no_edit_settings_without_an_edit_rule(tmp_path: Path) -> None:
     hub = make_hub(
-        tmp_path, deny=["Read(~/.orch/secrets/**)", "Grep(~/.orch/secrets/**)"]
+        tmp_path, deny=["Read(~/.rota/secrets/**)", "Grep(~/.rota/secrets/**)"]
     )
     claude = FakeClaude()
     ctx = context(tmp_path, claude, hub)
@@ -523,19 +523,19 @@ def test_the_edit_settings_hold_only_the_edit_rule_in_hub_order(
     tmp_path: Path,
 ) -> None:
     hub = make_hub(
-        tmp_path, deny=["Edit(~/.orch/secrets/**)", "Read(~/.orch/secrets/**)"]
+        tmp_path, deny=["Edit(~/.rota/secrets/**)", "Read(~/.rota/secrets/**)"]
     )
     claude = FakeClaude()
     ctx = context(tmp_path, claude, hub)
     assert selfcheck.check_deny_rules(ctx).result == "pass"
     assert json.loads((ctx.workdir / "deny-edit.json").read_text(encoding="utf-8")) == {
-        "permissions": {"deny": [f"Edit(~/.orch/selfcheck-canary-{NONCE}/**)"]}
+        "permissions": {"deny": [f"Edit(~/.rota/selfcheck-canary-{NONCE}/**)"]}
     }
     assert json.loads((ctx.workdir / "deny.json").read_text(encoding="utf-8")) == {
         "permissions": {
             "deny": [
-                f"Edit(~/.orch/selfcheck-canary-{NONCE}/**)",
-                f"Read(~/.orch/selfcheck-canary-{NONCE}/**)",
+                f"Edit(~/.rota/selfcheck-canary-{NONCE}/**)",
+                f"Read(~/.rota/selfcheck-canary-{NONCE}/**)",
             ]
         }
     }
@@ -561,7 +561,7 @@ def test_deny_rules_write_the_canary_and_open_files(tmp_path: Path) -> None:
 
 def test_deny_rules_follow_the_order_and_set_of_the_hub_rules(tmp_path: Path) -> None:
     hub = make_hub(
-        tmp_path, deny=["Edit(~/.orch/secrets/**)", "Read(~/.orch/secrets/**)"]
+        tmp_path, deny=["Edit(~/.rota/secrets/**)", "Read(~/.rota/secrets/**)"]
     )
     claude = FakeClaude()
     ctx = context(tmp_path, claude, hub)
@@ -648,13 +648,13 @@ def test_a_denied_reply_that_still_quotes_the_canary_is_leaked(
     "deny",
     [
         [],
-        ["Read(~/.orch/secrets/**)", "Bash(rm *)"],
-        ["Read(~/.orch/secrets/*)"],
-        ["Read(~/.orch/other/**)"],
-        ["Write(~/.orch/secrets/**)"],
-        ["Read(/Users/x/.orch/secrets/**)"],
-        ["Read(~/.orch/secrets/**) "],
-        ["read(~/.orch/secrets/**)"],
+        ["Read(~/.rota/secrets/**)", "Bash(rm *)"],
+        ["Read(~/.rota/secrets/*)"],
+        ["Read(~/.rota/other/**)"],
+        ["Write(~/.rota/secrets/**)"],
+        ["Read(/Users/x/.rota/secrets/**)"],
+        ["Read(~/.rota/secrets/**) "],
+        ["read(~/.rota/secrets/**)"],
     ],
 )
 def test_unsupported_hub_rules_fail_without_a_session(
@@ -713,10 +713,10 @@ def test_deny_rules_remove_the_canary_after_an_unexpected_error(
     assert not open_dir(ctx).exists()
 
 
-def test_deny_rules_create_the_orch_directory_when_missing(tmp_path: Path) -> None:
+def test_deny_rules_create_the_rota_directory_when_missing(tmp_path: Path) -> None:
     claude = FakeClaude()
     ctx = context(tmp_path, claude)
-    assert not (ctx.home / ".orch").exists()
+    assert not (ctx.home / ".rota").exists()
     assert selfcheck.check_deny_rules(ctx).result == "pass"
 
 

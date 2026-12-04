@@ -1,11 +1,11 @@
 """Stand-in for the gh CLI: strict about the calls it accepts, with no network.
 
-State lives in $ORCH_FAKE_GH_DIR/state.json and every call is appended to calls.jsonl,
+State lives in $ROTA_FAKE_GH_DIR/state.json and every call is appended to calls.jsonl,
 including refused ones. Unknown commands and flags, a wrong token, an unknown label and
 a branch that is not on the bare repository all fail, as they would on GitHub. The
 flags come from the help text of gh 2.102.0.
 
-gh api answers the three reads of orch wait in the shapes measured on gh 2.102.0: the
+gh api answers the three reads of rota wait in the shapes measured on gh 2.102.0: the
 review GraphQL query, the rules of main and the comparison of main with a head commit.
 gh pr list answers the JSON array measured on gh 2.102.0 (2026-11-26). With
 fail_after_create in the state, gh pr create records the pull request and then fails
@@ -429,11 +429,11 @@ def handle(state: dict, args: list[str], stdin: str, token: str | None) -> str:
 
 
 def main() -> int:
-    folder = Path(os.environ["ORCH_FAKE_GH_DIR"])
+    folder = Path(os.environ["ROTA_FAKE_GH_DIR"])
     state_path = folder / "state.json"
     state = json.loads(state_path.read_text(encoding="utf-8"))
     args = sys.argv[1:]
-    # orch passes DEVNULL when it has no input, which reads as empty here.
+    # rota passes DEVNULL when it has no input, which reads as empty here.
     stdin = sys.stdin.read()
     refused = None
     failed_after_write = False

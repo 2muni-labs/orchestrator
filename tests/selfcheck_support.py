@@ -16,8 +16,8 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 
-from orch import selfcheck
-from orch.signature import PublicKey
+from rota import selfcheck
+from rota.signature import PublicKey
 from test_signature_rules import CREATED, make_key, sign, subpacket
 
 REPO = Path(__file__).resolve().parents[1]

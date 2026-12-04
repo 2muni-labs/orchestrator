@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Sub-agent result report",
-  "description": "summary and unresolved together must not exceed 700 characters, and must not contain code or diffs. JSON Schema cannot express the combined limit, so the orch results module enforces it.",
+  "description": "summary and unresolved together must not exceed 700 characters, and must not contain code or diffs. JSON Schema cannot express the combined limit, so the rota results module enforces it.",
   "type": "object",
   "additionalProperties": false,
   "required": [

@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from orch import (
+from rota import (
     config,
     doctor,
     latest,
@@ -25,11 +25,11 @@ from orch import (
     tracking,
     tracksync,
 )
-from orch.config import Config, Target, target_paths
-from orch.doctor import DoctorReport, run_doctor
-from orch.gc import GcReport
-from orch.lifecycle import KillReport, LifecycleError
-from orch.models import (
+from rota.config import Config, Target, target_paths
+from rota.doctor import DoctorReport, run_doctor
+from rota.gc import GcReport
+from rota.lifecycle import KillReport, LifecycleError
+from rota.models import (
     CheckLevel,
     DoctorCheck,
     FailureReason,
@@ -41,8 +41,8 @@ from orch.models import (
     Task,
     TaskState,
 )
-from orch.selfcheck import CurrentCheck
-from orch.terminal import MainPaneStatus
+from rota.selfcheck import CurrentCheck
+from rota.terminal import MainPaneStatus
 
 NOW = datetime(2026, 11, 9, 12, 0, tzinfo=UTC)
 CLAUDE = Path("/abs/bin/claude")
@@ -64,9 +64,9 @@ TAILSCALE_OK = json.dumps({"BackendState": "Running", "Self": {"Online": True}})
 class Harness:
     """Fakes for every external call, all healthy by default."""
 
-    def __init__(self, conn: sqlite3.Connection, orch_home: Path) -> None:
+    def __init__(self, conn: sqlite3.Connection, rota_home: Path) -> None:
         self.conn = conn
-        self.orch_home = orch_home
+        self.rota_home = rota_home
         self.results: dict[str, tuple[int, str] | Exception] = {
             "claude": (0, CLAUDE_OK),
             "codex": (0, "Logged in using ChatGPT"),
@@ -97,7 +97,7 @@ class Harness:
         name = {
             str(CLAUDE): "claude",
             str(CODEX): "codex",
-            str(self.orch_home / "bin" / "ghapp-token.sh"): "token",
+            str(self.rota_home / "bin" / "ghapp-token.sh"): "token",
             "/usr/local/bin/tailscale": "tailscale",
         }[argv[0]]
         value = self.results[name]
@@ -106,7 +106,7 @@ class Harness:
         return subprocess.CompletedProcess(argv, value[0], value[1], "private stderr")
 
     def free_bytes(self, path: Path) -> int:
-        assert path == self.orch_home
+        assert path == self.rota_home
         return self.free.pop(0) if len(self.free) > 1 else self.free[0]
 
     def terminal(self, session: str, record: Path) -> Harness._Terminal:
@@ -158,10 +158,10 @@ class Harness:
         values: dict[str, object] = {
             "settings": SETTINGS,
             "targets": self.targets,
-            "orch_home": self.orch_home,
-            "home": self.orch_home.parent,
+            "rota_home": self.rota_home,
+            "home": self.rota_home.parent,
             "now": NOW,
-            "environ": {"HOME": str(self.orch_home.parent)},
+            "environ": {"HOME": str(self.rota_home.parent)},
             "run": self.run,
             "free_bytes": self.free_bytes,
             "terminal": self.terminal,
@@ -190,22 +190,22 @@ def killed_report(task_id: str) -> KillReport:
 
 
 @pytest.fixture
-def orch_home(tmp_path: Path) -> Path:
-    path = tmp_path / "home" / ".orch"
+def rota_home(tmp_path: Path) -> Path:
+    path = tmp_path / "home" / ".rota"
     path.mkdir(parents=True)
     return path
 
 
 @pytest.fixture
-def conn(orch_home: Path) -> Iterator[sqlite3.Connection]:
-    connection = store.connect(orch_home / "state.db")
+def conn(rota_home: Path) -> Iterator[sqlite3.Connection]:
+    connection = store.connect(rota_home / "state.db")
     yield connection
     connection.close()
 
 
 @pytest.fixture
-def h(conn: sqlite3.Connection, orch_home: Path) -> Harness:
-    return Harness(conn, orch_home)
+def h(conn: sqlite3.Connection, rota_home: Path) -> Harness:
+    return Harness(conn, rota_home)
 
 
 def check(report: DoctorReport, item: str, target: str = "") -> DoctorCheck:
@@ -251,12 +251,12 @@ def test_a_healthy_pass_reports_every_item_ok_and_sends_nothing(h: Harness) -> N
     assert report.gc is None
 
 
-def test_the_commands_are_the_measured_ones(h: Harness, orch_home: Path) -> None:
+def test_the_commands_are_the_measured_ones(h: Harness, rota_home: Path) -> None:
     h.go()
     assert h.commands == [
         [str(CLAUDE), "auth", "status", "--json"],
         [str(CODEX), "login", "status"],
-        [str(orch_home / "bin" / "ghapp-token.sh")],
+        [str(rota_home / "bin" / "ghapp-token.sh")],
         ["/usr/local/bin/tailscale", "status", "--json"],
     ]
 
@@ -276,9 +276,9 @@ def test_every_item_is_recorded(h: Harness, conn: sqlite3.Connection) -> None:
 # main_session
 
 
-def record_for(orch_home: Path, *names: str) -> None:
+def record_for(rota_home: Path, *names: str) -> None:
     for name in names:
-        path = orch_home / name / "terminal.json"
+        path = rota_home / name / "terminal.json"
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text("{}", encoding="utf-8")
 
@@ -296,14 +296,14 @@ def add_target(h: Harness, *names: str) -> None:
         )
 
 
-def test_an_alive_main_pane_is_ok(h: Harness, orch_home: Path) -> None:
+def test_an_alive_main_pane_is_ok(h: Harness, rota_home: Path) -> None:
     add_target(h, "one")
-    record_for(orch_home, "one")
-    h.statuses["orch-one"] = MainPaneStatus.ALIVE
+    record_for(rota_home, "one")
+    h.statuses["rota-one"] = MainPaneStatus.ALIVE
     report = h.go()
     found = check(report, "main_session", "one")
     assert (found.level, found.detail) == (CheckLevel.OK, None)
-    assert h.terminals == [("orch-one", orch_home / "one" / "terminal.json")]
+    assert h.terminals == [("rota-one", rota_home / "one" / "terminal.json")]
 
 
 @pytest.mark.parametrize(
@@ -311,11 +311,11 @@ def test_an_alive_main_pane_is_ok(h: Harness, orch_home: Path) -> None:
     [status for status in MainPaneStatus if status is not MainPaneStatus.ALIVE],
 )
 def test_any_other_pane_status_is_a_warning(
-    h: Harness, orch_home: Path, status: MainPaneStatus
+    h: Harness, rota_home: Path, status: MainPaneStatus
 ) -> None:
     add_target(h, "one")
-    record_for(orch_home, "one")
-    h.statuses["orch-one"] = status
+    record_for(rota_home, "one")
+    h.statuses["rota-one"] = status
     found = check(h.go(), "main_session", "one")
     assert (found.level, found.detail) == (CheckLevel.WARN, status.value)
 
@@ -327,11 +327,11 @@ def test_a_target_without_a_record_is_not_checked(h: Harness) -> None:
     assert [c for c in report.checks if c.item == "main_session"] == []
 
 
-def test_targets_are_checked_in_name_order(h: Harness, orch_home: Path) -> None:
+def test_targets_are_checked_in_name_order(h: Harness, rota_home: Path) -> None:
     add_target(h, "two", "one")
-    record_for(orch_home, "one", "two")
+    record_for(rota_home, "one", "two")
     h.statuses.update(
-        {"orch-one": MainPaneStatus.ALIVE, "orch-two": MainPaneStatus.PANE_DEAD}
+        {"rota-one": MainPaneStatus.ALIVE, "rota-two": MainPaneStatus.PANE_DEAD}
     )
     report = h.go()
     assert [(c.target, c.level) for c in report.checks[:2]] == [
@@ -343,10 +343,10 @@ def test_targets_are_checked_in_name_order(h: Harness, orch_home: Path) -> None:
 
 
 def test_main_session_without_a_claude_path_is_a_warning(
-    h: Harness, orch_home: Path
+    h: Harness, rota_home: Path
 ) -> None:
     add_target(h, "one")
-    record_for(orch_home, "one")
+    record_for(rota_home, "one")
     report = h.go(settings=Config(codex_path=CODEX))
     found = check(report, "main_session", "one")
     assert (found.level, found.detail) == (CheckLevel.WARN, "not_configured")
@@ -354,11 +354,11 @@ def test_main_session_without_a_claude_path_is_a_warning(
 
 
 def test_a_dead_main_session_never_pauses_or_restarts(
-    h: Harness, conn: sqlite3.Connection, orch_home: Path
+    h: Harness, conn: sqlite3.Connection, rota_home: Path
 ) -> None:
     add_target(h, "one")
-    record_for(orch_home, "one")
-    h.statuses["orch-one"] = MainPaneStatus.PANE_GONE
+    record_for(rota_home, "one")
+    h.statuses["rota-one"] = MainPaneStatus.PANE_GONE
     h.go()
     assert pauses(conn) == []
     assert not any("open" in argv for argv in h.commands)
@@ -525,8 +525,8 @@ PRIVATE_SELF = {"DNSName": "private-host", "Online": True}
 PRIVATE_ERROR = f"{TOKEN} person@example.com private message"
 
 
-def ntfy_settings(orch_home: Path) -> Config:
-    config_file = config.config_path(orch_home)
+def ntfy_settings(rota_home: Path) -> Config:
+    config_file = config.config_path(rota_home)
     config_file.write_text("", encoding="utf-8")
     config_file.chmod(0o600)
     return Config(
@@ -618,7 +618,7 @@ def ntfy_settings(orch_home: Path) -> Config:
 def test_private_values_reach_no_report_record_pause_or_notification_body(
     h: Harness,
     conn: sqlite3.Connection,
-    orch_home: Path,
+    rota_home: Path,
     results: dict[str, tuple[int, str] | Exception],
     details: dict[str, str],
 ) -> None:
@@ -629,7 +629,7 @@ def test_private_values_reach_no_report_record_pause_or_notification_body(
 
     h.results.update(results)
     report = h.go(
-        settings=ntfy_settings(orch_home),
+        settings=ntfy_settings(rota_home),
         send=functools.partial(notify.send, transport=transport),
     )
 
@@ -638,10 +638,10 @@ def test_private_values_reach_no_report_record_pause_or_notification_body(
     }
     assert stored_details == {**details, "disk": "free_gb=50", "agent_versions": None}
     assert bodies == [
-        b"orch doctor_claude_auth",
-        b"orch doctor_codex_auth",
-        b"orch doctor_github_app",
-        b"orch doctor_network",
+        b"rota doctor_claude_auth",
+        b"rota doctor_codex_auth",
+        b"rota doctor_github_app",
+        b"rota doctor_network",
     ]
 
     tables = [
@@ -707,7 +707,7 @@ def test_a_low_disk_collects_and_judges_the_new_value(h: Harness) -> None:
     assert h.collected == [
         {
             "targets": h.targets,
-            "orch_home": h.orch_home,
+            "rota_home": h.rota_home,
             "now": NOW,
             "retention_days": 30,
         }
@@ -893,7 +893,7 @@ def test_disk_alerts_follow_the_level_change(
 
 
 def test_a_first_failure_is_alerted_with_the_measured_arguments(
-    h: Harness, orch_home: Path
+    h: Harness, rota_home: Path
 ) -> None:
     h.results["codex"] = (1, "")
     h.go()
@@ -901,8 +901,8 @@ def test_a_first_failure_is_alerted_with_the_measured_arguments(
         {
             "event": "doctor_codex_auth",
             "settings": SETTINGS,
-            "orch_home": orch_home,
-            "home": orch_home.parent,
+            "rota_home": rota_home,
+            "home": rota_home.parent,
             "now": NOW,
             "target": "",
             "level": "fail",
@@ -1075,12 +1075,12 @@ def test_one_failing_item_does_not_stop_the_others_or_change_its_records(
 
 
 def test_a_failing_pane_check_is_reported_by_target(
-    h: Harness, orch_home: Path
+    h: Harness, rota_home: Path
 ) -> None:
     add_target(h, "one", "two")
-    record_for(orch_home, "one", "two")
-    h.statuses["orch-one"] = RuntimeError("private")
-    h.statuses["orch-two"] = MainPaneStatus.ALIVE
+    record_for(rota_home, "one", "two")
+    h.statuses["rota-one"] = RuntimeError("private")
+    h.statuses["rota-two"] = MainPaneStatus.ALIVE
     report = h.go()
     assert report.errors == ("one/main_session RuntimeError",)
     assert check(report, "main_session", "two").level is CheckLevel.OK
@@ -1156,7 +1156,7 @@ LIMIT = timedelta(seconds=2700 + 600)
 
 
 def test_a_task_past_its_limit_is_killed_and_alerted(
-    h: Harness, conn: sqlite3.Connection, orch_home: Path
+    h: Harness, conn: sqlite3.Connection, rota_home: Path
 ) -> None:
     add_running(conn, "a", started=NOW - LIMIT - timedelta(seconds=1))
     report = h.go()
@@ -1165,8 +1165,8 @@ def test_a_task_past_its_limit_is_killed_and_alerted(
         (
             "a",
             {
-                "paths": target_paths(orch_home, "sample"),
-                "environ": {"HOME": str(orch_home.parent)},
+                "paths": target_paths(rota_home, "sample"),
+                "environ": {"HOME": str(rota_home.parent)},
             },
         )
     ]
@@ -1174,8 +1174,8 @@ def test_a_task_past_its_limit_is_killed_and_alerted(
         {
             "event": "doctor_stuck_task",
             "settings": SETTINGS,
-            "orch_home": orch_home,
-            "home": orch_home.parent,
+            "rota_home": rota_home,
+            "home": rota_home.parent,
             "now": NOW,
             "target": "sample",
             "task_id": "a",
@@ -1207,7 +1207,7 @@ def add_second_run(
     attempt: int,
     started: datetime | None,
 ) -> None:
-    """End the first run and start another, as orch retry and orch resume do."""
+    """End the first run and start another, as rota retry and rota resume do."""
     first = store.latest_run(conn, task_id)
     assert first is not None
     assert first.run_id is not None
@@ -1297,10 +1297,10 @@ def test_each_kill_gets_its_own_alert_within_one_pass(
 
 
 def test_a_real_send_delivers_every_kill_of_one_target(
-    h: Harness, conn: sqlite3.Connection, orch_home: Path
+    h: Harness, conn: sqlite3.Connection, rota_home: Path
 ) -> None:
     """The dedup key of doctor events holds no task id: two kills must both go out."""
-    config_file = config.config_path(orch_home)
+    config_file = config.config_path(rota_home)
     config_file.write_text("", encoding="utf-8")
     config_file.chmod(0o600)
     settings = Config(
@@ -1321,8 +1321,8 @@ def test_a_real_send_delivers_every_kill_of_one_target(
         send=functools.partial(notify.send, transport=transport),
     )
     assert bodies == [
-        b"orch doctor_stuck_task target=sample task=a",
-        b"orch doctor_stuck_task target=sample task=bb",
+        b"rota doctor_stuck_task target=sample task=a",
+        b"rota doctor_stuck_task target=sample task=bb",
     ]
 
 
@@ -1374,7 +1374,7 @@ def test_stuck_tasks_are_not_recorded_as_a_check(
 
 
 def test_a_real_kill_records_the_abort_and_keeps_the_worktree(
-    h: Harness, conn: sqlite3.Connection, orch_home: Path, tmp_path: Path
+    h: Harness, conn: sqlite3.Connection, rota_home: Path, tmp_path: Path
 ) -> None:
     worktree = tmp_path / "worktree"
     worktree.mkdir()
@@ -1414,8 +1414,8 @@ def test_the_real_runner_and_free_bytes_defaults_are_the_documented_ones() -> No
 
 def arrange_main_session(h: Harness, conn: sqlite3.Connection) -> None:
     add_target(h, "one")
-    record_for(h.orch_home, "one")
-    h.statuses["orch-one"] = MainPaneStatus.PANE_DEAD
+    record_for(h.rota_home, "one")
+    h.statuses["rota-one"] = MainPaneStatus.PANE_DEAD
 
 
 def arrange_result(key: str) -> Callable[[Harness, sqlite3.Connection], None]:
@@ -1448,13 +1448,13 @@ def arrange_stuck(h: Harness, conn: sqlite3.Connection) -> None:
 def test_no_write_lock_is_held_while_an_alert_goes_out(
     h: Harness,
     conn: sqlite3.Connection,
-    orch_home: Path,
+    rota_home: Path,
     event: str,
     arrange: Callable[[Harness, sqlite3.Connection], None],
 ) -> None:
-    """A slow ntfy must not make another orch process fail with database is locked."""
+    """A slow ntfy must not make another rota process fail with database is locked."""
     arrange(h, conn)
-    other = sqlite3.connect(orch_home / "state.db", timeout=0, isolation_level=None)
+    other = sqlite3.connect(rota_home / "state.db", timeout=0, isolation_level=None)
     seen: list[tuple[str, bool, str]] = []
 
     def probe(sent: str, **kwargs: object) -> notify.Outcome:
@@ -1669,27 +1669,27 @@ def test_an_item_alert_carries_this_verdict(h: Harness, free: int, level: str) -
 
 
 def test_a_warning_that_becomes_a_failure_alerts_twice_within_the_window(
-    h: Harness, conn: sqlite3.Connection, orch_home: Path
+    h: Harness, conn: sqlite3.Connection, rota_home: Path
 ) -> None:
     bodies: list[bytes] = []
     send = real_sender(bodies)
-    settings = ntfy_settings(orch_home)
+    settings = ntfy_settings(rota_home)
     h.free = [5 * GB]
     h.go(settings=settings, send=send)
     h.free = [GB]
     h.go(settings=settings, send=send, now=NOW + timedelta(minutes=10))
-    assert bodies == [b"orch doctor_disk", b"orch doctor_disk"]
+    assert bodies == [b"rota doctor_disk", b"rota doctor_disk"]
     assert stored(conn, "disk") is CheckLevel.FAIL
     assert pauses(conn) == ["disk"]
 
 
 def test_a_repeated_failure_is_suppressed_and_alerted_after_the_window(
-    h: Harness, conn: sqlite3.Connection, orch_home: Path
+    h: Harness, conn: sqlite3.Connection, rota_home: Path
 ) -> None:
     """Failure, recovery and failure in 30 minutes share a key: the record keeps it."""
     bodies: list[bytes] = []
     send = real_sender(bodies)
-    settings = ntfy_settings(orch_home)
+    settings = ntfy_settings(rota_home)
     h.results["codex"] = (1, "")
     h.go(settings=settings, send=send)
     h.results["codex"] = (0, "ok")
@@ -1697,13 +1697,13 @@ def test_a_repeated_failure_is_suppressed_and_alerted_after_the_window(
     h.results["codex"] = (1, "")
     report = h.go(settings=settings, send=send, now=NOW + timedelta(minutes=20))
 
-    assert bodies == [b"orch doctor_codex_auth"]
+    assert bodies == [b"rota doctor_codex_auth"]
     assert result_of(report, "codex_auth") == (CheckLevel.FAIL, "exit=1")
     assert stored(conn, "codex_auth") is CheckLevel.OK
     assert pauses(conn) == ["codex_auth"]
 
     h.go(settings=settings, send=send, now=NOW + timedelta(minutes=30))
-    assert bodies == [b"orch doctor_codex_auth", b"orch doctor_codex_auth"]
+    assert bodies == [b"rota doctor_codex_auth", b"rota doctor_codex_auth"]
     assert stored(conn, "codex_auth") is CheckLevel.FAIL
 
 
@@ -1719,7 +1719,7 @@ def test_a_stuck_task_alert_passes_no_level(
 # track_sync: the GitHub tracking sync of each target
 
 
-def track_import(conn: sqlite3.Connection, orch_home: Path, name: str) -> None:
+def track_import(conn: sqlite3.Connection, rota_home: Path, name: str) -> None:
     repo = f"owner/{name}"
     text = json.dumps(
         {
@@ -1743,7 +1743,7 @@ def track_import(conn: sqlite3.Connection, orch_home: Path, name: str) -> None:
         }
     )
     tracking.parse_file(text, target=name)
-    path = orch_home / name / "github-tracking.json"
+    path = rota_home / name / "github-tracking.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text, encoding="utf-8")
     tracking.import_file(conn, path, target=name, at=NOW.isoformat())
@@ -1766,9 +1766,9 @@ def test_a_target_without_tracking_is_not_judged(conn: sqlite3.Connection) -> No
 
 
 def test_an_imported_target_that_never_ran_is_a_warning(
-    conn: sqlite3.Connection, orch_home: Path
+    conn: sqlite3.Connection, rota_home: Path
 ) -> None:
-    track_import(conn, orch_home, "alpha")
+    track_import(conn, rota_home, "alpha")
     assert doctor.track_sync_check(conn, "alpha", now=NOW) == (
         CheckLevel.WARN,
         "never_run",
@@ -1795,24 +1795,24 @@ def test_an_imported_target_that_never_ran_is_a_warning(
 )
 def test_track_sync_levels(
     conn: sqlite3.Connection,
-    orch_home: Path,
+    rota_home: Path,
     errors: tuple[str | None, ...],
     age: int,
     expected: tuple[CheckLevel, str | None],
 ) -> None:
-    track_import(conn, orch_home, "alpha")
+    track_import(conn, rota_home, "alpha")
     track_runs(conn, "alpha", *errors, at=NOW - timedelta(seconds=age))
     assert doctor.track_sync_check(conn, "alpha", now=NOW) == expected
 
 
 def test_doctor_checks_track_sync_per_target_after_the_main_sessions(
-    h: Harness, conn: sqlite3.Connection, orch_home: Path
+    h: Harness, conn: sqlite3.Connection, rota_home: Path
 ) -> None:
     add_target(h, "two", "one", "three")
-    record_for(orch_home, "one")
-    h.statuses["orch-one"] = MainPaneStatus.ALIVE
-    track_import(conn, orch_home, "two")
-    track_import(conn, orch_home, "one")
+    record_for(rota_home, "one")
+    h.statuses["rota-one"] = MainPaneStatus.ALIVE
+    track_import(conn, rota_home, "two")
+    track_import(conn, rota_home, "one")
     track_runs(conn, "one", None)
     report = h.go()
     assert [(c.target, c.item, c.level, c.detail) for c in report.checks[:3]] == [
@@ -1827,10 +1827,10 @@ def test_doctor_checks_track_sync_per_target_after_the_main_sessions(
 
 
 def test_a_track_sync_warning_alerts_once_and_never_pauses(
-    h: Harness, conn: sqlite3.Connection, orch_home: Path
+    h: Harness, conn: sqlite3.Connection, rota_home: Path
 ) -> None:
     add_target(h, "alpha")
-    track_import(conn, orch_home, "alpha")
+    track_import(conn, rota_home, "alpha")
     track_runs(conn, "alpha", "auth_failed", "auth_failed", "auth_failed")
     h.go()
     h.go()
@@ -1841,10 +1841,10 @@ def test_a_track_sync_warning_alerts_once_and_never_pauses(
 
 
 def test_track_sync_recovery_is_recorded_without_an_alert(
-    h: Harness, conn: sqlite3.Connection, orch_home: Path
+    h: Harness, conn: sqlite3.Connection, rota_home: Path
 ) -> None:
     add_target(h, "alpha")
-    track_import(conn, orch_home, "alpha")
+    track_import(conn, rota_home, "alpha")
     h.go()
     track_runs(conn, "alpha", None)
     h.go()
@@ -1855,11 +1855,11 @@ def test_track_sync_recovery_is_recorded_without_an_alert(
 def test_a_track_sync_error_is_isolated(
     h: Harness,
     conn: sqlite3.Connection,
-    orch_home: Path,
+    rota_home: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     add_target(h, "alpha")
-    track_import(conn, orch_home, "alpha")
+    track_import(conn, rota_home, "alpha")
 
     def broken(conn: sqlite3.Connection, target: str) -> None:
         raise RuntimeError("database is odd")
@@ -1878,13 +1878,13 @@ def test_a_track_sync_error_is_isolated(
 
 
 def test_track_sync_never_reaches_github(
-    h: Harness, conn: sqlite3.Connection, orch_home: Path
+    h: Harness, conn: sqlite3.Connection, rota_home: Path
 ) -> None:
     add_target(h, "alpha")
-    track_import(conn, orch_home, "alpha")
+    track_import(conn, rota_home, "alpha")
     h.go()
     assert [c[0] for c in h.commands].count(
-        str(orch_home / "bin" / "ghapp-token.sh")
+        str(rota_home / "bin" / "ghapp-token.sh")
     ) == 1
     source = Path(doctor.__file__).read_text(encoding="utf-8")
     assert "tracksync.sync" not in source and "github." not in source
@@ -1894,12 +1894,12 @@ def test_track_sync_never_reaches_github(
 
 
 def test_agent_versions_checks_the_configured_claude(
-    h: Harness, orch_home: Path
+    h: Harness, rota_home: Path
 ) -> None:
     report = h.go()
     assert result_of(report, "agent_versions") == (CheckLevel.OK, None)
-    assert h.current_calls == [{"orch_home": orch_home, "claude_path": CLAUDE}]
-    assert h.codex_calls == [{"orch_home": orch_home, "codex_path": CODEX}]
+    assert h.current_calls == [{"rota_home": rota_home, "claude_path": CLAUDE}]
+    assert h.codex_calls == [{"rota_home": rota_home, "codex_path": CODEX}]
 
 
 def test_the_default_check_is_the_selfcheck_function() -> None:
@@ -1964,7 +1964,7 @@ def test_no_claude_path_fails_without_calling_the_check(
         "claude=error:not_configured",
     )
     assert h.current_calls == []
-    assert h.codex_calls == [{"orch_home": h.orch_home, "codex_path": CODEX}]
+    assert h.codex_calls == [{"rota_home": h.rota_home, "codex_path": CODEX}]
     assert "agent_unverified" in pauses(conn)
 
 
@@ -2095,14 +2095,14 @@ def test_the_default_latest_check_is_the_latest_module() -> None:
 
 
 def test_agent_latest_runs_after_agent_versions_with_the_hub(
-    h: Harness, orch_home: Path
+    h: Harness, rota_home: Path
 ) -> None:
     check = LatestCheck((CheckLevel.OK, None))
     report = h.go(hub=HUB, check_latest=check)
     items = [c.item for c in report.checks]
     assert items[-2:] == ["agent_versions", "agent_latest"]
     assert result_of(report, "agent_latest") == (CheckLevel.OK, None)
-    assert check.calls == [{"orch_home": orch_home, "hub": HUB, "now": NOW}]
+    assert check.calls == [{"rota_home": rota_home, "hub": HUB, "now": NOW}]
 
 
 def test_without_a_hub_agent_latest_is_skipped(h: Harness) -> None:

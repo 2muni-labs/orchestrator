@@ -21,7 +21,7 @@ def _load() -> ModuleType:
 
 ub = _load()
 
-HUB = Path("/hub/orchestrator")
+HUB = Path("/hub/rota")
 ACCOUNT = "acct-secret-0001"
 
 
@@ -30,8 +30,8 @@ def isolated(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     home = tmp_path / "home"
     home.mkdir()
     monkeypatch.setenv("HOME", str(home))
-    monkeypatch.setenv("ORCH_HOME", str(home / ".orch"))
-    monkeypatch.setenv("ORCH_HUB", str(HUB))
+    monkeypatch.setenv("ROTA_HOME", str(home / ".rota"))
+    monkeypatch.setenv("ROTA_HUB", str(HUB))
     return home
 
 
@@ -40,9 +40,9 @@ def _jsonl(path: Path, rows: list[dict]) -> None:
     path.write_text("".join(json.dumps(r) + "\n" for r in rows) + "not json\n")
 
 
-def _state_db(orch_home: Path) -> Path:
-    orch_home.mkdir(parents=True, exist_ok=True)
-    path = orch_home / "state.db"
+def _state_db(rota_home: Path) -> Path:
+    rota_home.mkdir(parents=True, exist_ok=True)
+    path = rota_home / "state.db"
     db = sqlite3.connect(path)
     db.executescript(
         """
@@ -55,10 +55,10 @@ def _state_db(orch_home: Path) -> Path:
         """
     )
     tasks = [
-        ("a", "orchestrator", "L2", "B", "closed", "2026-11-10T00:00:00+00:00"),
-        ("b", "orchestrator", "L3", "B", "discarded", "2026-11-10T01:00:00+00:00"),
-        ("c", "orchestrator", "L3", "B", "closed", "2026-11-10T02:00:00+00:00"),
-        ("old", "orchestrator", "L2", "B", "closed", "2026-11-01T00:00:00+00:00"),
+        ("a", "rota", "L2", "B", "closed", "2026-11-10T00:00:00+00:00"),
+        ("b", "rota", "L3", "B", "discarded", "2026-11-10T01:00:00+00:00"),
+        ("c", "rota", "L3", "B", "closed", "2026-11-10T02:00:00+00:00"),
+        ("old", "rota", "L2", "B", "closed", "2026-11-01T00:00:00+00:00"),
         ("x", "other-target", "L2", "B", "closed", "2026-11-10T00:00:00+00:00"),
     ]
     db.executemany("INSERT INTO tasks VALUES (?, ?, ?, ?, ?, ?)", tasks)
@@ -88,7 +88,7 @@ def _state_db(orch_home: Path) -> Path:
     ]
     db.executemany(
         "INSERT INTO events (task_id, from_state, to_state, actor, at)"
-        " VALUES (?, ?, ?, 'orch', ?)",
+        " VALUES (?, ?, ?, 'rota', ?)",
         events,
     )
     runs = [
@@ -201,8 +201,8 @@ def _codex_session(cwd: str, source: str, began: str, totals: list[int]) -> list
     return rows
 
 
-def _codex(sessions: Path, orch_home: Path) -> None:
-    worktree = str(orch_home / "orchestrator" / "worktrees" / "a")
+def _codex(sessions: Path, rota_home: Path) -> None:
+    worktree = str(rota_home / "rota" / "worktrees" / "a")
     _jsonl(
         sessions / "11" / "10" / "run.jsonl",
         _codex_session(worktree, "exec", "2026-11-10T00:11:00Z", [100, 300]),
@@ -219,7 +219,7 @@ def _codex(sessions: Path, orch_home: Path) -> None:
         sessions / "11" / "01" / "old.jsonl",
         _codex_session(worktree, "exec", "2026-11-01T00:11:00Z", [999]),
     )
-    sibling = str(orch_home / "orchestrator" / "worktrees-x" / "a")
+    sibling = str(rota_home / "rota" / "worktrees-x" / "a")
     _jsonl(
         sessions / "11" / "10" / "sibling.jsonl",
         _codex_session(sibling, "exec", "2026-11-10T00:14:00Z", [20]),
@@ -229,17 +229,17 @@ def _codex(sessions: Path, orch_home: Path) -> None:
 def _run(
     capsys: pytest.CaptureFixture[str], tmp_path: Path, home: Path, extra: list[str]
 ) -> tuple[int, dict, str]:
-    orch_home = home / ".orch"
-    _state_db(orch_home)
+    rota_home = home / ".rota"
+    _state_db(rota_home)
     _claude(home / ".claude" / "projects")
-    _codex(home / ".codex" / "sessions", orch_home)
+    _codex(home / ".codex" / "sessions", rota_home)
     argv = [
         "--start",
         "2026-11-05",
         "--end",
         "2026-11-20",
-        "--orch-home",
-        str(orch_home),
+        "--rota-home",
+        str(rota_home),
         "--claude-projects",
         str(home / ".claude" / "projects"),
         "--codex-sessions",
@@ -333,7 +333,7 @@ def test_codex_usage_kinds_and_weekly(
     code, report, _ = _run(capsys, tmp_path, isolated, [])
     assert code == 0
     codex = report["codex"]
-    assert codex["tokens"]["orch_run"] == {
+    assert codex["tokens"]["rota_run"] == {
         "sessions": 1,
         "input": 300,
         "cached_input": 299,

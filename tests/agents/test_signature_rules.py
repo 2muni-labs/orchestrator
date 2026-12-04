@@ -10,7 +10,7 @@ import random
 
 import pytest
 
-from orch.signature import PublicKey, SignatureError, verify_detached
+from rota.signature import PublicKey, SignatureError, verify_detached
 
 DOCUMENT = b'{"version": "9.9.9"}\n'
 FINGERPRINT = "0123456789ABCDEF0123456789ABCDEF01234567"

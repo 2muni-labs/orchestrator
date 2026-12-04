@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from orch import redact as redact_module
-from orch.redact import RedactionError, ResidualPathError, SecretFoundError, redact
+from rota import redact as redact_module
+from rota.redact import RedactionError, ResidualPathError, SecretFoundError, redact
 
 # Assembled at run time so that no personal path shape is written in the repository.
 USERS = "/" + "Users"
@@ -19,15 +19,15 @@ WIN_USERS = "C:" + "\\" + "Users"
 CLAUDE_TMP = "/" + "tmp" + "/claude-"
 
 HOME = Path(f"{USERS}/alice")
-ORCH = HOME / ".orch"
-WORKTREE = f"{ORCH}/orchestrator/worktrees/m1-store"
-OUTSIDE = Path("/opt/orch")
+ROTA = HOME / ".rota"
+WORKTREE = f"{ROTA}/rota/worktrees/m1-store"
+OUTSIDE = Path("/opt/rota")
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
 def run(text: str, **kwargs: object) -> str:
-    return redact(text, **{"home": HOME, "orch_home": ORCH, **kwargs})
+    return redact(text, **{"home": HOME, "rota_home": ROTA, **kwargs})
 
 
 # Token-shaped values are joined at run time so that none appears in the repository.
@@ -60,8 +60,8 @@ def installation_shaped_token() -> str:
 @pytest.mark.parametrize(
     ("text", "expected"),
     [
-        (f"{WORKTREE}/src/orch/store.py", "src/orch/store.py"),
-        (f"{WORKTREE}/src/orch/store.py:12", "src/orch/store.py:12"),
+        (f"{WORKTREE}/src/rota/store.py", "src/rota/store.py"),
+        (f"{WORKTREE}/src/rota/store.py:12", "src/rota/store.py:12"),
         (f"see {WORKTREE}/a.py and {WORKTREE}/b.py.", "see a.py and b.py."),
         (WORKTREE, "."),
         (f"{WORKTREE}/", "."),
@@ -69,7 +69,7 @@ def installation_shaped_token() -> str:
         (f"({WORKTREE})", "(.)"),
         (f"see {WORKTREE}.", "see .."),
         (f"see {WORKTREE}/a.py.", "see a.py."),
-        (f"{ORCH}/hub.v2/worktrees/fix_a-1.b/x.py", "x.py"),
+        (f"{ROTA}/hub.v2/worktrees/fix_a-1.b/x.py", "x.py"),
         (f"{WORKTREE}\n{WORKTREE}/x.py\n", ".\nx.py\n"),
     ],
 )
@@ -97,16 +97,16 @@ def test_home_becomes_tilde(text: str, expected: str) -> None:
 
 
 def test_runtime_paths_outside_worktrees_use_tilde_when_under_home() -> None:
-    assert run(f"{ORCH}/orchestrator/logs/a.log") == "~/.orch/orchestrator/logs/a.log"
-    assert run(str(ORCH)) == "~/.orch"
+    assert run(f"{ROTA}/rota/logs/a.log") == "~/.rota/rota/logs/a.log"
+    assert run(str(ROTA)) == "~/.rota"
 
 
 @pytest.mark.parametrize(
     "text",
     [
-        f"{ORCH}/orchestrator/worktrees",
-        f"{ORCH}/orchestrator/worktrees/",
-        f"{ORCH}/orchestrator/old/worktrees/m1/a.py",
+        f"{ROTA}/rota/worktrees",
+        f"{ROTA}/rota/worktrees/",
+        f"{ROTA}/rota/old/worktrees/m1/a.py",
     ],
 )
 def test_only_the_exact_worktree_shape_is_made_relative(text: str) -> None:
@@ -116,31 +116,31 @@ def test_only_the_exact_worktree_shape_is_made_relative(text: str) -> None:
 @pytest.mark.parametrize(
     ("text", "expected"),
     [
-        ("/opt/orch", "$ORCH_HOME"),
-        ("/opt/orch/hub/logs/a.log", "$ORCH_HOME/hub/logs/a.log"),
-        ("/opt/orch/hub/worktrees/m1/a.py", "a.py"),
-        ("/opt/orch/hub/worktrees/m1", "."),
-        ("/opt/orchard/x", "/opt/orchard/x"),
+        ("/opt/rota", "$ROTA_HOME"),
+        ("/opt/rota/hub/logs/a.log", "$ROTA_HOME/hub/logs/a.log"),
+        ("/opt/rota/hub/worktrees/m1/a.py", "a.py"),
+        ("/opt/rota/hub/worktrees/m1", "."),
+        ("/opt/rotaard/x", "/opt/rotaard/x"),
         (f"{USERS}/alice/x", "~/x"),
     ],
 )
-def test_orch_home_outside_home_becomes_a_variable(text: str, expected: str) -> None:
-    assert run(text, orch_home=OUTSIDE) == expected
+def test_rota_home_outside_home_becomes_a_variable(text: str, expected: str) -> None:
+    assert run(text, rota_home=OUTSIDE) == expected
 
 
-def test_orch_home_in_a_sibling_of_home_is_not_treated_as_under_home() -> None:
+def test_rota_home_in_a_sibling_of_home_is_not_treated_as_under_home() -> None:
     assert (
-        run(f"{USERS}/alice2/.orch/x", orch_home=Path(f"{USERS}/alice2/.orch"))
-        == "$ORCH_HOME/x"
+        run(f"{USERS}/alice2/.rota/x", rota_home=Path(f"{USERS}/alice2/.rota"))
+        == "$ROTA_HOME/x"
     )
 
 
 @pytest.mark.parametrize("root", [f"{PRIVATE_TMP}/o", f"{VAR_FOLDERS}/ab/o"])
-def test_known_orch_home_under_a_blocked_prefix_is_replaced_before_the_check(
+def test_known_rota_home_under_a_blocked_prefix_is_replaced_before_the_check(
     root: str,
 ) -> None:
-    assert run(f"{root}/hub/logs/a", orch_home=Path(root)) == "$ORCH_HOME/hub/logs/a"
-    assert run(f"{root}/hub/worktrees/m1/a.py", orch_home=Path(root)) == "a.py"
+    assert run(f"{root}/hub/logs/a", rota_home=Path(root)) == "$ROTA_HOME/hub/logs/a"
+    assert run(f"{root}/hub/worktrees/m1/a.py", rota_home=Path(root)) == "a.py"
 
 
 def test_home_may_be_root_user_home() -> None:
@@ -148,14 +148,14 @@ def test_home_may_be_root_user_home() -> None:
         run(
             f"{ROOT}/x and {ROOT}",
             home=Path(f"{ROOT}"),
-            orch_home=Path(f"{ROOT}/.orch"),
+            rota_home=Path(f"{ROOT}/.rota"),
         )
         == "~/x and ~"
     )
 
 
 @pytest.mark.parametrize(
-    "text", ["", "plain text", "한글 문장\n둘째 줄", "src/orch/store.py", "~/x"]
+    "text", ["", "plain text", "한글 문장\n둘째 줄", "src/rota/store.py", "~/x"]
 )
 def test_text_without_known_paths_is_unchanged(text: str) -> None:
     assert run(text) == text
@@ -163,7 +163,7 @@ def test_text_without_known_paths_is_unchanged(text: str) -> None:
 
 @pytest.mark.parametrize(
     "text",
-    [WORKTREE + "/a.py", f"{ORCH}/x/logs/a", f"{USERS}/alice/x", "~/x", "plain"],
+    [WORKTREE + "/a.py", f"{ROTA}/x/logs/a", f"{USERS}/alice/x", "~/x", "plain"],
 )
 def test_redact_is_idempotent(text: str) -> None:
     once = run(text)
@@ -216,9 +216,9 @@ def test_home_is_only_replaced_as_a_whole_absolute_path(text: str) -> None:
 
 def test_home_is_matched_literally_not_as_a_regex() -> None:
     home = Path(f"{USERS}/a.b")
-    assert run(f"{USERS}/a.b/x", home=home, orch_home=home / ".orch") == "~/x"
+    assert run(f"{USERS}/a.b/x", home=home, rota_home=home / ".rota") == "~/x"
     with pytest.raises(ResidualPathError):
-        run(f"{USERS}/axb/x", home=home, orch_home=home / ".orch")
+        run(f"{USERS}/axb/x", home=home, rota_home=home / ".rota")
 
 
 def test_one_residual_path_among_replaced_ones_raises() -> None:
@@ -286,12 +286,12 @@ def test_other_tmp_paths_pass(text: str) -> None:
     "text",
     [
         ENCODED_HOME,
-        f"{ENCODED_HOME}-Repositories-orchestrator",
-        f"{ENCODED_HOME}--orch-orchestrator-worktrees-m1",
-        f"~/.claude/projects/{ENCODED_HOME}-Repositories-orchestrator/memory/a.md",
-        f"{HOME}/.claude/projects/{ENCODED_HOME}-Repositories-orchestrator",
+        f"{ENCODED_HOME}-Repositories-rota",
+        f"{ENCODED_HOME}--rota-rota-worktrees-m1",
+        f"~/.claude/projects/{ENCODED_HOME}-Repositories-rota/memory/a.md",
+        f"{HOME}/.claude/projects/{ENCODED_HOME}-Repositories-rota",
         f"x{ENCODED_HOME}",
-        f"-private-tmp-claude-501-{ENCODED_HOME}-Repositories-orchestrator",
+        f"-private-tmp-claude-501-{ENCODED_HOME}-Repositories-rota",
     ],
 )
 def test_encoded_home_raises(text: str) -> None:
@@ -303,9 +303,9 @@ def test_encoded_home_is_matched_literally_not_as_a_regex() -> None:
     home = Path(f"{USERS}/a.b")
     encoded = str(home).replace("/", "-")
     with pytest.raises(ResidualPathError):
-        run(encoded, home=home, orch_home=home / ".orch")
+        run(encoded, home=home, rota_home=home / ".rota")
     other = encoded.replace(".", "x")
-    assert run(other, home=home, orch_home=home / ".orch") == other
+    assert run(other, home=home, rota_home=home / ".rota") == other
 
 
 def test_only_the_given_home_is_blocked_in_encoded_form() -> None:
@@ -318,8 +318,8 @@ def test_only_the_given_home_is_blocked_in_encoded_form() -> None:
     [
         "alice",
         "alice-labs",
-        "alice-labs/orchestrator",
-        "github.com/alice-labs/orchestrator",
+        "alice-labs/rota",
+        "github.com/alice-labs/rota",
         "org-alice",
         "-alice-labs",
         "Users-alice",
@@ -435,7 +435,7 @@ def test_secrets_accepts_any_iterable_including_a_generator() -> None:
     assert run("plain", secrets=iter(())) == "plain"
 
 
-@pytest.mark.parametrize("secret", [f"{HOME}/key", f"{WORKTREE}/key", f"{ORCH}/key"])
+@pytest.mark.parametrize("secret", [f"{HOME}/key", f"{WORKTREE}/key", f"{ROTA}/key"])
 def test_secrets_are_checked_on_the_original_text(secret: str) -> None:
     with pytest.raises(SecretFoundError):
         run(f"value {secret}", secrets=(secret,))
@@ -472,11 +472,11 @@ def test_malformed_secrets_raise_type_error(secrets: object) -> None:
 
 
 @pytest.mark.parametrize("bad", [Path("relative"), Path(""), Path("/")])
-def test_home_and_orch_home_must_be_absolute_and_not_the_root(bad: Path) -> None:
+def test_home_and_rota_home_must_be_absolute_and_not_the_root(bad: Path) -> None:
     with pytest.raises(ValueError):
         run("plain", home=bad)
     with pytest.raises(ValueError):
-        run("plain", orch_home=bad)
+        run("plain", rota_home=bad)
 
 
 @pytest.mark.parametrize(
@@ -501,8 +501,8 @@ def test_argument_errors_never_carry_secret_values(
     assert exc.__cause__ is None
 
 
-def test_orch_home_equal_to_home() -> None:
-    kwargs = {"orch_home": HOME}
+def test_rota_home_equal_to_home() -> None:
+    kwargs = {"rota_home": HOME}
     assert run(f"{HOME}/x", **kwargs) == "~/x"
     assert run(str(HOME), **kwargs) == "~"
     assert run(f"{HOME}/hub/logs/a.log", **kwargs) == "~/hub/logs/a.log"
@@ -512,8 +512,8 @@ def test_orch_home_equal_to_home() -> None:
 
 def test_no_bypass_parameter_exists() -> None:
     parameters = inspect.signature(redact).parameters
-    assert list(parameters) == ["text", "home", "orch_home", "secrets"]
-    for name in ("home", "orch_home", "secrets"):
+    assert list(parameters) == ["text", "home", "rota_home", "secrets"]
+    for name in ("home", "rota_home", "secrets"):
         assert parameters[name].kind is inspect.Parameter.KEYWORD_ONLY
 
 
@@ -584,7 +584,7 @@ def test_this_file_assembles_its_path_strings_at_run_time() -> None:
 
 
 @pytest.mark.parametrize(
-    "relative", ["tests/core/test_redact.py", "src/orch/redact.py"]
+    "relative", ["tests/core/test_redact.py", "src/rota/redact.py"]
 )
 def test_sources_hold_no_token_shaped_string(relative: str) -> None:
     source = (REPO_ROOT / relative).read_text(encoding="utf-8")
@@ -599,7 +599,7 @@ def test_sources_hold_no_token_shaped_string(relative: str) -> None:
 
 
 # Encoded forms: every non-alphanumeric character to a dash (B05), and an
-# ORCH_HOME outside home (B06).
+# ROTA_HOME outside home (B06).
 
 ODD_HOMES = [
     Path(f"{USERS}/a.b"),
@@ -607,7 +607,7 @@ ODD_HOMES = [
     Path(f"{USERS}/a.b_c"),
     Path(f"{HOME_DIR}/x.y"),
 ]
-OUTSIDE_ORCH_HOMES = [OUTSIDE, Path("/srv/my_orch.d"), Path("/Volumes/data/o.rch")]
+OUTSIDE_ROTA_HOMES = [OUTSIDE, Path("/srv/my_rota.d"), Path("/Volumes/data/o.rch")]
 
 
 def dashes(path: Path) -> str:
@@ -624,66 +624,66 @@ def test_the_all_dash_form_of_home_raises(home: Path) -> None:
     assert encoded != slashes(home)
     for text in (
         encoded,
-        f"{encoded}-Repositories-orchestrator",
-        f"{encoded}--orch-orchestrator",
+        f"{encoded}-Repositories-rota",
+        f"{encoded}--rota-rota",
         f"~/.claude/projects/{encoded}-x/memory/a.md",
         f"x{encoded}",
     ):
         with pytest.raises(ResidualPathError, match="encoded home path"):
-            run(text, home=home, orch_home=home / ".orch")
+            run(text, home=home, rota_home=home / ".rota")
 
 
 @pytest.mark.parametrize("home", ODD_HOMES)
 def test_the_slash_form_of_an_odd_home_still_raises(home: Path) -> None:
     with pytest.raises(ResidualPathError, match="encoded home path"):
-        run(slashes(home), home=home, orch_home=home / ".orch")
+        run(slashes(home), home=home, rota_home=home / ".rota")
 
 
-@pytest.mark.parametrize("orch_home", OUTSIDE_ORCH_HOMES)
+@pytest.mark.parametrize("rota_home", OUTSIDE_ROTA_HOMES)
 @pytest.mark.parametrize("encode", [dashes, slashes])
-def test_an_encoded_orch_home_outside_home_raises(
-    orch_home: Path, encode: object
+def test_an_encoded_rota_home_outside_home_raises(
+    rota_home: Path, encode: object
 ) -> None:
-    encoded = encode(orch_home)  # type: ignore[operator]
-    for text in (encoded, f"{encoded}-orchestrator-worktrees-m1", f"a{encoded}b"):
-        with pytest.raises(ResidualPathError, match="encoded orch_home path"):
-            run(text, orch_home=orch_home)
+    encoded = encode(rota_home)  # type: ignore[operator]
+    for text in (encoded, f"{encoded}-rota-worktrees-m1", f"a{encoded}b"):
+        with pytest.raises(ResidualPathError, match="encoded rota_home path"):
+            run(text, rota_home=rota_home)
 
 
-def test_an_encoded_orch_home_inside_home_is_reported_as_home() -> None:
+def test_an_encoded_rota_home_inside_home_is_reported_as_home() -> None:
     with pytest.raises(ResidualPathError, match="encoded home path"):
-        run(dashes(ORCH))
+        run(dashes(ROTA))
 
 
-def test_home_is_checked_before_an_outside_orch_home() -> None:
+def test_home_is_checked_before_an_outside_rota_home() -> None:
     text = f"{dashes(HOME)} {dashes(OUTSIDE)}"
     with pytest.raises(ResidualPathError, match="encoded home path"):
-        run(text, orch_home=OUTSIDE)
+        run(text, rota_home=OUTSIDE)
 
 
 def test_the_encoded_forms_are_not_regexes() -> None:
     home = Path(f"{USERS}/a.b")
-    assert run(f"{USERS}-axb".replace("/", "-"), home=home, orch_home=OUTSIDE) == (
+    assert run(f"{USERS}-axb".replace("/", "-"), home=home, rota_home=OUTSIDE) == (
         f"{USERS}-axb".replace("/", "-")
     )
-    orch_home = Path("/srv/o.d")
-    assert run("-srv-oxd", orch_home=orch_home) == "-srv-oxd"
+    rota_home = Path("/srv/o.d")
+    assert run("-srv-oxd", rota_home=rota_home) == "-srv-oxd"
 
 
 def test_other_outside_paths_in_encoded_form_pass() -> None:
-    assert run(dashes(Path("/opt/other")), orch_home=OUTSIDE) == "-opt-other"
+    assert run(dashes(Path("/opt/other")), rota_home=OUTSIDE) == "-opt-other"
     assert run(dashes(OUTSIDE)) == dashes(OUTSIDE)
 
 
 @pytest.mark.parametrize("home", [HOME, *ODD_HOMES])
-@pytest.mark.parametrize("orch_home", [None, *OUTSIDE_ORCH_HOMES])
+@pytest.mark.parametrize("rota_home", [None, *OUTSIDE_ROTA_HOMES])
 @pytest.mark.parametrize("prefix", ["", "x", "-", "projects/"])
 @pytest.mark.parametrize("suffix", ["", "-", "-Repositories-o", "/memory"])
 def test_no_encoded_form_ever_passes(
-    home: Path, orch_home: Path | None, prefix: str, suffix: str
+    home: Path, rota_home: Path | None, prefix: str, suffix: str
 ) -> None:
-    orch = home / ".orch" if orch_home is None else orch_home
-    for path in {home, orch}:
+    rota = home / ".rota" if rota_home is None else rota_home
+    for path in {home, rota}:
         for encoded in (dashes(path), slashes(path)):
             with pytest.raises(ResidualPathError):
-                run(f"{prefix}{encoded}{suffix}", home=home, orch_home=orch)
+                run(f"{prefix}{encoded}{suffix}", home=home, rota_home=rota)

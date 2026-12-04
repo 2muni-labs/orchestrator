@@ -1,13 +1,13 @@
-"""orch wait reuses its installation token while it is young and works."""
+"""rota wait reuses its installation token while it is young and works."""
 # ruff: noqa: F811 - fixtures imported from test_waiter are used as parameters
 
 import sqlite3
 
 import pytest
 
-from orch import waiter
-from orch.github import GitHubError
-from orch.waiter import Outcome
+from rota import waiter
+from rota.github import GitHubError
+from rota.waiter import Outcome
 from test_waiter import (  # noqa: F401 - fixtures used by name
     MERGED,
     OPEN_PENDING,

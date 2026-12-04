@@ -1,4 +1,4 @@
-"""orch track: sync, import, bind, accept and status on the command line."""
+"""rota track: sync, import, bind, accept and status on the command line."""
 
 import io
 import json
@@ -12,10 +12,10 @@ from pathlib import Path
 
 import pytest
 
-from orch import config, credentials, notify, plans, store, tracking, tracksync
-from orch.cli import main
-from orch.models import Grade, Lane, Task, TaskState
-from orch.tracksync import Change, SyncReport, Wanted
+from rota import config, credentials, notify, plans, store, tracking, tracksync
+from rota.cli import main
+from rota.models import Grade, Lane, Task, TaskState
+from rota.tracksync import Change, SyncReport, Wanted
 from transitions import check_call
 
 ALPHA = "alpha"
@@ -59,17 +59,17 @@ def env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     write(hub / "targets.toml", targets_toml(home))
     assert sorted(config.load_targets(hub / "targets.toml")) == [ALPHA, BETA]
     monkeypatch.setenv("HOME", str(home))
-    monkeypatch.setenv("ORCH_HOME", str(home / "runtime"))
-    monkeypatch.setenv("ORCH_HUB", str(hub))
-    for name in ("ORCH_TARGET", "GH_TOKEN", "GITHUB_TOKEN", "ORCH_FAKE_AGENTS"):
+    monkeypatch.setenv("ROTA_HOME", str(home / "runtime"))
+    monkeypatch.setenv("ROTA_HUB", str(hub))
+    for name in ("ROTA_TARGET", "GH_TOKEN", "GITHUB_TOKEN", "ROTA_FAKE_AGENTS"):
         monkeypatch.delenv(name, raising=False)
     return home / "runtime"
 
 
 @pytest.fixture
-def orch(capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch) -> Call:
+def rota(capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch) -> Call:
     def call(*args: str) -> tuple[int, dict[str, object]]:
-        check_call(config.state_db_path(Path(os.environ["ORCH_HOME"])), args)
+        check_call(config.state_db_path(Path(os.environ["ROTA_HOME"])), args)
         monkeypatch.setattr(sys, "stdin", io.StringIO(""))
         code = main(list(args))
         captured = capsys.readouterr()
@@ -81,8 +81,8 @@ def orch(capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch) ->
     return call
 
 
-def db(orch_home: Path) -> sqlite3.Connection:
-    return store.connect(config.state_db_path(orch_home))
+def db(rota_home: Path) -> sqlite3.Connection:
+    return store.connect(config.state_db_path(rota_home))
 
 
 def tracking_text(repository: str = REPO) -> str:
@@ -126,16 +126,16 @@ def tracking_text(repository: str = REPO) -> str:
     )
 
 
-def tracking_file(orch_home: Path, repository: str = REPO) -> Path:
-    path = config.target_paths(orch_home, ALPHA).root / tracksync.FILE_NAME
+def tracking_file(rota_home: Path, repository: str = REPO) -> Path:
+    path = config.target_paths(rota_home, ALPHA).root / tracksync.FILE_NAME
     write(path, tracking_text(repository))
     tracking.parse_file(tracking_text(repository), target=ALPHA)
     return path
 
 
-def imported(orch_home: Path) -> None:
-    path = tracking_file(orch_home)
-    with db(orch_home) as conn:
+def imported(rota_home: Path) -> None:
+    path = tracking_file(rota_home)
+    with db(rota_home) as conn:
         tracking.import_file(conn, path, target=ALPHA, at="2026-11-18T00:00:00+00:00")
 
 
@@ -188,14 +188,14 @@ def plain(value: SyncReport) -> dict[str, object]:
 
 
 def test_sync_hands_over_the_target_and_its_repository(
-    orch: Call, fake_sync: FakeSync, env: Path
+    rota: Call, fake_sync: FakeSync, env: Path
 ) -> None:
-    code, data = orch("track", "sync", "--target", ALPHA)
+    code, data = rota("track", "sync", "--target", ALPHA)
     assert (code, data) == (0, {"ok": True, "reports": [plain(report())]})
     [call] = fake_sync.calls
     assert call["target"] == ALPHA
     assert call["github_repo"] == REPO
-    assert call["orch_home"] == env
+    assert call["rota_home"] == env
     assert call["home"] == env.parent
     assert call["dry_run"] is False
     assert isinstance(call["conn"], sqlite3.Connection)
@@ -204,11 +204,11 @@ def test_sync_hands_over_the_target_and_its_repository(
     assert "api" not in call and "sleep" not in call
 
 
-def test_sync_uses_orch_target(
-    orch: Call, fake_sync: FakeSync, monkeypatch: pytest.MonkeyPatch
+def test_sync_uses_rota_target(
+    rota: Call, fake_sync: FakeSync, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("ORCH_TARGET", BETA)
-    assert orch("track", "sync", "--dry-run")[0] == 0
+    monkeypatch.setenv("ROTA_TARGET", BETA)
+    assert rota("track", "sync", "--dry-run")[0] == 0
     [call] = fake_sync.calls
     assert (call["target"], call["github_repo"], call["dry_run"]) == (
         BETA,
@@ -217,17 +217,17 @@ def test_sync_uses_orch_target(
     )
 
 
-def test_sync_all_runs_every_target_by_name(orch: Call, fake_sync: FakeSync) -> None:
-    code, data = orch("track", "sync", "--all")
+def test_sync_all_runs_every_target_by_name(rota: Call, fake_sync: FakeSync) -> None:
+    code, data = rota("track", "sync", "--all")
     assert code == 0
     assert [c["target"] for c in fake_sync.calls] == [ALPHA, BETA]
     assert [r["target"] for r in data["reports"]] == [ALPHA, BETA]  # type: ignore[index]
     assert len({id(c["conn"]) for c in fake_sync.calls}) == 1
 
 
-def test_sync_all_goes_on_after_a_target_fails(orch: Call, fake_sync: FakeSync) -> None:
+def test_sync_all_goes_on_after_a_target_fails(rota: Call, fake_sync: FakeSync) -> None:
     fake_sync.reports[ALPHA] = RuntimeError("boom")
-    code, data = orch("track", "sync", "--all")
+    code, data = rota("track", "sync", "--all")
     assert code == 20
     assert data["ok"] is False and data["error"] == "track_failed"
     assert data["message"] == "GitHub 작업 기록 동기화에 실패한 기록이 있습니다."
@@ -246,14 +246,14 @@ def test_sync_all_goes_on_after_a_target_fails(orch: Call, fake_sync: FakeSync) 
         (("track", "accept", "meas-b"), {}),
         (("track", "bind", "m-x", "task-a"), {}),
         (("track", "sync", "--all", "--target", ALPHA), {}),
-        (("track", "sync", "--all"), {"ORCH_TARGET": ALPHA}),
-        (("track", "sync", "--target", ALPHA), {"ORCH_HUB": ""}),
+        (("track", "sync", "--all"), {"ROTA_TARGET": ALPHA}),
+        (("track", "sync", "--target", ALPHA), {"ROTA_HUB": ""}),
         (("track",), {}),
         (("track", "sync", "--bogus"), {}),
     ],
 )
 def test_usage_errors(
-    orch: Call,
+    rota: Call,
     fake_sync: FakeSync,
     monkeypatch: pytest.MonkeyPatch,
     env: Path,
@@ -265,27 +265,27 @@ def test_usage_errors(
             monkeypatch.setenv(name, value)
         else:
             monkeypatch.delenv(name)
-    code, data = orch(*args)
+    code, data = rota(*args)
     assert (code, data["ok"], data["error"]) == (USAGE, False, "usage")
     assert fake_sync.calls == []
     assert not config.state_db_path(env).exists()
 
 
 def test_another_target_than_the_session_is_refused(
-    orch: Call, fake_sync: FakeSync, monkeypatch: pytest.MonkeyPatch
+    rota: Call, fake_sync: FakeSync, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("ORCH_TARGET", ALPHA)
-    code, data = orch("track", "sync", "--target", BETA)
+    monkeypatch.setenv("ROTA_TARGET", ALPHA)
+    code, data = rota("track", "sync", "--target", BETA)
     assert (code, data["error"]) == (REFUSED, "refused")
     assert fake_sync.calls == []
 
 
-def test_an_unregistered_target_is_refused(orch: Call, fake_sync: FakeSync) -> None:
+def test_an_unregistered_target_is_refused(rota: Call, fake_sync: FakeSync) -> None:
     for args in (
         ("track", "sync", "--target", "gamma"),
         ("track", "status", "--target", "gamma"),
     ):
-        code, data = orch(*args)
+        code, data = rota(*args)
         assert (code, data["error"]) == (REFUSED, "refused")
     assert fake_sync.calls == []
 
@@ -306,16 +306,16 @@ def test_an_unregistered_target_is_refused(orch: Call, fake_sync: FakeSync) -> N
     ],
 )
 def test_sync_exit_code_follows_the_report(
-    orch: Call, fake_sync: FakeSync, value: SyncReport, code: int
+    rota: Call, fake_sync: FakeSync, value: SyncReport, code: int
 ) -> None:
     fake_sync.reports[ALPHA] = value
-    got, data = orch("track", "sync", "--target", ALPHA)
+    got, data = rota("track", "sync", "--target", ALPHA)
     assert got == code
     assert data["reports"] == [plain(value)]
     assert data["ok"] is (code == 0)
 
 
-def test_sync_reports_dry_run_changes(orch: Call, fake_sync: FakeSync) -> None:
+def test_sync_reports_dry_run_changes(rota: Call, fake_sync: FakeSync) -> None:
     wanted = Wanted(
         issue_state="closed",
         reason="completed",
@@ -329,7 +329,7 @@ def test_sync_reports_dry_run_changes(orch: Call, fake_sync: FakeSync) -> None:
             Change(record_id="task-a", wanted=wanted, actions=("close", "set_status")),
         ),
     )
-    code, data = orch("track", "sync", "--target", ALPHA, "--dry-run")
+    code, data = rota("track", "sync", "--target", ALPHA, "--dry-run")
     assert code == 0
     assert data["reports"][0]["changes"] == [  # type: ignore[index]
         {
@@ -347,12 +347,12 @@ def test_sync_reports_dry_run_changes(orch: Call, fake_sync: FakeSync) -> None:
 
 
 def test_sync_token_comes_from_the_app_and_never_shows(
-    orch: Call, fake_sync: FakeSync, monkeypatch: pytest.MonkeyPatch, env: Path
+    rota: Call, fake_sync: FakeSync, monkeypatch: pytest.MonkeyPatch, env: Path
 ) -> None:
     issued: list[Path] = []
 
-    def issue(orch_home: Path, secrets: list[str]) -> str:
-        issued.append(orch_home)
+    def issue(rota_home: Path, secrets: list[str]) -> str:
+        issued.append(rota_home)
         secrets.append(TOKEN)
         return TOKEN
 
@@ -364,14 +364,14 @@ def test_sync_token_comes_from_the_app_and_never_shows(
         raise RuntimeError(f"leaked {token}")
 
     fake_sync.action = use_token
-    code, data = orch("track", "sync", "--target", ALPHA)
+    code, data = rota("track", "sync", "--target", ALPHA)
     assert code == 70
     assert issued == [env]
     assert TOKEN not in json.dumps(data)
 
 
 def test_sync_failure_notification(
-    orch: Call, fake_sync: FakeSync, monkeypatch: pytest.MonkeyPatch, env: Path
+    rota: Call, fake_sync: FakeSync, monkeypatch: pytest.MonkeyPatch, env: Path
 ) -> None:
     write(config.config_path(env), f'[notify]\nmethod = "ntfy"\ntopic = "{TOPIC}"\n')
     config.config_path(env).chmod(0o600)
@@ -389,20 +389,20 @@ def test_sync_failure_notification(
             raise RuntimeError(f"leaked {TOPIC}")
 
     fake_sync.action = notify_and_leak
-    code, data = orch("track", "sync", "--all")
+    code, data = rota("track", "sync", "--all")
     assert code == 20
     assert [(event, kwargs["target"]) for event, kwargs in sent] == [
         ("doctor_track_failed", ALPHA),
         ("doctor_track_failed", BETA),
     ]
-    assert sent[0][1]["orch_home"] == env
+    assert sent[0][1]["rota_home"] == env
     assert TOPIC not in json.dumps(data)
 
 
 def test_sync_runs_the_real_engine_without_a_tracking_file(
-    orch: Call, monkeypatch: pytest.MonkeyPatch
+    rota: Call, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    def no_token(orch_home: Path, secrets: list[str]) -> str:
+    def no_token(rota_home: Path, secrets: list[str]) -> str:
         raise AssertionError("no token is needed")
 
     monkeypatch.setattr(credentials, "issue_token", no_token)
@@ -410,7 +410,7 @@ def test_sync_runs_the_real_engine_without_a_tracking_file(
         ("track", "sync", "--target", ALPHA),
         ("track", "sync", "--all", "--dry-run"),
     ):
-        code, data = orch(*args)
+        code, data = rota(*args)
         assert code == 0, data
         assert {r["outcome"] for r in data["reports"]} <= {"not_configured", "dry_run"}  # type: ignore[union-attr]
 
@@ -418,10 +418,10 @@ def test_sync_runs_the_real_engine_without_a_tracking_file(
 # import
 
 
-def test_import_reads_the_runtime_file(orch: Call, env: Path) -> None:
+def test_import_reads_the_runtime_file(rota: Call, env: Path) -> None:
     path = tracking_file(env)
     before = path.read_bytes()
-    code, data = orch("track", "import", "--target", ALPHA)
+    code, data = rota("track", "import", "--target", ALPHA)
     assert code == 0, data
     assert data == {
         "ok": True,
@@ -438,22 +438,22 @@ def test_import_reads_the_runtime_file(orch: Call, env: Path) -> None:
         assert tracking.repository(conn, ALPHA) == REPO
         assert tracking.record_for_task(conn, ALPHA, "m-a").record_id == "task-a"
     assert path.read_bytes() == before
-    code, data = orch("track", "import", "--target", ALPHA)
+    code, data = rota("track", "import", "--target", ALPHA)
     assert (code, data["records_added"], data["records_unchanged"]) == (0, [], 3)
 
 
-def test_import_compares_the_repository_without_case(orch: Call, env: Path) -> None:
+def test_import_compares_the_repository_without_case(rota: Call, env: Path) -> None:
     tracking_file(env, repository="owner/alpha")
-    assert orch("track", "import", "--target", ALPHA)[0] == 0
+    assert rota("track", "import", "--target", ALPHA)[0] == 0
 
 
 @pytest.mark.parametrize("case", ["missing", "other_repository", "malformed"])
-def test_import_refusals_change_nothing(orch: Call, env: Path, case: str) -> None:
+def test_import_refusals_change_nothing(rota: Call, env: Path, case: str) -> None:
     if case == "other_repository":
         tracking_file(env, repository="owner/other")
     elif case == "malformed":
         write(config.target_paths(env, ALPHA).root / tracksync.FILE_NAME, "{")
-    code, data = orch("track", "import", "--target", ALPHA)
+    code, data = rota("track", "import", "--target", ALPHA)
     assert (code, data["error"]) == (REFUSED, "refused")
     with db(env) as conn:
         assert tracking.repository(conn, ALPHA) is None
@@ -463,11 +463,11 @@ def test_import_refusals_change_nothing(orch: Call, env: Path, case: str) -> Non
 # bind and accept
 
 
-def test_bind_a_task_to_a_record(orch: Call, env: Path) -> None:
+def test_bind_a_task_to_a_record(rota: Call, env: Path) -> None:
     imported(env)
-    first = orch("track", "bind", "m-new", "agg-c", "--target", ALPHA)
-    again = orch("track", "bind", "m-new", "agg-c", "--target", ALPHA)
-    by_alias = orch("track", "bind", "m-other", "B-7", "--target", ALPHA)
+    first = rota("track", "bind", "m-new", "agg-c", "--target", ALPHA)
+    again = rota("track", "bind", "m-new", "agg-c", "--target", ALPHA)
+    by_alias = rota("track", "bind", "m-other", "B-7", "--target", ALPHA)
     expected = {"ok": True, "target": ALPHA, "task_id": "m-new", "record_id": "agg-c"}
     assert first == (0, {**expected, "changed": True})
     assert again == (0, {**expected, "changed": False})
@@ -482,20 +482,20 @@ def test_bind_a_task_to_a_record(orch: Call, env: Path) -> None:
 @pytest.mark.parametrize(
     ("task_id", "record"), [("m-new", "nope"), ("-bad id", "agg-c")]
 )
-def test_bind_refusals(orch: Call, env: Path, task_id: str, record: str) -> None:
+def test_bind_refusals(rota: Call, env: Path, task_id: str, record: str) -> None:
     imported(env)
-    code, data = orch("track", "bind", "--target", ALPHA, "--", task_id, record)
+    code, data = rota("track", "bind", "--target", ALPHA, "--", task_id, record)
     assert (code, data["error"]) == (REFUSED, "refused")
     with db(env) as conn:
         assert tracking.task_ids(conn, ALPHA, "agg-c") == ()
 
 
 def test_accept_a_manual_record(
-    orch: Call, env: Path, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     imported(env)
-    monkeypatch.setenv("ORCH_TARGET", ALPHA)
-    code, first = orch("track", "accept", "B-7")
+    monkeypatch.setenv("ROTA_TARGET", ALPHA)
+    code, first = rota("track", "accept", "B-7")
     assert code == 0
     accepted_at = first["accepted_at"]
     assert isinstance(accepted_at, str)
@@ -507,25 +507,25 @@ def test_accept_a_manual_record(
         "accepted_at": accepted_at,
         "changed": True,
     }
-    assert orch("track", "accept", "meas-b") == (0, {**first, "changed": False})
-    assert orch("track", "accept", "agg-c")[0] == 0
+    assert rota("track", "accept", "meas-b") == (0, {**first, "changed": False})
+    assert rota("track", "accept", "agg-c")[0] == 0
 
 
 @pytest.mark.parametrize("record", ["task-a", "nope"])
-def test_accept_refusals(orch: Call, env: Path, record: str) -> None:
+def test_accept_refusals(rota: Call, env: Path, record: str) -> None:
     imported(env)
-    code, data = orch("track", "accept", record, "--target", ALPHA)
+    code, data = rota("track", "accept", record, "--target", ALPHA)
     assert (code, data["error"]) == (REFUSED, "refused")
     with db(env) as conn:
         assert all(r.accepted_at is None for r in tracking.list_records(conn, ALPHA))
 
 
 def test_cancel_a_manual_record(
-    orch: Call, env: Path, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     imported(env)
-    monkeypatch.setenv("ORCH_TARGET", ALPHA)
-    code, first = orch("track", "cancel", "B-7")
+    monkeypatch.setenv("ROTA_TARGET", ALPHA)
+    code, first = rota("track", "cancel", "B-7")
     assert code == 0
     cancelled_at = first["cancelled_at"]
     assert isinstance(cancelled_at, str)
@@ -537,36 +537,36 @@ def test_cancel_a_manual_record(
         "cancelled_at": cancelled_at,
         "changed": True,
     }
-    assert orch("track", "cancel", "meas-b") == (0, {**first, "changed": False})
-    assert orch("track", "cancel", "agg-c")[0] == 0
+    assert rota("track", "cancel", "meas-b") == (0, {**first, "changed": False})
+    assert rota("track", "cancel", "agg-c")[0] == 0
     with db(env) as conn:
         record = tracking.get_record(conn, ALPHA, "meas-b")
         assert (record.cancelled_at, record.accepted_at) == (cancelled_at, None)
 
 
 @pytest.mark.parametrize("record", ["task-a", "nope"])
-def test_cancel_refusals(orch: Call, env: Path, record: str) -> None:
+def test_cancel_refusals(rota: Call, env: Path, record: str) -> None:
     imported(env)
-    code, data = orch("track", "cancel", record, "--target", ALPHA)
+    code, data = rota("track", "cancel", record, "--target", ALPHA)
     assert (code, data["error"]) == (REFUSED, "refused")
     with db(env) as conn:
         assert all(r.cancelled_at is None for r in tracking.list_records(conn, ALPHA))
 
 
-def test_cancel_and_accept_refuse_each_other(orch: Call, env: Path) -> None:
+def test_cancel_and_accept_refuse_each_other(rota: Call, env: Path) -> None:
     imported(env)
-    assert orch("track", "accept", "meas-b", "--target", ALPHA)[0] == 0
-    assert orch("track", "cancel", "agg-c", "--target", ALPHA)[0] == 0
-    code, data = orch("track", "cancel", "meas-b", "--target", ALPHA)
+    assert rota("track", "accept", "meas-b", "--target", ALPHA)[0] == 0
+    assert rota("track", "cancel", "agg-c", "--target", ALPHA)[0] == 0
+    code, data = rota("track", "cancel", "meas-b", "--target", ALPHA)
     assert (code, data["error"]) == (REFUSED, "refused")
-    code, data = orch("track", "accept", "agg-c", "--target", ALPHA)
+    code, data = rota("track", "accept", "agg-c", "--target", ALPHA)
     assert (code, data["error"]) == (REFUSED, "refused")
     with db(env) as conn:
         meas = tracking.get_record(conn, ALPHA, "meas-b")
         agg = tracking.get_record(conn, ALPHA, "agg-c")
     assert meas.accepted_at is not None and meas.cancelled_at is None
     assert agg.cancelled_at is not None and agg.accepted_at is None
-    code, data = orch("track", "status", "--target", ALPHA)
+    code, data = rota("track", "status", "--target", ALPHA)
     assert code == 0
     assert (data["accepted"], data["cancelled"]) == (1, 1)
 
@@ -574,8 +574,8 @@ def test_cancel_and_accept_refuse_each_other(orch: Call, env: Path) -> None:
 # status
 
 
-def test_status_before_an_import(orch: Call, env: Path) -> None:
-    assert orch("track", "status", "--target", ALPHA) == (
+def test_status_before_an_import(rota: Call, env: Path) -> None:
+    assert rota("track", "status", "--target", ALPHA) == (
         0,
         {
             "ok": True,
@@ -592,9 +592,9 @@ def test_status_before_an_import(orch: Call, env: Path) -> None:
 
 
 def test_status_summarises_records_failures_and_the_last_run(
-    orch: Call, env: Path, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    def no_token(orch_home: Path, secrets: list[str]) -> str:
+    def no_token(rota_home: Path, secrets: list[str]) -> str:
         raise AssertionError("status reads only")
 
     monkeypatch.setattr(credentials, "issue_token", no_token)
@@ -608,7 +608,7 @@ def test_status_summarises_records_failures_and_the_last_run(
             )
         tracking.record_run(conn, target=ALPHA, at=at, error=None)
         tracking.record_run(conn, target=ALPHA, at=at, error="records_failed")
-    code, data = orch("track", "status", "--target", ALPHA)
+    code, data = rota("track", "status", "--target", ALPHA)
     assert code == 0
     assert data == {
         "ok": True,
@@ -632,12 +632,12 @@ def test_status_summarises_records_failures_and_the_last_run(
 # Plan files after import, bind and accept, and with TODO.md
 
 
-def plan_file(orch_home: Path, target: str = ALPHA, key: str = "G01") -> Path:
-    return config.target_paths(orch_home, target).plans / f"{key}.md"
+def plan_file(rota_home: Path, target: str = ALPHA, key: str = "G01") -> Path:
+    return config.target_paths(rota_home, target).plans / f"{key}.md"
 
 
-def add_task(orch_home: Path, task_id: str, state: TaskState) -> None:
-    with db(orch_home) as conn:
+def add_task(rota_home: Path, task_id: str, state: TaskState) -> None:
+    with db(rota_home) as conn:
         store.insert_task(
             conn,
             Task(
@@ -655,12 +655,12 @@ def add_task(orch_home: Path, task_id: str, state: TaskState) -> None:
         )
 
 
-def import_beta(orch_home: Path) -> None:
+def import_beta(rota_home: Path) -> None:
     data = json.loads(tracking_text("owner/beta"))
     data.update(target=BETA, tasks={}, aliases={})
-    path = orch_home / "beta.json"
+    path = rota_home / "beta.json"
     write(path, json.dumps(data, ensure_ascii=False))
-    with db(orch_home) as conn:
+    with db(rota_home) as conn:
         tracking.import_file(conn, path, target=BETA, at="2026-11-18T00:00:00+00:00")
 
 
@@ -672,13 +672,13 @@ class PlanSpy:
         monkeypatch.setattr(plans, "refresh_plans", self)
 
     def __call__(
-        self, conn: sqlite3.Connection, orch_home: Path, target: str, now: datetime
+        self, conn: sqlite3.Connection, rota_home: Path, target: str, now: datetime
     ) -> tuple[tuple[str, ...], tuple[str, ...]]:
         assert now.utcoffset() is not None
         self.calls.append(target)
         if target in self.fail:
             raise self.fail[target]
-        return self.real(conn, orch_home, target, now)
+        return self.real(conn, rota_home, target, now)
 
 
 @pytest.fixture
@@ -686,20 +686,20 @@ def plan_spy(monkeypatch: pytest.MonkeyPatch) -> PlanSpy:
     return PlanSpy(monkeypatch)
 
 
-def test_import_writes_the_plan_files(orch: Call, env: Path, plan_spy: PlanSpy) -> None:
+def test_import_writes_the_plan_files(rota: Call, env: Path, plan_spy: PlanSpy) -> None:
     tracking_file(env)
-    assert orch("track", "import", "--target", ALPHA)[0] == 0
+    assert rota("track", "import", "--target", ALPHA)[0] == 0
     assert plan_spy.calls == [ALPHA]
     text = plan_file(env).read_text(encoding="utf-8")
     assert text.startswith("# 계획: G01\n")
     assert "- 작업 미등록: task-a\n" in text
 
 
-def test_bind_rewrites_the_plan_file(orch: Call, env: Path, plan_spy: PlanSpy) -> None:
+def test_bind_rewrites_the_plan_file(rota: Call, env: Path, plan_spy: PlanSpy) -> None:
     imported(env)
     add_task(env, "m-new", TaskState.QUEUED)
     assert not plan_file(env).exists()
-    assert orch("track", "bind", "m-new", "agg-c", "--target", ALPHA)[0] == 0
+    assert rota("track", "bind", "m-new", "agg-c", "--target", ALPHA)[0] == 0
     assert plan_spy.calls == [ALPHA]
     text = plan_file(env).read_text(encoding="utf-8")
     assert "| m-new queued L2/B |" in text
@@ -707,15 +707,15 @@ def test_bind_rewrites_the_plan_file(orch: Call, env: Path, plan_spy: PlanSpy) -
 
 
 def test_accept_removes_the_plan_of_a_finished_group(
-    orch: Call, env: Path, plan_spy: PlanSpy
+    rota: Call, env: Path, plan_spy: PlanSpy
 ) -> None:
     imported(env)
     add_task(env, "m-a", TaskState.CLOSED)
     write(plan_file(env), "old")
-    assert orch("track", "accept", "meas-b", "--target", ALPHA)[0] == 0
+    assert rota("track", "accept", "meas-b", "--target", ALPHA)[0] == 0
     text = plan_file(env).read_text(encoding="utf-8")
     assert "| agg-c |" in text and "| meas-b |" not in text
-    assert orch("track", "accept", "agg-c", "--target", ALPHA)[0] == 0
+    assert rota("track", "accept", "agg-c", "--target", ALPHA)[0] == 0
     assert not plan_file(env).exists()
     assert plan_spy.calls == [ALPHA, ALPHA]
 
@@ -730,7 +730,7 @@ def test_accept_removes_the_plan_of_a_finished_group(
     ],
 )
 def test_a_failed_plan_refresh_only_warns(
-    orch: Call,
+    rota: Call,
     env: Path,
     plan_spy: PlanSpy,
     capsys: pytest.CaptureFixture[str],
@@ -741,7 +741,7 @@ def test_a_failed_plan_refresh_only_warns(
     else:
         imported(env)
     plan_spy.fail[ALPHA] = OSError("disk\nfull")
-    code, data = orch(*args, "--target", ALPHA)
+    code, data = rota(*args, "--target", ALPHA)
     assert (code, data["ok"], data["target"]) == (0, True, ALPHA)
     err = capsys.readouterr().err
     assert "계획 파일 갱신 실패: disk full\n" in err
@@ -751,38 +751,38 @@ def test_a_failed_plan_refresh_only_warns(
 
 
 def test_cancel_removes_the_plan_of_a_finished_group(
-    orch: Call, env: Path, plan_spy: PlanSpy
+    rota: Call, env: Path, plan_spy: PlanSpy
 ) -> None:
     imported(env)
     add_task(env, "m-a", TaskState.CLOSED)
     write(plan_file(env), "old")
-    assert orch("track", "cancel", "meas-b", "--target", ALPHA)[0] == 0
+    assert rota("track", "cancel", "meas-b", "--target", ALPHA)[0] == 0
     text = plan_file(env).read_text(encoding="utf-8")
     assert "| agg-c |" in text and "| meas-b |" not in text
-    assert orch("track", "accept", "agg-c", "--target", ALPHA)[0] == 0
+    assert rota("track", "accept", "agg-c", "--target", ALPHA)[0] == 0
     assert not plan_file(env).exists()
     assert plan_spy.calls == [ALPHA, ALPHA]
 
 
 def test_refusals_and_sync_leave_the_plans_alone(
-    orch: Call, env: Path, plan_spy: PlanSpy, fake_sync: FakeSync
+    rota: Call, env: Path, plan_spy: PlanSpy, fake_sync: FakeSync
 ) -> None:
     imported(env)
-    assert orch("track", "accept", "nope", "--target", ALPHA)[0] == REFUSED
-    assert orch("track", "cancel", "nope", "--target", ALPHA)[0] == REFUSED
-    assert orch("track", "sync", "--target", ALPHA)[0] == 0
-    assert orch("track", "status", "--target", ALPHA)[0] == 0
+    assert rota("track", "accept", "nope", "--target", ALPHA)[0] == REFUSED
+    assert rota("track", "cancel", "nope", "--target", ALPHA)[0] == REFUSED
+    assert rota("track", "sync", "--target", ALPHA)[0] == 0
+    assert rota("track", "status", "--target", ALPHA)[0] == 0
     assert plan_spy.calls == []
     assert not plan_file(env).exists()
 
 
 def test_todo_refresh_writes_every_tracked_target(
-    orch: Call, env: Path, plan_spy: PlanSpy
+    rota: Call, env: Path, plan_spy: PlanSpy
 ) -> None:
     imported(env)
     import_beta(env)
     add_task(env, "m-a", TaskState.PR_OPEN)
-    code, data = orch("next")
+    code, data = rota("next")
     assert code == 0, data
     assert plan_spy.calls == [ALPHA, BETA]
     assert "| m-a pr_open L2/B |" in plan_file(env).read_text(encoding="utf-8")
@@ -791,7 +791,7 @@ def test_todo_refresh_writes_every_tracked_target(
 
 
 def test_one_failed_plan_target_does_not_stop_the_others(
-    orch: Call,
+    rota: Call,
     env: Path,
     plan_spy: PlanSpy,
     capsys: pytest.CaptureFixture[str],
@@ -800,7 +800,7 @@ def test_one_failed_plan_target_does_not_stop_the_others(
     import_beta(env)
     add_task(env, "m-a", TaskState.PREPARED)
     plan_spy.fail[ALPHA] = OSError("disk full")
-    assert orch("next")[0] == 0
+    assert rota("next")[0] == 0
     assert plan_spy.calls == [ALPHA, BETA]
     assert plan_file(env, BETA).is_file()
     assert not plan_file(env).exists()

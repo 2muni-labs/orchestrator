@@ -4,13 +4,13 @@ import dataclasses
 
 import pytest
 
-from orch import results
-from orch.models import FailureReason, Outcome
-from orch.results import TaskResult
-from orch.runner import append_note
+from rota import results
+from rota.models import FailureReason, Outcome
+from rota.results import TaskResult
+from rota.runner import append_note
 
 LIMIT = results.SUMMARY_LIMIT
-NOTE = "프록시가 연결 1건을 거부했습니다: ~/.orch/x/logs/t.1.proxy.log"
+NOTE = "프록시가 연결 1건을 거부했습니다: ~/.rota/x/logs/t.1.proxy.log"
 
 
 def make(summary: str = "요약", unresolved: tuple[str, ...] = ()) -> TaskResult:
@@ -24,7 +24,7 @@ def make(summary: str = "요약", unresolved: tuple[str, ...] = ()) -> TaskResul
         verification_command="fake verify",
         verification_passed=True,
         unresolved=unresolved,
-        log_path="~/.orch/x/logs/t.1.log",
+        log_path="~/.rota/x/logs/t.1.log",
     )
 
 

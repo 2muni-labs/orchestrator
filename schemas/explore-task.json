@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "orch explore task draft",
-  "description": "The final message of orch explore --form task (ADR 0040). orch also checks that explore_id equals the question id, that each claim path names a regular file inside --dir and each line is within that file, that each depends_on item is a valid task id, and that no modify item is absolute, has an empty, '.' or '..' part, or is 'tests' or under 'tests/'.",
+  "title": "rota explore task draft",
+  "description": "The final message of rota explore --form task (ADR 0040). rota also checks that explore_id equals the question id, that each claim path names a regular file inside --dir and each line is within that file, that each depends_on item is a valid task id, and that no modify item is absolute, has an empty, '.' or '..' part, or is 'tests' or under 'tests/'.",
   "type": "object",
   "additionalProperties": false,
   "required": [

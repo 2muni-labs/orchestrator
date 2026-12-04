@@ -1,6 +1,6 @@
-"""orch upgrade: automatic resume of stale idle main sessions, and the #689 fixes.
+"""rota upgrade: automatic resume of stale idle main sessions, and the #689 fixes.
 
-tmux, ps and the installed orch are fakes; git runs for real with frozen dates.
+tmux, ps and the installed rota are fakes; git runs for real with frozen dates.
 """
 # ruff: noqa: F811 - fixtures imported from test_upgrade are used as parameters
 
@@ -15,10 +15,10 @@ from pathlib import Path
 
 import pytest
 
-from orch import store, upgrade
-from orch.models import Grade, Lane, Task, TaskState
-from orch.terminal import PaneRecord, record_path, save_record
-from orch.upgrade import (
+from rota import store, upgrade
+from rota.models import Grade, Lane, Task, TaskState
+from rota.terminal import PaneRecord, record_path, save_record
+from rota.upgrade import (
     OPEN_TIMEOUT_SEC,
     PS,
     RESUME_CONFIRM,
@@ -39,7 +39,7 @@ from orch.upgrade import (
 from test_upgrade import (  # noqa: F401
     NOW,
     OLD,
-    ORCH,
+    ROTA,
     UV,
     Call,
     Repos,
@@ -47,8 +47,8 @@ from test_upgrade import (  # noqa: F401
     conn,
     git,
     isolated_git,
-    orch_home,
     repos,
+    rota_home,
     world,
 )
 
@@ -116,7 +116,7 @@ def test_rules_changed_at_is_the_last_rule_commit_on_main(
     repos: Repos, monkeypatch: pytest.MonkeyPatch, path: str
 ) -> None:
     dated_commit(repos, monkeypatch, path, "2026-11-20T10:00:00+00:00")
-    dated_commit(repos, monkeypatch, "src/orch/x.py", "2026-11-25T10:00:00+00:00")
+    dated_commit(repos, monkeypatch, "src/rota/x.py", "2026-11-25T10:00:00+00:00")
     assert rules_changed_at(repos.hub) == datetime.fromisoformat(
         "2026-11-20T10:00:00+00:00"
     )
@@ -144,7 +144,7 @@ def test_a_directory_that_is_not_a_repository_is_none(tmp_path: Path) -> None:
     assert rules_changed_at(tmp_path / "plain") is None
 
 
-# Fake tmux, ps and orch open
+# Fake tmux, ps and rota open
 
 
 @dataclass
@@ -162,7 +162,7 @@ class Session:
 
 @dataclass
 class SessionRunner:
-    """Answers tmux, ps and orch open; hands every other call to the upgrade fake."""
+    """Answers tmux, ps and rota open; hands every other call to the upgrade fake."""
 
     inner: object
     sessions: dict[str, Session] = field(default_factory=dict)
@@ -183,7 +183,7 @@ class SessionRunner:
                     item.pane,
                     FORMAT,
                 ]:
-                    session = item.session or f"orch-{name}"
+                    session = item.session or f"rota-{name}"
                     out = f"{session} {item.pid} {item.dead}\n"
                     return subprocess.CompletedProcess(args, item.display_code, out, "")
             return subprocess.CompletedProcess(args, 1, "", "can't find pane")
@@ -195,7 +195,7 @@ class SessionRunner:
                         args, item.ps_code, f"   {item.etime}\n", ""
                     )
             return subprocess.CompletedProcess(args, 1, "", "")
-        if args[0] == str(ORCH) and args[1:2] == ["open"]:
+        if args[0] == str(ROTA) and args[1:2] == ["open"]:
             self.calls.append(Call(args, timeout, input))
             item = self.sessions[args[2]]
             if item.open_error is not None:
@@ -240,8 +240,8 @@ def wait(
     )
 
 
-def write_handoff(orch_home: Path, target: str, at: datetime) -> Path:
-    path = orch_home / target / "handoff.md"
+def write_handoff(rota_home: Path, target: str, at: datetime) -> Path:
+    path = rota_home / target / "handoff.md"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("# 인계\n", encoding="utf-8")
     os.utime(path, (at.timestamp(), at.timestamp()))
@@ -250,11 +250,11 @@ def write_handoff(orch_home: Path, target: str, at: datetime) -> Path:
 
 def make_due(world: World, runner: SessionRunner, target: str, pane: str) -> Session:
     """A stale session that finished its bundle and has waited idle for 15 minutes."""
-    root = world.orch_home / target
-    save_record(record_path(root), PaneRecord(f"orch-{target}", pane, ("%90",)))
+    root = world.rota_home / target
+    save_record(record_path(root), PaneRecord(f"rota-{target}", pane, ("%90",)))
     item = Session(pane=pane, pid=str(4000 + len(runner.sessions)))
     runner.sessions[target] = item
-    write_handoff(world.orch_home, target, NOW - timedelta(minutes=30))
+    write_handoff(world.rota_home, target, NOW - timedelta(minutes=30))
     wait(world.conn, target)
     return item
 
@@ -329,12 +329,12 @@ def test_a_session_started_after_the_install_is_not_stale(
     assert due(world, runner, installed_at=installed_at) is False
 
 
-def test_without_tmux_or_orch_nothing_is_due(
+def test_without_tmux_or_rota_nothing_is_due(
     world: World, runner: SessionRunner
 ) -> None:
     make_due(world, runner, "sample", "%3")
     env = session_env(world, runner, "sample")
-    for missing in ({"tmux": None}, {"orch": None}):
+    for missing in ({"tmux": None}, {"rota": None}):
         assert (
             resume_due(
                 world.conn,
@@ -351,7 +351,7 @@ def test_without_tmux_or_orch_nothing_is_due(
 
 def test_no_terminal_record_is_not_due(world: World, runner: SessionRunner) -> None:
     make_due(world, runner, "sample", "%3")
-    record_path(world.orch_home / "sample").unlink()
+    record_path(world.rota_home / "sample").unlink()
     assert due(world, runner) is False
 
 
@@ -359,7 +359,7 @@ def test_a_broken_terminal_record_is_not_due(
     world: World, runner: SessionRunner
 ) -> None:
     make_due(world, runner, "sample", "%3")
-    record_path(world.orch_home / "sample").write_text("{", encoding="utf-8")
+    record_path(world.rota_home / "sample").write_text("{", encoding="utf-8")
     assert due(world, runner) is False
 
 
@@ -367,7 +367,7 @@ def test_a_record_of_another_session_is_not_due(
     world: World, runner: SessionRunner
 ) -> None:
     make_due(world, runner, "sample", "%3")
-    save_record(record_path(world.orch_home / "sample"), PaneRecord("orch-other", "%3"))
+    save_record(record_path(world.rota_home / "sample"), PaneRecord("rota-other", "%3"))
     assert due(world, runner) is False
 
 
@@ -376,7 +376,7 @@ def test_a_record_of_another_session_is_not_due(
     [
         {"display_code": 1},
         {"dead": "1"},
-        {"session": "orch-other"},
+        {"session": "rota-other"},
         {"pid": "x"},
         {"ps_code": 1},
         {"etime": "garbage"},
@@ -393,7 +393,7 @@ def test_a_pane_that_cannot_be_read_is_not_due(
 
 def test_a_missing_handoff_is_not_due(world: World, runner: SessionRunner) -> None:
     make_due(world, runner, "sample", "%3")
-    (world.orch_home / "sample" / "handoff.md").unlink()
+    (world.rota_home / "sample" / "handoff.md").unlink()
     assert due(world, runner) is False
 
 
@@ -401,13 +401,13 @@ def test_a_handoff_older_than_the_session_is_not_due(
     world: World, runner: SessionRunner
 ) -> None:
     make_due(world, runner, "sample", "%3")
-    write_handoff(world.orch_home, "sample", STARTED - timedelta(seconds=1))
+    write_handoff(world.rota_home, "sample", STARTED - timedelta(seconds=1))
     assert due(world, runner) is False
 
 
 def test_a_handoff_directory_is_not_due(world: World, runner: SessionRunner) -> None:
     make_due(world, runner, "sample", "%3")
-    path = world.orch_home / "sample" / "handoff.md"
+    path = world.rota_home / "sample" / "handoff.md"
     path.unlink()
     path.mkdir()
     assert due(world, runner) is False
@@ -506,8 +506,8 @@ def test_resume_sessions_opens_every_due_target_in_name_order(
     resumed = resume_sessions(world.conn, env, installed_at=NOW - timedelta(minutes=50))
     assert resumed == (("alpha", "zeta"), ())
     assert runner.opens() == [
-        [str(ORCH), "open", "alpha", "--resume", "--no-attach"],
-        [str(ORCH), "open", "zeta", "--resume", "--no-attach"],
+        [str(ROTA), "open", "alpha", "--resume", "--no-attach"],
+        [str(ROTA), "open", "zeta", "--resume", "--no-attach"],
     ]
     assert {call.timeout for call in runner.calls if call.args[1:2] == ["open"]} == {
         OPEN_TIMEOUT_SEC
@@ -519,7 +519,7 @@ def test_a_refused_or_failed_open_is_left_out(
 ) -> None:
     make_due(world, runner, "alpha", "%3").open_code = 64
     make_due(world, runner, "beta", "%4").open_error = subprocess.TimeoutExpired(
-        ["orch"], OPEN_TIMEOUT_SEC
+        ["rota"], OPEN_TIMEOUT_SEC
     )
     make_due(world, runner, "gamma", "%5")
     env = session_env(world, runner, "alpha", "beta", "gamma")
@@ -537,7 +537,7 @@ def test_resume_sessions_reports_stale_sessions_it_left(
     make_due(world, runner, "typing", "%4")
     wait(world.conn, "typing", kind="wait_end", note="user_prompt_submit")
     make_due(world, runner, "nohandoff", "%5")
-    (world.orch_home / "nohandoff" / "handoff.md").unlink()
+    (world.rota_home / "nohandoff" / "handoff.md").unlink()
     make_due(world, runner, "fresh", "%6").etime = "05:00"
     make_due(world, runner, "gone", "%7").display_code = 1
     env = session_env(world, runner, "busy", "typing", "nohandoff", "fresh", "gone")
@@ -590,7 +590,7 @@ def test_an_install_resumes_the_stale_idle_session(
     assert report.stale == ()
     assert world.notes == []
     assert world.record()["last"]["resumed"] == ["sample"]
-    assert runner.opens() == [[str(ORCH), "open", "sample", "--resume", "--no-attach"]]
+    assert runner.opens() == [[str(ROTA), "open", "sample", "--resume", "--no-attach"]]
 
 
 def test_a_run_without_a_new_tag_uses_the_recorded_install_time(
@@ -647,7 +647,7 @@ def test_a_held_lock_resumes_nothing(world: World, runner: SessionRunner) -> Non
     import fcntl
 
     make_due(world, runner, "sample", "%3")
-    with (world.orch_home / "upgrade.lock").open("a") as stream:
+    with (world.rota_home / "upgrade.lock").open("a") as stream:
         fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
         report = run_with(world, runner, "sample")
     assert report.reason == "locked"
@@ -768,7 +768,7 @@ def test_an_installed_version_that_is_not_x_y_z_fails_early(
         world.conn, env, auto=True, enabled=True, tag=None, dry_run=False
     )
     assert (report.outcome, report.reason) == (UpgradeOutcome.FAILED, "bad_version")
-    assert not (world.orch_home / "upgrade.lock").exists()
+    assert not (world.rota_home / "upgrade.lock").exists()
     assert not world.record_path.exists()
     assert world.pauses() == []
     disabled = run_upgrade(
@@ -981,7 +981,7 @@ def test_a_held_lock_checks_nothing(world: World, runner: SessionRunner) -> None
     import fcntl
 
     spawned(world.conn, "alpha", NOW - timedelta(minutes=30))
-    with (world.orch_home / "upgrade.lock").open("a") as stream:
+    with (world.rota_home / "upgrade.lock").open("a") as stream:
         fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
         report = run_with(world, runner, "alpha")
     assert report.stuck == ()
@@ -1097,7 +1097,7 @@ def test_a_bundle_end_still_needs_a_newer_handoff(
     world: World, runner: SessionRunner
 ) -> None:
     make_bundle_due(world, runner, "sample", "%3")
-    write_handoff(world.orch_home, "sample", STARTED - timedelta(minutes=1))
+    write_handoff(world.rota_home, "sample", STARTED - timedelta(minutes=1))
     assert fresh(world, runner) is False
 
 
@@ -1123,7 +1123,7 @@ def test_resume_sessions_resumes_a_fresh_session_after_its_bundle_end(
     make_bundle_due(world, runner, "sample", "%3")
     env = session_env(world, runner, "sample")
     assert resume_sessions(world.conn, env, installed_at=None) == (("sample",), ())
-    assert runner.opens() == [[str(ORCH), "open", "sample", "--resume", "--no-attach"]]
+    assert runner.opens() == [[str(ROTA), "open", "sample", "--resume", "--no-attach"]]
     assert [row[1] for row in main_events(world.conn, "resume_spawned")] == ["sample"]
 
 
@@ -1168,7 +1168,7 @@ def test_resume_only_resumes_after_a_bundle_end_without_uv(
         started_at=NOW.isoformat(),
         resumed=("sample",),
     )
-    assert runner.opens() == [[str(ORCH), "open", "sample", "--resume", "--no-attach"]]
+    assert runner.opens() == [[str(ROTA), "open", "sample", "--resume", "--no-attach"]]
 
 
 def test_resume_only_reads_the_install_time_from_the_record(
@@ -1253,8 +1253,8 @@ def test_resume_only_does_nothing_of_an_upgrade(
     assert world.record_path.read_bytes() == before
     assert world.pauses() == []
     assert world.notes == []
-    assert [call.args[:2] for call in runner.calls if call.args[0] == str(ORCH)] == [
-        [str(ORCH), "open"]
+    assert [call.args[:2] for call in runner.calls if call.args[0] == str(ROTA)] == [
+        [str(ROTA), "open"]
     ]
 
 
@@ -1285,7 +1285,7 @@ def test_resume_only_with_a_held_lock_is_busy(
 
     make_bundle_due(world, runner, "sample", "%3")
     spawned(world.conn, "alpha", NOW - timedelta(minutes=30))
-    with (world.orch_home / "upgrade.lock").open("a") as stream:
+    with (world.rota_home / "upgrade.lock").open("a") as stream:
         fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
         report = resume_only(world, runner, "sample", "alpha")
     assert (report.outcome, report.reason) == (UpgradeOutcome.BUSY, "locked")
@@ -1298,5 +1298,5 @@ def test_resume_only_releases_the_lock(world: World, runner: SessionRunner) -> N
     import fcntl
 
     resume_only(world, runner, "sample")
-    with (world.orch_home / "upgrade.lock").open("a") as stream:
+    with (world.rota_home / "upgrade.lock").open("a") as stream:
         fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)

@@ -4,11 +4,11 @@ from pathlib import Path
 
 import pytest
 
-from orch import gate, github, gitops, results, sandbox, scheduler, store
-from orch.config import Limits, Target, TargetPaths, ensure_target
-from orch.github import PullRequestStatus
-from orch.gitops import create_worktree, fetch
-from orch.lifecycle import (
+from rota import gate, github, gitops, results, sandbox, scheduler, store
+from rota.config import Limits, Target, TargetPaths, ensure_target
+from rota.github import PullRequestStatus
+from rota.gitops import create_worktree, fetch
+from rota.lifecycle import (
     LifecycleError,
     discard_task,
     prepare_task,
@@ -16,7 +16,7 @@ from orch.lifecycle import (
     retry_task,
     settle_run,
 )
-from orch.models import (
+from rota.models import (
     Effort,
     FailureReason,
     Finding,
@@ -32,9 +32,9 @@ from orch.models import (
     TaskState,
     Verdict,
 )
-from orch.scheduler import Decision
-from orch.store import add_locks, connect, get_task, insert_task, list_locks
-from orch.taskfile import parse_task
+from rota.scheduler import Decision
+from rota.store import add_locks, connect, get_task, insert_task, list_locks
+from rota.taskfile import parse_task
 
 TASK = "feat-x"
 BRANCH = "task/feat-x"
@@ -964,12 +964,12 @@ def test_retry_returns_the_worktree_to_the_test_commit(
 ) -> None:
     write(worktree / "src" / "app.py", "changed\n")
     write(worktree / "src" / "new.py")
-    write(worktree / ".orch-result.json", "{}")
+    write(worktree / ".rota-result.json", "{}")
     retry(conn, paths)
     assert git(worktree, "rev-parse", "HEAD") == test_sha
     assert (worktree / "src" / "app.py").read_text(encoding="utf-8") == "base\n"
     assert not (worktree / "src" / "new.py").exists()
-    assert not (worktree / ".orch-result.json").exists()
+    assert not (worktree / ".rota-result.json").exists()
 
 
 @pytest.mark.usefixtures("failed_task")
@@ -1283,12 +1283,12 @@ def test_resume_resets_by_default(
     add_task(conn, state=state, worktree=worktree, test_sha=test_sha)
     write(worktree / "src" / "app.py", "partial\n")
     write(worktree / "src" / "new.py")
-    write(worktree / ".orch-result.json", "{}")
+    write(worktree / ".rota-result.json", "{}")
     assert resume(conn, paths) == Decision(state=TaskState.RESERVED)
     assert git(worktree, "rev-parse", "HEAD") == test_sha
     assert (worktree / "src" / "app.py").read_text(encoding="utf-8") == "base\n"
     assert not (worktree / "src" / "new.py").exists()
-    assert not (worktree / ".orch-result.json").exists()
+    assert not (worktree / ".rota-result.json").exists()
 
 
 @pytest.mark.parametrize("state", STOPPED)

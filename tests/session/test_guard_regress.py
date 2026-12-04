@@ -39,12 +39,12 @@ def _forbid_real_claude(method_name: str) -> Callable[..., object]:
 
 @pytest.fixture(autouse=True)
 def isolated(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    """Fix HOME, ORCH_HOME and ORCH_HUB under tmp_path; fail on real ~/.claude."""
+    """Fix HOME, ROTA_HOME and ROTA_HUB under tmp_path; fail on real ~/.claude."""
     home = tmp_path / "home"
     home.mkdir()
     monkeypatch.setenv("HOME", str(home))
-    monkeypatch.setenv("ORCH_HOME", str(home / ".orch"))
-    monkeypatch.delenv("ORCH_HUB", raising=False)
+    monkeypatch.setenv("ROTA_HOME", str(home / ".rota"))
+    monkeypatch.delenv("ROTA_HUB", raising=False)
     for name in ("open", "glob", "is_dir", "exists", "iterdir", "read_text"):
         monkeypatch.setattr(pathlib.Path, name, _forbid_real_claude(name))
     return home
@@ -59,7 +59,7 @@ def fixed_home(isolated: Path, monkeypatch: pytest.MonkeyPatch) -> str:
     """
     home = "/Users/someone"
     monkeypatch.setenv("HOME", home)
-    monkeypatch.setenv("ORCH_HOME", f"{home}/.orch")
+    monkeypatch.setenv("ROTA_HOME", f"{home}/.rota")
     return home
 
 
@@ -159,7 +159,7 @@ def test_summary_counts_unique_commands_per_decision_and_reason(
             _bash("codex exec a"),
             _bash("codex exec b"),
             _bash("git push --force origin x"),
-            _bash("orch resume 3"),
+            _bash("rota resume 3"),
             _bash("ls"),
         ],
     )
@@ -172,7 +172,7 @@ def test_summary_counts_unique_commands_per_decision_and_reason(
     assert sorted(lines[2:]) == sorted(
         [
             "  ask x1: 작업을 재개하려면 사용자 확인이 필요합니다.",
-            "  deny x2: Codex 직접 실행은 차단합니다. orch를 사용하세요.",
+            "  deny x2: Codex 직접 실행은 차단합니다. rota를 사용하세요.",
             "  deny x1: Git 강제 푸시는 차단합니다.",
         ]
     )
@@ -204,7 +204,7 @@ def test_show_prints_flagged_commands_with_home_replaced(
     )
     code, out, _ = _run(capsys, ["--transcripts", str(directory), "--show"])
     assert code == 0
-    assert "--- deny: Codex 직접 실행은 차단합니다. orch를 사용하세요." in out
+    assert "--- deny: Codex 직접 실행은 차단합니다. rota를 사용하세요." in out
     assert "~/bin/codex exec marker-abc" in out
     assert fixed_home not in out
     assert "allowed" not in out
@@ -232,16 +232,16 @@ def test_show_withholds_lines_with_secrets(
     assert code == 0
     assert token not in out
     assert out.splitlines()[-1] == "[withheld: secret] executables: codex"
-    assert "--- deny: Codex 직접 실행은 차단합니다. orch를 사용하세요." in out
+    assert "--- deny: Codex 직접 실행은 차단합니다. rota를 사용하세요." in out
 
 
 def test_safe_withholds_residual_paths(isolated: Path) -> None:
     assert (
-        gr.safe("cat /Users/someone/x", home=isolated, orch_home=isolated / ".orch")
+        gr.safe("cat /Users/someone/x", home=isolated, rota_home=isolated / ".rota")
         == "[withheld by redact]"
     )
     assert (
-        gr.safe(f"cat {isolated}/x", home=isolated, orch_home=isolated / ".orch")
+        gr.safe(f"cat {isolated}/x", home=isolated, rota_home=isolated / ".rota")
         == "cat ~/x"
     )
 
@@ -287,26 +287,26 @@ def test_transcript_dir_encodes_every_non_alphanumeric_character() -> None:
     assert gr.transcript_dir(
         Path("/Users/a.b/Repositories/my_repo"), Path("/h")
     ) == Path("/h/.claude/projects/-Users-a-b-Repositories-my-repo")
-    assert gr.transcript_dir(Path("/x/orch-1"), Path("/h")) == Path(
-        "/h/.claude/projects/-x-orch-1"
+    assert gr.transcript_dir(Path("/x/rota-1"), Path("/h")) == Path(
+        "/h/.claude/projects/-x-rota-1"
     )
 
 
-def test_default_directory_follows_orch_hub(
+def test_default_directory_follows_rota_hub(
     isolated: Path,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     # One directory name holds the whole path, so a path under tmp_path can be too long.
     hub = Path("/sample/hub")
-    monkeypatch.setenv("ORCH_HUB", str(hub))
+    monkeypatch.setenv("ROTA_HUB", str(hub))
     _write(gr.transcript_dir(hub, isolated), "a.jsonl", [_bash("ls")])
     code, out, _ = _run(capsys, [])
     assert code == 0
     assert out.splitlines()[0] == "commands: 1, unique: 1"
 
 
-def test_default_directory_without_orch_hub_is_the_script_repository(
+def test_default_directory_without_rota_hub_is_the_script_repository(
     isolated: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     code, _, err = _run(capsys, [])

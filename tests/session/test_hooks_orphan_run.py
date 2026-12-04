@@ -8,10 +8,10 @@ from pathlib import Path
 
 import pytest
 
-from orch import hooks, runner, store
-from orch.hooks import recover
-from orch.models import FailureReason, Outcome, Run, TaskState
-from orch.results import TaskResult, substitute_result
+from rota import hooks, runner, store
+from rota.hooks import recover
+from rota.models import FailureReason, Outcome, Run, TaskState
+from rota.results import TaskResult, substitute_result
 from test_hooks import (  # noqa: F401 - fixtures used by name
     NOW,
     add_run,
@@ -19,7 +19,7 @@ from test_hooks import (  # noqa: F401 - fixtures used by name
     conn,
     dead,
     live,
-    orch_home,
+    rota_home,
     state,
 )
 
@@ -97,7 +97,7 @@ def test_recover_leaves_the_run_of_a_task_that_moved_meanwhile(
     add_run(conn, "a")
 
     def moved(pid: int, started_at: str) -> bool:
-        store.transition(conn, "a", TaskState.RUNNING, TaskState.JUDGING, actor="orch")
+        store.transition(conn, "a", TaskState.RUNNING, TaskState.JUDGING, actor="rota")
         return False
 
     assert recover(conn, now=NOW, alive=moved) == ()
@@ -154,14 +154,14 @@ def test_the_liveness_check_runs_outside_a_transaction(
 def test_a_late_runner_cannot_move_a_resumed_task(
     conn: sqlite3.Connection, tmp_path: Path
 ) -> None:
-    """The old orch run ends after the task was orphaned and started again."""
+    """The old rota run ends after the task was orphaned and started again."""
     add_task(conn, "a", TaskState.RUNNING)
     add_run(conn, "a")
     old = only_run(conn, "a").run_id
     assert old is not None
     recover(conn, now=NOW, alive=dead)
-    store.transition(conn, "a", TaskState.ORPHANED, TaskState.RESERVED, actor="orch")
-    store.transition(conn, "a", TaskState.RESERVED, TaskState.RUNNING, actor="orch")
+    store.transition(conn, "a", TaskState.ORPHANED, TaskState.RESERVED, actor="rota")
+    store.transition(conn, "a", TaskState.RESERVED, TaskState.RUNNING, actor="rota")
     add_run(conn, "a")
 
     def substitute(reason: FailureReason | None, summary: str) -> TaskResult:

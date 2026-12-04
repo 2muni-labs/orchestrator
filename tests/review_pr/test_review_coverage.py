@@ -8,10 +8,10 @@ from pathlib import Path
 
 import pytest
 
-from orch import gitops, results, review, store
-from orch.config import Target, TargetPaths
-from orch.models import Coverage, Review, Reviewer, TaskState, Verdict
-from orch.review import (
+from rota import gitops, results, review, store
+from rota.config import Target, TargetPaths
+from rota.models import Coverage, Review, Reviewer, TaskState, Verdict
+from rota.review import (
     ReviewFlowError,
     ReviewOutcome,
     ReviewRun,
@@ -87,7 +87,7 @@ def save(
         text,
         paths=paths,
         home=home,
-        orch_home=home / ".orch",
+        rota_home=home / ".rota",
         target=target,
         main_ref=MAIN_REF,
     )
@@ -265,7 +265,7 @@ def codex(
         model="gpt-6.1-sol",
         effort="high",
         home=home,
-        orch_home=home / ".orch",
+        rota_home=home / ".rota",
     )
 
 
@@ -293,7 +293,7 @@ def test_a_codex_pass_with_coverage_is_saved(
     worktree: Path,
 ) -> None:
     coverage = json.dumps(items(*BOTH))
-    result = codex(conn, repo, paths, home, "review_cover", ORCH_FAKE_COVERAGE=coverage)
+    result = codex(conn, repo, paths, home, "review_cover", ROTA_FAKE_COVERAGE=coverage)
     assert (result.outcome, result.state) == (ReviewOutcome.SAVED, TaskState.READY)
 
 
@@ -306,7 +306,7 @@ def test_codex_is_told_the_changed_safety_files(
     tmp_path: Path,
 ) -> None:
     args_file = tmp_path / "args.json"
-    codex(conn, repo, paths, home, "review_args", ORCH_FAKE_ARGS_FILE=str(args_file))
+    codex(conn, repo, paths, home, "review_args", ROTA_FAKE_ARGS_FILE=str(args_file))
     seen = json.loads(args_file.read_text(encoding="utf-8"))
     assert seen["stdin"] == review_prompt(
         TASK,
@@ -328,7 +328,7 @@ def test_codex_does_not_start_when_the_safety_files_are_unknown(
     args_file = tmp_path / "args.json"
     with pytest.raises(ReviewFlowError):
         codex(
-            conn, repo, paths, home, "review_args", ORCH_FAKE_ARGS_FILE=str(args_file)
+            conn, repo, paths, home, "review_args", ROTA_FAKE_ARGS_FILE=str(args_file)
         )
     assert not args_file.exists()
     assert task_of(conn).state is TaskState.REVIEWING

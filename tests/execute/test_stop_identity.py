@@ -9,7 +9,7 @@ from collections.abc import Callable
 
 import pytest
 
-from orch import runner
+from rota import runner
 from test_runner import real_ps, wait_until_dead
 
 ROOT = 900001

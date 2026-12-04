@@ -1,4 +1,4 @@
-"""Tests for tracksync.py: the orch track sync engine.
+"""Tests for tracksync.py: the rota track sync engine.
 
 FakeApi keeps issues and project items in memory and behaves as measured on
 gh 2.102.0 on 2026-11-18: closing an issue turns its item's Status into Done,
@@ -14,8 +14,8 @@ from pathlib import Path
 
 import pytest
 
-from orch import github, store, tracking, tracksync
-from orch.github import (
+from rota import github, store, tracking, tracksync
+from rota.github import (
     GitHubError,
     GitHubNotFoundError,
     Issue,
@@ -23,13 +23,13 @@ from orch.github import (
     ProjectItem,
     PullRequestStatus,
 )
-from orch.models import Grade, Lane, Task, TaskState
-from orch.redact import SecretFoundError
-from orch.tracking import Record
-from orch.tracksync import Change, Wanted
+from rota.models import Grade, Lane, Task, TaskState
+from rota.redact import SecretFoundError
+from rota.tracking import Record
+from rota.tracksync import Change, Wanted
 
-TARGET = "orchestrator"
-REPO = "2muni-labs/orchestrator"
+TARGET = "rota"
+REPO = "2muni-labs/rota"
 ISSUES = f"https://github.com/{REPO}/issues/"
 PULLS = f"https://github.com/{REPO}/pull/"
 PROJECT_URL = "https://github.com/orgs/2muni-labs/projects/7"
@@ -123,7 +123,7 @@ class FakeApi:
         body: str,
         token: str,
         home: Path,
-        orch_home: Path,
+        rota_home: Path,
     ) -> Issue:
         self._call("create_issue", token)
         assert body.splitlines()[0].startswith("<!-- orch-task:")
@@ -141,7 +141,7 @@ class FakeApi:
         body: str,
         token: str,
         home: Path,
-        orch_home: Path,
+        rota_home: Path,
     ) -> Issue:
         self._call("update_issue_body", token, number)
         self.issues[number] = replace(self.issues[number], body=body)
@@ -268,7 +268,7 @@ def tracking_file() -> dict:
         "schema_version": 1,
         "target": TARGET,
         "repository": REPO,
-        "projects": {"G05": {"title": "orch 05", "url": PROJECT_URL}},
+        "projects": {"G05": {"title": "rota 05", "url": PROJECT_URL}},
         "records": {
             "t-run": record("t-run", "task", issue=1),
             "t-done": record("t-done", "task", issue=2),
@@ -296,8 +296,8 @@ def tracking_file() -> dict:
 
 
 @pytest.fixture
-def orch_home(tmp_path: Path) -> Path:
-    home = tmp_path / "orch"
+def rota_home(tmp_path: Path) -> Path:
+    home = tmp_path / "rota"
     (home / TARGET).mkdir(parents=True)
     (home / TARGET / "github-tracking.json").write_text(
         json.dumps(tracking_file()), encoding="utf-8"
@@ -306,8 +306,8 @@ def orch_home(tmp_path: Path) -> Path:
 
 
 @pytest.fixture
-def conn(orch_home: Path) -> sqlite3.Connection:
-    conn = store.connect(orch_home / "state.db")
+def conn(rota_home: Path) -> sqlite3.Connection:
+    conn = store.connect(rota_home / "state.db")
     store.insert_task(conn, make_task("m-run", TaskState.RUNNING))
     store.insert_task(conn, make_task("m-done", TaskState.CLOSED, pr_url=f"{PULLS}20"))
     store.insert_task(conn, make_task("m-gone", TaskState.DISCARDED))
@@ -330,9 +330,9 @@ def api() -> FakeApi:
 class Run:
     """Calls sync with the test's defaults and records sleeps and notifications."""
 
-    def __init__(self, conn: sqlite3.Connection, orch_home: Path, api: FakeApi) -> None:
+    def __init__(self, conn: sqlite3.Connection, rota_home: Path, api: FakeApi) -> None:
         self.conn = conn
-        self.orch_home = orch_home
+        self.rota_home = rota_home
         self.api = api
         self.sleeps: list[float] = []
         self.notifications = 0
@@ -350,8 +350,8 @@ class Run:
             "conn": self.conn,
             "target": TARGET,
             "github_repo": REPO,
-            "orch_home": self.orch_home,
-            "home": self.orch_home.parent,
+            "rota_home": self.rota_home,
+            "home": self.rota_home.parent,
             "now": NOW,
             "token_provider": self.token,
             "notify_failure": self.notify,
@@ -363,8 +363,8 @@ class Run:
 
 
 @pytest.fixture
-def run(conn: sqlite3.Connection, orch_home: Path, api: FakeApi) -> Run:
-    return Run(conn, orch_home, api)
+def run(conn: sqlite3.Connection, rota_home: Path, api: FakeApi) -> Run:
+    return Run(conn, rota_home, api)
 
 
 def snapshot(conn: sqlite3.Connection) -> dict[str, list[tuple]]:
@@ -384,9 +384,7 @@ def snapshot(conn: sqlite3.Connection) -> dict[str, list[tuple]]:
 
 
 def test_marker() -> None:
-    assert (
-        tracksync.marker("orchestrator", "m-x") == "<!-- orch-task:orchestrator:m-x -->"
-    )
+    assert tracksync.marker("rota", "m-x") == "<!-- orch-task:rota:m-x -->"
 
 
 @pytest.mark.parametrize(
@@ -587,7 +585,7 @@ def test_progress_block() -> None:
     )
     later = datetime(2026, 11, 18, 18, 30, 59, tzinfo=timezone(timedelta(hours=9)))
     assert tracksync.progress_block(wanted, now=later) == (
-        "orch 자동 기록 (이 블록은 orch track sync가 고칩니다)\n"
+        "rota 자동 기록 (이 블록은 rota track sync가 고칩니다)\n"
         "상태: In Progress\n"
         "작업: m-b\n"
         f"PR: {PULLS}3\n"
@@ -676,7 +674,7 @@ def test_a_new_record_gets_an_issue_with_marker_and_block(
     run()
     created = api.issues[100]
     lines = created.body.splitlines()
-    assert lines[0] == "<!-- orch-task:orchestrator:new -->"
+    assert lines[0] == "<!-- orch-task:rota:new -->"
     assert "<!-- orch-progress:begin -->" in lines and "상태: Todo" in lines
     assert created.title == "[track] new"
     assert api.status(100) == "Todo"
@@ -801,8 +799,8 @@ def test_task_states_are_never_changed(run: Run, conn: sqlite3.Connection) -> No
     assert conn.execute("SELECT * FROM tasks ORDER BY id").fetchall() == before
 
 
-def test_the_tracking_file_is_not_changed(run: Run, orch_home: Path) -> None:
-    path = orch_home / TARGET / "github-tracking.json"
+def test_the_tracking_file_is_not_changed(run: Run, rota_home: Path) -> None:
+    path = rota_home / TARGET / "github-tracking.json"
     before = path.read_bytes()
     run()
     assert path.read_bytes() == before
@@ -814,14 +812,12 @@ def test_the_tracking_file_is_not_changed(run: Run, orch_home: Path) -> None:
 def test_an_issue_with_the_marker_is_adopted_instead_of_created(
     run: Run, api: FakeApi, conn: sqlite3.Connection
 ) -> None:
-    api.add(
-        50, body="<!-- orch-task:orchestrator:new -->\nlost create answer", status=None
-    )
+    api.add(50, body="<!-- orch-task:rota:new -->\nlost create answer", status=None)
     report = run()
     assert "new" in report.written
     assert "create_issue" not in api.calls
     assert tracking.get_record(conn, TARGET, "new").issue_url == f"{ISSUES}50"
-    assert api.issues[50].body.startswith("<!-- orch-task:orchestrator:new -->\n")
+    assert api.issues[50].body.startswith("<!-- orch-task:rota:new -->\n")
     assert api.status(50) == "Todo"
 
 
@@ -829,7 +825,7 @@ def test_two_issues_with_the_marker_fail_the_record(
     run: Run, api: FakeApi, conn: sqlite3.Connection
 ) -> None:
     for number in (50, 51):
-        api.add(number, body="<!-- orch-task:orchestrator:new -->", status=None)
+        api.add(number, body="<!-- orch-task:rota:new -->", status=None)
     report = run()
     assert ("new", "duplicate_issues") in report.failed
     assert "create_issue" not in api.calls
@@ -957,8 +953,8 @@ def test_a_pull_request_read_failure_fails_the_harness_record(
 # A harness record without pr_url: look up its branch (#655)
 
 
-def add_branch_record(orch_home: Path, api: FakeApi, **extra: str) -> None:
-    path = orch_home / TARGET / "github-tracking.json"
+def add_branch_record(rota_home: Path, api: FakeApi, **extra: str) -> None:
+    path = rota_home / TARGET / "github-tracking.json"
     data = json.loads(path.read_text(encoding="utf-8"))
     data["records"]["h-branch"] = record(
         "h-branch", "harness", issue=7, branch="task/h-branch", **extra
@@ -968,9 +964,9 @@ def add_branch_record(orch_home: Path, api: FakeApi, **extra: str) -> None:
 
 
 def test_a_harness_record_follows_the_one_pull_request_of_its_branch(
-    run: Run, api: FakeApi, orch_home: Path, conn: sqlite3.Connection
+    run: Run, api: FakeApi, rota_home: Path, conn: sqlite3.Connection
 ) -> None:
-    add_branch_record(orch_home, api)
+    add_branch_record(rota_home, api)
     api.heads["task/h-branch"] = [(f"{PULLS}40", "MERGED")]
     report = run()
     assert "h-branch" in report.written
@@ -988,9 +984,9 @@ def test_a_harness_record_follows_the_one_pull_request_of_its_branch(
     [("OPEN", "open", "In Progress"), ("CLOSED", "closed", "Cancelled")],
 )
 def test_a_found_pull_request_state_sets_the_issue(
-    run: Run, api: FakeApi, orch_home: Path, state: str, issue_state: str, status: str
+    run: Run, api: FakeApi, rota_home: Path, state: str, issue_state: str, status: str
 ) -> None:
-    add_branch_record(orch_home, api)
+    add_branch_record(rota_home, api)
     api.heads["task/h-branch"] = [(f"{PULLS}40", state)]
     run()
     assert api.issues[7].state == issue_state
@@ -998,9 +994,9 @@ def test_a_found_pull_request_state_sets_the_issue(
 
 
 def test_a_branch_without_a_pull_request_leaves_the_record_alone(
-    run: Run, api: FakeApi, orch_home: Path
+    run: Run, api: FakeApi, rota_home: Path
 ) -> None:
-    add_branch_record(orch_home, api)
+    add_branch_record(rota_home, api)
     report = run()
     assert "h-branch" not in report.written
     assert all(rid != "h-branch" for rid, _ in report.failed)
@@ -1009,9 +1005,9 @@ def test_a_branch_without_a_pull_request_leaves_the_record_alone(
 
 
 def test_two_pull_requests_on_the_branch_fail_the_record(
-    run: Run, api: FakeApi, orch_home: Path
+    run: Run, api: FakeApi, rota_home: Path
 ) -> None:
-    add_branch_record(orch_home, api)
+    add_branch_record(rota_home, api)
     api.heads["task/h-branch"] = [(f"{PULLS}40", "MERGED"), (f"{PULLS}41", "CLOSED")]
     report = run()
     assert ("h-branch", "pr_ambiguous") in report.failed
@@ -1020,9 +1016,9 @@ def test_two_pull_requests_on_the_branch_fail_the_record(
 
 
 def test_a_recorded_pr_url_is_used_instead_of_the_branch(
-    run: Run, api: FakeApi, orch_home: Path
+    run: Run, api: FakeApi, rota_home: Path
 ) -> None:
-    add_branch_record(orch_home, api, pr_url=f"{PULLS}42")
+    add_branch_record(rota_home, api, pr_url=f"{PULLS}42")
     api.prs[f"{PULLS}42"] = "OPEN"
     api.heads["task/h-branch"] = [(f"{PULLS}40", "MERGED")]
     run()
@@ -1031,9 +1027,9 @@ def test_a_recorded_pr_url_is_used_instead_of_the_branch(
 
 
 def test_a_branch_lookup_failure_fails_the_record(
-    run: Run, api: FakeApi, orch_home: Path
+    run: Run, api: FakeApi, rota_home: Path
 ) -> None:
-    add_branch_record(orch_home, api)
+    add_branch_record(rota_home, api)
     api.fail["find_pull_requests_by_head"] = GitHubError("x")
     report = run()
     assert ("h-branch", "api_error") in report.failed
@@ -1041,9 +1037,9 @@ def test_a_branch_lookup_failure_fails_the_record(
 
 
 def test_a_dry_run_reports_the_found_pull_request(
-    run: Run, api: FakeApi, orch_home: Path
+    run: Run, api: FakeApi, rota_home: Path
 ) -> None:
-    add_branch_record(orch_home, api)
+    add_branch_record(rota_home, api)
     api.heads["task/h-branch"] = [(f"{PULLS}40", "MERGED")]
     report = run(dry_run=True)
     [change] = [c for c in report.changes if c.record_id == "h-branch"]
@@ -1054,9 +1050,9 @@ def test_a_dry_run_reports_the_found_pull_request(
 
 @pytest.mark.parametrize("owner", ["task", "manual"])
 def test_only_a_harness_record_looks_up_its_branch(
-    run: Run, api: FakeApi, orch_home: Path, owner: str
+    run: Run, api: FakeApi, rota_home: Path, owner: str
 ) -> None:
-    path = orch_home / TARGET / "github-tracking.json"
+    path = rota_home / TARGET / "github-tracking.json"
     data = json.loads(path.read_text(encoding="utf-8"))
     data["records"]["x-branch"] = record(
         "x-branch", owner, issue=7, branch="task/x-branch"
@@ -1071,9 +1067,9 @@ def test_only_a_harness_record_looks_up_its_branch(
 
 
 def test_a_harness_record_without_a_branch_does_not_look_one_up(
-    run: Run, api: FakeApi, orch_home: Path
+    run: Run, api: FakeApi, rota_home: Path
 ) -> None:
-    path = orch_home / TARGET / "github-tracking.json"
+    path = rota_home / TARGET / "github-tracking.json"
     data = json.loads(path.read_text(encoding="utf-8"))
     data["records"]["h-bare"] = record("h-bare", "harness", issue=7)
     path.write_text(json.dumps(data), encoding="utf-8")
@@ -1125,13 +1121,13 @@ def test_another_repository_fails_without_calling_github(
 
 
 def test_the_repository_compares_without_case(run: Run) -> None:
-    assert run(github_repo="2Muni-Labs/Orchestrator").outcome == "synced"
+    assert run(github_repo="2Muni-Labs/Rota").outcome == "synced"
 
 
 def test_no_file_and_no_import_is_not_configured(
-    run: Run, api: FakeApi, conn: sqlite3.Connection, orch_home: Path
+    run: Run, api: FakeApi, conn: sqlite3.Connection, rota_home: Path
 ) -> None:
-    (orch_home / TARGET / "github-tracking.json").unlink()
+    (rota_home / TARGET / "github-tracking.json").unlink()
     before = snapshot(conn)
     report = run()
     assert report.outcome == "not_configured"
@@ -1140,10 +1136,10 @@ def test_no_file_and_no_import_is_not_configured(
 
 
 def test_a_held_lock_stops_the_run(
-    run: Run, api: FakeApi, conn: sqlite3.Connection, orch_home: Path
+    run: Run, api: FakeApi, conn: sqlite3.Connection, rota_home: Path
 ) -> None:
     before = snapshot(conn)
-    with open(orch_home / TARGET / "track.lock", "a") as held:
+    with open(rota_home / TARGET / "track.lock", "a") as held:
         fcntl.flock(held, fcntl.LOCK_EX | fcntl.LOCK_NB)
         report = run()
     assert report.outcome == "locked"
@@ -1204,7 +1200,7 @@ def test_auth_failures_also_notify_on_the_third(run: Run) -> None:
 
 
 def test_dry_run_reads_only_and_writes_nothing(
-    run: Run, api: FakeApi, conn: sqlite3.Connection, orch_home: Path
+    run: Run, api: FakeApi, conn: sqlite3.Connection, rota_home: Path
 ) -> None:
     before = snapshot(conn)
     report = run(dry_run=True)
@@ -1247,8 +1243,8 @@ def test_dry_run_compares_with_github_not_the_cache(run: Run, api: FakeApi) -> N
     }
 
 
-def test_dry_run_takes_no_lock(run: Run, orch_home: Path) -> None:
-    with open(orch_home / TARGET / "track.lock", "a") as held:
+def test_dry_run_takes_no_lock(run: Run, rota_home: Path) -> None:
+    with open(rota_home / TARGET / "track.lock", "a") as held:
         fcntl.flock(held, fcntl.LOCK_EX | fcntl.LOCK_NB)
         assert run(dry_run=True).outcome == "dry_run"
 
@@ -1275,9 +1271,9 @@ def test_dry_run_token_failure(run: Run, conn: sqlite3.Connection) -> None:
 # tracking.set_issue_url
 
 
-def test_set_issue_url(conn: sqlite3.Connection, orch_home: Path) -> None:
+def test_set_issue_url(conn: sqlite3.Connection, rota_home: Path) -> None:
     tracking.import_file(
-        conn, orch_home / TARGET / "github-tracking.json", target=TARGET, at="t"
+        conn, rota_home / TARGET / "github-tracking.json", target=TARGET, at="t"
     )
     tracking.set_issue_url(
         conn, target=TARGET, record_id="new", issue_url=f"{ISSUES}77"
@@ -1300,10 +1296,10 @@ def test_set_issue_url(conn: sqlite3.Connection, orch_home: Path) -> None:
     ],
 )
 def test_set_issue_url_refuses(
-    conn: sqlite3.Connection, orch_home: Path, record_id: str, url: str
+    conn: sqlite3.Connection, rota_home: Path, record_id: str, url: str
 ) -> None:
     tracking.import_file(
-        conn, orch_home / TARGET / "github-tracking.json", target=TARGET, at="t"
+        conn, rota_home / TARGET / "github-tracking.json", target=TARGET, at="t"
     )
     with pytest.raises(tracking.TrackingError):
         tracking.set_issue_url(conn, target=TARGET, record_id=record_id, issue_url=url)
@@ -1317,7 +1313,7 @@ def test_set_issue_url_needs_an_imported_target(conn: sqlite3.Connection) -> Non
         )
 
 
-def test_tracksync_imports_only_the_standard_library_and_orch() -> None:
+def test_tracksync_imports_only_the_standard_library_and_rota() -> None:
     import ast
     import sys
 
@@ -1328,6 +1324,6 @@ def test_tracksync_imports_only_the_standard_library_and_orch() -> None:
             names.update(a.name.split(".")[0] for a in node.names)
         elif isinstance(node, ast.ImportFrom) and node.module:
             names.add(node.module.split(".")[0])
-    assert names <= set(sys.stdlib_module_names) | {"orch"}
+    assert names <= set(sys.stdlib_module_names) | {"rota"}
     source = Path(tracksync.__file__).read_text(encoding="utf-8")
     assert "subprocess" not in source and '"gh"' not in source

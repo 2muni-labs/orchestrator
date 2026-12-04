@@ -4,10 +4,10 @@ from pathlib import Path
 
 import pytest
 
-from orch import results
-from orch.config import Target, TargetPaths, ensure_target
-from orch.models import Grade, Lane, Severity, Task, TaskState, Verdict
-from orch.review import (
+from rota import results
+from rota.config import Target, TargetPaths, ensure_target
+from rota.models import Grade, Lane, Severity, Task, TaskState, Verdict
+from rota.review import (
     OVERRIDE_HEADING,
     OVERRIDE_LABEL,
     ReviewFlowError,
@@ -20,12 +20,12 @@ from orch.review import (
     parse_triage,
     save_review,
 )
-from orch.store import connect, get_task, insert_task
+from rota.store import connect, get_task, insert_task
 
 TASK = "feat-x"
 TARGET = "sample"
 FAKE_HOME = Path("/", "Users", "tester")
-REDACT = {"home": FAKE_HOME, "orch_home": FAKE_HOME / ".orch"}
+REDACT = {"home": FAKE_HOME, "rota_home": FAKE_HOME / ".rota"}
 # No safety paths, so save_review needs no worktree.
 PLAIN_TARGET = Target(
     name=TARGET,

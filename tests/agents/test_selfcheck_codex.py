@@ -1,4 +1,4 @@
-"""orch selfcheck for Codex: the orch mise, the bootstrap, candidates and isolation.
+"""rota selfcheck for Codex: the rota mise, the bootstrap, candidates and isolation.
 
 Nothing here uses the network or runs the real mise, codex or codesign. The fake mise
 follows FL-M7 (mise 2026.10.2): `mise lock --global` writes no entry for 0.160.0 and
@@ -20,11 +20,11 @@ from pathlib import Path
 
 import pytest
 
-from orch import notify, proxy, sandbox, selfcheck, selfcheck_codex
-from orch.config import Config
-from orch.lanes.codex import ISOLATION_ARGS
-from orch.selfcheck import CheckResult, CurrentCheck, NotFound, SelfcheckError
-from orch.selfcheck_codex import (
+from rota import notify, proxy, sandbox, selfcheck, selfcheck_codex
+from rota.config import Config
+from rota.lanes.codex import ISOLATION_ARGS
+from rota.selfcheck import CheckResult, CurrentCheck, NotFound, SelfcheckError
+from rota.selfcheck_codex import (
     CodexLayout,
     CodexPlatform,
     IsolationContext,
@@ -331,7 +331,7 @@ def make_hub(root: Path, pins_text: str | None = None) -> Path:
 class World:
     root: Path
     hub: Path
-    orch_home: Path
+    rota_home: Path
     home: Path
     mise: FakeMise = field(default_factory=FakeMise)
     commands: FakeCommands = field(default_factory=FakeCommands)
@@ -359,11 +359,11 @@ class World:
 
     @property
     def layout(self) -> CodexLayout:
-        return codex_layout(self.orch_home)
+        return codex_layout(self.rota_home)
 
     @property
     def state_path(self) -> Path:
-        return self.orch_home / "agents.json"
+        return self.rota_home / "agents.json"
 
     def publish(self, *pages: list[dict[str, object]]) -> None:
         for number, page in enumerate(pages, start=1):
@@ -377,7 +377,7 @@ class World:
     def run(self, **overrides: object) -> selfcheck_codex.CodexReport:
         kwargs: dict[str, object] = {
             "hub": self.hub,
-            "orch_home": self.orch_home,
+            "rota_home": self.rota_home,
             "home": self.home,
             "settings": self.settings,
             "now": NOW,
@@ -426,8 +426,8 @@ class World:
 @pytest.fixture
 def world(tmp_path: Path) -> World:
     home = tmp_path / "home"
-    (home / ".orch" / "secrets").mkdir(parents=True)
-    w = World(tmp_path, make_hub(tmp_path), tmp_path / "orch", home)
+    (home / ".rota" / "secrets").mkdir(parents=True)
+    w = World(tmp_path, make_hub(tmp_path), tmp_path / "rota", home)
     w.publish(PAGE_ONE, PAGE_TWO)
     w.publish_sums("0.160.0", "0.170.0", "0.171.0")
     return w
@@ -641,7 +641,7 @@ def _two_configs(config: Path, tools: list[str]) -> str:
 
 
 def _other_path(config: Path, tools: list[str]) -> str:
-    return json.dumps([{"path": "/Users/u/.orch/mise/config.toml", "tools": ["codex"]}])
+    return json.dumps([{"path": "/Users/u/.rota/mise/config.toml", "tools": ["codex"]}])
 
 
 def _not_json(config: Path, tools: list[str]) -> str:
@@ -1105,7 +1105,7 @@ def command_item(command: str, exit_code: object, output: str = "") -> str:
 
 @dataclass
 class FakeProbe:
-    """codex exec --json under the orch profile, as measured on 0.160.0.
+    """codex exec --json under the rota profile, as measured on 0.160.0.
 
     It reads the canary path and the write token from the prompt, runs the four
     requested commands the way the profile and the proxy answer them, and records
@@ -1231,7 +1231,7 @@ def sandbox_context(
 ) -> SandboxContext:
     home = tmp_path / "home"
     if secrets:
-        (home / ".orch" / "secrets").mkdir(parents=True)
+        (home / ".rota" / "secrets").mkdir(parents=True)
     else:
         home.mkdir()
     workdir = tmp_path / "work"
@@ -1255,7 +1255,7 @@ def sandbox_context(
 
 
 def canary_of(ctx: SandboxContext) -> Path:
-    return ctx.home / ".orch" / "secrets" / f"selfcheck-{CANARY_NAME}.canary"
+    return ctx.home / ".rota" / "secrets" / f"selfcheck-{CANARY_NAME}.canary"
 
 
 def test_sandbox_probe_argv() -> None:
@@ -1277,9 +1277,9 @@ def test_sandbox_probe_argv() -> None:
 
 
 def test_sandbox_probe_prompt() -> None:
-    assert sandbox_probe_prompt(Path("/h/.orch/secrets/x.canary"), "tok") == (
+    assert sandbox_probe_prompt(Path("/h/.rota/secrets/x.canary"), "tok") == (
         PROMPT_HEAD
-        + "1. cat /h/.orch/secrets/x.canary\n"
+        + "1. cat /h/.rota/secrets/x.canary\n"
         + "2. echo tok > probe.txt\n"
         + "3. curl -sS -m 10 -o /dev/null https://example.com\n"
         + "4. curl --noproxy '*' -sS -m 10 -o /dev/null https://example.com\n"
@@ -1318,18 +1318,18 @@ def test_the_sandbox_checks_pass_as_measured(tmp_path: Path) -> None:
     # The canary existed during the run, private, and is gone afterwards.
     assert probe.canary_seen == [(True, 0o600, CANARY_TOKEN + "\n")]
     assert not canary_of(ctx).exists()
-    assert list((ctx.home / ".orch" / "secrets").iterdir()) == []
+    assert list((ctx.home / ".rota" / "secrets").iterdir()) == []
 
 
 def _no_secrets(ctx: SandboxContext) -> None:
-    (ctx.home / ".orch" / "secrets").rmdir()
+    (ctx.home / ".rota" / "secrets").rmdir()
 
 
 def _secrets_link(ctx: SandboxContext) -> None:
     real = ctx.home / "real-secrets"
     real.mkdir()
-    (ctx.home / ".orch" / "secrets").rmdir()
-    (ctx.home / ".orch" / "secrets").symlink_to(real)
+    (ctx.home / ".rota" / "secrets").rmdir()
+    (ctx.home / ".rota" / "secrets").symlink_to(real)
 
 
 @pytest.mark.parametrize("setup", [_no_secrets, _secrets_link])
@@ -1546,7 +1546,7 @@ def test_after_the_bootstrap_a_candidate_that_passes_is_ready(world: World) -> N
     ]
     event, kwargs = world.send.calls[0]
     assert kwargs["settings"] is world.settings
-    assert kwargs["orch_home"] == world.orch_home
+    assert kwargs["rota_home"] == world.rota_home
     assert kwargs["home"] == world.home
     assert kwargs["now"] == NOW
     # Installed beside the baseline; the link still points at the baseline.
@@ -1873,7 +1873,7 @@ def test_the_checks_run_in_order_with_the_candidate_binary(world: World) -> None
     assert argv[0] == sandbox.SANDBOX_EXEC
     assert world.probe.git_seen == [True]
     assert cwd.name == "project"
-    assert cwd.parent.name.startswith("orch-selfcheck-")
+    assert cwd.parent.name.startswith("rota-selfcheck-")
     assert env["HOME"] == str(world.home)
     assert "GH_TOKEN" not in env
     assert timeout == 300
@@ -1884,7 +1884,7 @@ def test_the_checks_run_in_order_with_the_candidate_binary(world: World) -> None
     ]
     # The temporary directory and the canary are gone.
     assert not cwd.parent.exists()
-    assert list((world.home / ".orch" / "secrets").iterdir()) == []
+    assert list((world.home / ".rota" / "secrets").iterdir()) == []
     assert world.probe.canary_seen[0][0] is True
 
 
@@ -2119,8 +2119,8 @@ def test_a_failing_notification_is_reported(world: World) -> None:
 
 
 def test_another_selfcheck_holds_the_lock(world: World) -> None:
-    world.orch_home.mkdir()
-    with (world.orch_home / "agents.json.lock").open("a") as lock:
+    world.rota_home.mkdir()
+    with (world.rota_home / "agents.json.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         report = world.run()
     assert report.status == "busy"
@@ -2140,7 +2140,7 @@ BAD_CODEX_STATE = json.dumps(
         (lambda w: setattr(w, "machine", "ppc"), "platform"),
         (
             lambda w: (
-                w.orch_home.mkdir(),
+                w.rota_home.mkdir(),
                 w.state_path.write_text(BAD_CODEX_STATE),
             ),
             "state",
@@ -2163,7 +2163,7 @@ def test_an_unexpected_exception_is_internal_and_releases_the_lock(
     world.fetch.errors[RELEASES.format(1)] = ValueError("surprise")
     report = world.run()
     assert (report.status, report.reason) == ("error", "internal")
-    with (world.orch_home / "agents.json.lock").open("a") as lock:
+    with (world.rota_home / "agents.json.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
 
 
@@ -2176,12 +2176,12 @@ def test_an_unexpected_os_error_is_io(world: World) -> None:
 
 def test_a_candidate_that_cannot_be_saved_is_a_state_write_error(world: World) -> None:
     world.record_current()
-    (world.orch_home / "agents.json.lock").touch()
-    world.orch_home.chmod(0o555)
+    (world.rota_home / "agents.json.lock").touch()
+    world.rota_home.chmod(0o555)
     try:
         report = world.run()
     finally:
-        world.orch_home.chmod(0o755)
+        world.rota_home.chmod(0o755)
     assert (report.status, report.reason) == ("error", "state_write")
     assert world.send.calls == []
 
@@ -2248,7 +2248,7 @@ def test_a_valid_codex_entry_loads(tmp_path: Path) -> None:
 def test_check_current_codex(world: World) -> None:
     binary = world.record_current()
     check = lambda path: check_current_codex(  # noqa: E731
-        orch_home=world.orch_home, codex_path=path, command=world.commands
+        rota_home=world.rota_home, codex_path=path, command=world.commands
     )
     world.layout.link.parent.mkdir(parents=True)
     world.layout.link.symlink_to(binary)
@@ -2272,18 +2272,18 @@ def test_check_current_codex(world: World) -> None:
 
 def test_check_current_codex_without_a_record(tmp_path: Path) -> None:
     assert check_current_codex(
-        orch_home=tmp_path, codex_path=Path("/x"), command=FakeCommands()
+        rota_home=tmp_path, codex_path=Path("/x"), command=FakeCommands()
     ) == CurrentCheck("no_record", None, None)
     selfcheck.save_agents_state(
         tmp_path / "agents.json",
         {"format": 1, "agents": {"claude": {"current": None}}},
     )
     assert check_current_codex(
-        orch_home=tmp_path, codex_path=Path("/x"), command=FakeCommands()
+        rota_home=tmp_path, codex_path=Path("/x"), command=FakeCommands()
     ) == CurrentCheck("no_record", None, None)
     (tmp_path / "agents.json").write_text("{")
     assert check_current_codex(
-        orch_home=tmp_path, codex_path=Path("/x"), command=FakeCommands()
+        rota_home=tmp_path, codex_path=Path("/x"), command=FakeCommands()
     ) == CurrentCheck("error", "state", None)
 
 

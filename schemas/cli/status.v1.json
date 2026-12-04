@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/2muni-labs/orchestrator/schemas/cli/status.v1.json",
-  "title": "orch status output",
-  "description": "JSON output of orch status (not --human). Version 1. Fields may be added within this version and readers must ignore fields they do not know; removing, renaming or changing a field's meaning or format needs version 2 (technical design 4.13).",
+  "$id": "https://github.com/2muni-labs/rota/schemas/cli/status.v1.json",
+  "title": "rota status output",
+  "description": "JSON output of rota status (not --human). Version 1. Fields may be added within this version and readers must ignore fields they do not know; removing, renaming or changing a field's meaning or format needs version 2 (technical design 4.13).",
   "oneOf": [
     {
       "type": "object",

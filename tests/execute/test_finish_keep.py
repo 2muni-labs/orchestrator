@@ -8,10 +8,10 @@ from pathlib import Path
 
 import pytest
 
-from orch import proxy, runner, store
-from orch.config import TargetPaths
-from orch.models import FailureReason, Outcome, TaskState
-from orch.results import load_result
+from rota import proxy, runner, store
+from rota.config import TargetPaths
+from rota.models import FailureReason, Outcome, TaskState
+from rota.results import load_result
 from test_runner import (  # noqa: F401 - fixtures used by name
     TASK,
     add_task,

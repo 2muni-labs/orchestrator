@@ -1,4 +1,4 @@
-"""m-selfcheck-codex-switch: orch selfcheck --apply codex and --rollback codex.
+"""m-selfcheck-codex-switch: rota selfcheck --apply codex and --rollback codex.
 
 Uses the helpers of test_selfcheck_codex.py. Nothing here uses the network or runs
 the real codex, mise or codesign.
@@ -12,9 +12,9 @@ from pathlib import Path
 
 import pytest
 
-from orch import selfcheck, selfcheck_codex
-from orch.selfcheck import CurrentCheck, SwitchReport
-from orch.selfcheck_codex import (
+from rota import selfcheck, selfcheck_codex
+from rota.selfcheck import CurrentCheck, SwitchReport
+from rota.selfcheck_codex import (
     MISE_FILES,
     PREVIOUS_DIR,
     CodexLayout,
@@ -52,16 +52,16 @@ class World:
         self.hub = make_hub(root)
         self.home = root / "home"
         self.home.mkdir()
-        self.orch_home = root / "orch"
-        self.orch_home.mkdir()
+        self.rota_home = root / "rota"
+        self.rota_home.mkdir()
 
     @property
     def layout(self) -> CodexLayout:
-        return codex_layout(self.orch_home)
+        return codex_layout(self.rota_home)
 
     @property
     def state_path(self) -> Path:
-        return self.orch_home / "agents.json"
+        return self.rota_home / "agents.json"
 
     @property
     def previous_dir(self) -> Path:
@@ -202,7 +202,7 @@ def rolled(world: World) -> None:
 def apply(world: World, machine: str = MACHINE) -> SwitchReport:
     return selfcheck_codex.apply_codex(
         hub=world.hub,
-        orch_home=world.orch_home,
+        rota_home=world.rota_home,
         home=world.home,
         now=LATER,
         machine=machine,
@@ -211,7 +211,7 @@ def apply(world: World, machine: str = MACHINE) -> SwitchReport:
 
 def rollback(world: World, machine: str = MACHINE) -> SwitchReport:
     return selfcheck_codex.rollback_codex(
-        orch_home=world.orch_home, home=world.home, now=LATER, machine=machine
+        rota_home=world.rota_home, home=world.home, now=LATER, machine=machine
     )
 
 
@@ -245,7 +245,7 @@ def snapshot(world: World) -> dict[str, object]:
 
 
 def lock_is_free(world: World) -> None:
-    with (world.orch_home / "agents.json.lock").open("a") as stream:
+    with (world.rota_home / "agents.json.lock").open("a") as stream:
         fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
 
 
@@ -257,7 +257,7 @@ def unchanged(world: World, before: dict[str, object], report: SwitchReport) -> 
 
 
 def hold_lock(world: World):  # type: ignore[no-untyped-def]
-    stream = (world.orch_home / "agents.json.lock").open("a")
+    stream = (world.rota_home / "agents.json.lock").open("a")
     fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
     return stream
 
@@ -367,7 +367,7 @@ def test_the_check_after_apply_is_ok(world: World) -> None:
     apply(world)
     commands = FakeCommands()
     assert selfcheck_codex.check_current_codex(
-        orch_home=world.orch_home, codex_path=world.layout.link, command=commands
+        rota_home=world.rota_home, codex_path=world.layout.link, command=commands
     ) == CurrentCheck("ok", None, NEW)
 
 
@@ -806,7 +806,7 @@ def test_apply_then_rollback_round_trip(world: World) -> None:
     assert mise_version(world.previous_dir) == NEW
     commands = FakeCommands()
     assert selfcheck_codex.check_current_codex(
-        orch_home=world.orch_home, codex_path=world.layout.link, command=commands
+        rota_home=world.rota_home, codex_path=world.layout.link, command=commands
     ) == CurrentCheck("ok", None, CURRENT)
 
 

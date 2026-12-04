@@ -1,6 +1,6 @@
 """Stand-in for the codex and claude CLIs, used by tests instead of real agents.
 
-The scenario comes from ORCH_FAKE_SCENARIO. Like the real CLIs, it reads the task
+The scenario comes from ROTA_FAKE_SCENARIO. Like the real CLIs, it reads the task
 spec from standard input, takes the worktree from -C (or the current directory),
 and ignores other arguments. It uses only what old system Pythons have.
 """
@@ -13,7 +13,7 @@ import subprocess
 import sys
 import time
 
-RESULT_FILE = ".orch-result.json"
+RESULT_FILE = ".rota-result.json"
 CHANGED_FILE = "src/fake_change.py"
 OUTSIDE_FILE = "outside/fake_change.py"
 TEST_FILE = "tests/test_fake_change.py"
@@ -105,7 +105,7 @@ def report(
         "out_of_scope_changes": list(outside),
         "verification": {"command": "fake verify", "passed": status == "DONE"},
         "unresolved": list(unresolved),
-        "log_path": "~/.orch/fake/logs/" + task_id + ".log",
+        "log_path": "~/.rota/fake/logs/" + task_id + ".log",
     }
     with open(os.path.join(worktree, RESULT_FILE), "w", encoding="utf-8") as handle:
         json.dump(data, handle, ensure_ascii=False)
@@ -114,7 +114,7 @@ def report(
 def mark_ready():
     # A test waits for this file before it acts: a signal, or a fake proxy in
     # die mode that stops only once the file exists.
-    ready = os.environ.get("ORCH_FAKE_READY")
+    ready = os.environ.get("ROTA_FAKE_READY")
     if ready:
         with open(ready, "w", encoding="utf-8") as handle:
             handle.write("ready\n")
@@ -122,17 +122,17 @@ def mark_ready():
 
 def sleep_forever():
     print("started", flush=True)
-    time.sleep(float(os.environ.get("ORCH_FAKE_SLEEP", DEFAULT_SLEEP_SEC)))
+    time.sleep(float(os.environ.get("ROTA_FAKE_SLEEP", DEFAULT_SLEEP_SEC)))
 
 
 def start_child(**options):
     child = subprocess.Popen(["sleep", str(DEFAULT_SLEEP_SEC)], **options)
-    with open(os.environ["ORCH_FAKE_PID_FILE"], "w", encoding="utf-8") as handle:
+    with open(os.environ["ROTA_FAKE_PID_FILE"], "w", encoding="utf-8") as handle:
         handle.write(str(child.pid))
 
 
 def main():
-    scenario = os.environ.get("ORCH_FAKE_SCENARIO", "success")
+    scenario = os.environ.get("ROTA_FAKE_SCENARIO", "success")
     worktree = worktree_from_args(sys.argv[1:])
     stdin_text = sys.stdin.read()
     task_id = task_id_from_spec(stdin_text)
@@ -140,8 +140,8 @@ def main():
     review_id = review_task_id(stdin_text)
 
     # Like codex exec --json, report one finished command unless told not to.
-    if os.environ.get("ORCH_FAKE_AS") == "codex" and (
-        os.environ.get("ORCH_FAKE_NO_COMMANDS") != "1"
+    if os.environ.get("ROTA_FAKE_AS") == "codex" and (
+        os.environ.get("ROTA_FAKE_NO_COMMANDS") != "1"
     ):
         print(json.dumps(COMMAND_EVENT), flush=True)
 
@@ -208,7 +208,7 @@ def main():
         report(worktree, task_id)
         os.kill(os.getpid(), signal.SIGKILL)
     elif scenario == "env_dump":
-        with open(os.environ["ORCH_FAKE_ENV_FILE"], "w", encoding="utf-8") as handle:
+        with open(os.environ["ROTA_FAKE_ENV_FILE"], "w", encoding="utf-8") as handle:
             json.dump(sorted(os.environ), handle)
         report(worktree, task_id)
     elif scenario == "env_values":
@@ -216,7 +216,7 @@ def main():
         values = {name: os.environ.get(name) for name in names}
         tmpdir = os.environ.get("TMPDIR")
         values["tmpdir_is_dir"] = bool(tmpdir) and os.path.isdir(tmpdir)
-        with open(os.environ["ORCH_FAKE_ENV_FILE"], "w", encoding="utf-8") as handle:
+        with open(os.environ["ROTA_FAKE_ENV_FILE"], "w", encoding="utf-8") as handle:
             json.dump(values, handle)
         report(worktree, task_id)
     elif scenario in ("review_env_values", "review_env_then_hang"):
@@ -224,28 +224,28 @@ def main():
         values = {name: os.environ.get(name) for name in names}
         tmpdir = os.environ.get("TMPDIR")
         values["tmpdir_is_dir"] = bool(tmpdir) and os.path.isdir(tmpdir)
-        with open(os.environ["ORCH_FAKE_ENV_FILE"], "w", encoding="utf-8") as handle:
+        with open(os.environ["ROTA_FAKE_ENV_FILE"], "w", encoding="utf-8") as handle:
             json.dump(values, handle)
         if scenario == "review_env_then_hang":
             mark_ready()
             sleep_forever()
         write_review(output, review_id)
     elif scenario == "review_slow_pass":
-        time.sleep(float(os.environ.get("ORCH_FAKE_SLEEP", "1")))
+        time.sleep(float(os.environ.get("ROTA_FAKE_SLEEP", "1")))
         write_review(output, review_id)
     elif scenario == "review_pass_then_hang":
         write_review(output, review_id)
         mark_ready()
         sleep_forever()
     elif scenario == "slow_success":
-        time.sleep(float(os.environ.get("ORCH_FAKE_SLEEP", "1")))
+        time.sleep(float(os.environ.get("ROTA_FAKE_SLEEP", "1")))
         touch(worktree, CHANGED_FILE)
         report(worktree, task_id, changed=[CHANGED_FILE])
     elif scenario == "slow_long_summary":
-        time.sleep(float(os.environ.get("ORCH_FAKE_SLEEP", "1")))
+        time.sleep(float(os.environ.get("ROTA_FAKE_SLEEP", "1")))
         report(worktree, task_id, summary="가" * 700)
     elif scenario == "slow_long_unresolved":
-        time.sleep(float(os.environ.get("ORCH_FAKE_SLEEP", "1")))
+        time.sleep(float(os.environ.get("ROTA_FAKE_SLEEP", "1")))
         report(worktree, task_id, summary="요약", unresolved=["나" * 690])
     elif scenario == "leftover_child":
         start_child()
@@ -254,15 +254,15 @@ def main():
         start_child(start_new_session=True)
         sleep_forever()
     elif scenario == "explore_answer":
-        time.sleep(float(os.environ.get("ORCH_FAKE_SLEEP", "0")))
-        with open(os.environ["ORCH_FAKE_ANSWER_FILE"], encoding="utf-8") as source:
+        time.sleep(float(os.environ.get("ROTA_FAKE_SLEEP", "0")))
+        with open(os.environ["ROTA_FAKE_ANSWER_FILE"], encoding="utf-8") as source:
             text = source.read()
         with open(output, "w", encoding="utf-8") as handle:
             handle.write(text)
     elif scenario == "review_pass":
         write_review(output, review_id)
     elif scenario == "review_cover":
-        coverage = json.loads(os.environ["ORCH_FAKE_COVERAGE"])
+        coverage = json.loads(os.environ["ROTA_FAKE_COVERAGE"])
         write_review(output, review_id, coverage=coverage)
     elif scenario == "review_block":
         finding = {"severity": "P1", "path": "src/app.py", "summary": "결함 지적"}
@@ -288,7 +288,7 @@ def main():
         print("SECRET-LOG-MARKER on stderr", file=sys.stderr, flush=True)
         write_review(output, review_id)
     elif scenario == "review_args":
-        with open(os.environ["ORCH_FAKE_ARGS_FILE"], "w", encoding="utf-8") as handle:
+        with open(os.environ["ROTA_FAKE_ARGS_FILE"], "w", encoding="utf-8") as handle:
             json.dump(
                 {
                     "argv": sys.argv[1:],

@@ -9,8 +9,8 @@ from pathlib import Path
 
 import pytest
 
-from orch import gitops
-from orch.gitops import (
+from rota import gitops
+from rota.gitops import (
     GitError,
     LeaseRejectedError,
     MergeResult,
@@ -37,13 +37,13 @@ from orch.gitops import (
     update_task_branch,
     worktree_changes,
 )
-from orch.redact import ResidualPathError, SecretFoundError
+from rota.redact import ResidualPathError, SecretFoundError
 
 BRANCH = "task/m1"
 # Assembled at run time so that no path of this shape is written in the repository.
 FAKE_HOME = Path("/", "Users", "tester")
-FAKE_ORCH = FAKE_HOME / ".orch"
-REDACT = {"home": FAKE_HOME, "orch_home": FAKE_ORCH}
+FAKE_ROTA = FAKE_HOME / ".rota"
+REDACT = {"home": FAKE_HOME, "rota_home": FAKE_ROTA}
 
 
 def git(cwd: Path, *args: str) -> str:
@@ -87,7 +87,7 @@ def remote(tmp_path: Path) -> Path:
 def repo(tmp_path: Path, remote: Path) -> Path:
     path = tmp_path / "repo"
     subprocess.run(["git", "init", "-q", str(path)], check=True)
-    write(path / ".gitignore", ".venv/\n.orch-result.json\n")
+    write(path / ".gitignore", ".venv/\n.rota-result.json\n")
     add_commit(path, "base.txt")
     git(path, "add", ".gitignore")
     git(path, "commit", "-qm", "ignore")
@@ -152,7 +152,7 @@ def test_changed_paths_includes_every_kind_of_change(worktree: Path) -> None:
     git(worktree, "add", "staged.txt")
     write(worktree / "new dir" / "이름 있는 파일.txt")
     write(worktree / ".venv" / "ignored.txt")
-    write(worktree / ".orch-result.json", "{}")
+    write(worktree / ".rota-result.json", "{}")
     assert changed_paths(worktree, since) == {
         "committed.txt",
         "base.txt",
@@ -320,7 +320,7 @@ def test_commit_returns_the_new_id_and_keeps_a_multiline_message(
 
 def test_commit_message_goes_through_redact(worktree: Path) -> None:
     write(worktree / "a.txt")
-    tree = f"{FAKE_ORCH}/hub/worktrees/m1/src/a.py"
+    tree = f"{FAKE_ROTA}/hub/worktrees/m1/src/a.py"
     commit(worktree, f"Fix {tree} from {FAKE_HOME}/x", paths=["a.txt"], **REDACT)
     assert git(worktree, "log", "-1", "--format=%s") == "Fix src/a.py from ~/x"
 
@@ -1083,7 +1083,7 @@ def test_task_changed_paths_counts_a_task_edit_of_a_merged_main_file(
 
 def test_task_changed_paths_ignores_ignored_files(worktree: Path) -> None:
     since = task_commit(worktree)
-    write(worktree / ".orch-result.json", "{}\n")
+    write(worktree / ".rota-result.json", "{}\n")
     assert task_changed_paths(worktree, since, MAIN) == frozenset()
 
 
@@ -1174,7 +1174,7 @@ def test_reset_to_restores_the_commit_and_keeps_ignored_files(worktree: Path) ->
     git(worktree, "add", "staged.txt")
     write(worktree / "untracked" / "file.txt")
     write(worktree / ".venv" / "kept.txt")
-    write(worktree / ".orch-result.json", "{}")
+    write(worktree / ".rota-result.json", "{}")
 
     reset_to(worktree, test_commit)
 
@@ -1183,7 +1183,7 @@ def test_reset_to_restores_the_commit_and_keeps_ignored_files(worktree: Path) ->
     assert (worktree / "base.txt").read_text(encoding="utf-8") == "x\n"
     assert not (worktree / "later.txt").exists()
     assert not (worktree / "untracked").exists()
-    assert not (worktree / ".orch-result.json").exists()
+    assert not (worktree / ".rota-result.json").exists()
     assert (worktree / ".venv" / "kept.txt").exists()
 
 
@@ -1256,14 +1256,14 @@ def test_timeout_kills_the_whole_process_group(
 
 def test_module_imports_redact_but_not_config() -> None:
     tree = ast.parse(Path(gitops.__file__).read_text(encoding="utf-8"))
-    orch_imports = {
+    rota_imports = {
         node.module
         for node in ast.walk(tree)
         if isinstance(node, ast.ImportFrom)
         and node.module
-        and node.module.split(".")[0] == "orch"
+        and node.module.split(".")[0] == "rota"
     }
-    assert orch_imports == {"orch.redact"}
+    assert rota_imports == {"rota.redact"}
 
 
 def test_has_uncommitted_changes(repo: Path) -> None:
@@ -1350,7 +1350,7 @@ def _symlink(wt: Path) -> None:
 
 
 def _gitignore(wt: Path) -> None:
-    write(wt / ".gitignore", ".venv/\n.orch-result.json\nextra/\n")
+    write(wt / ".gitignore", ".venv/\n.rota-result.json\nextra/\n")
 
 
 def _several(wt: Path) -> None:
@@ -1389,7 +1389,7 @@ def test_a_change_after_the_snapshot_is_reported_by_path(
 def test_ignored_files_and_empty_directories_do_not_count(worktree: Path) -> None:
     snap = snapshot_worktree(worktree)
     write(worktree / ".venv" / "lib" / "x.py")
-    write(worktree / ".orch-result.json", "{}\n")
+    write(worktree / ".rota-result.json", "{}\n")
     (worktree / "empty").mkdir()
     assert worktree_changes(worktree, snap) == ()
 

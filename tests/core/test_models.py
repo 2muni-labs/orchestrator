@@ -7,8 +7,8 @@ from types import MappingProxyType
 
 import pytest
 
-from orch import models
-from orch.models import (
+from rota import models
+from rota.models import (
     TERMINAL_STATES,
     TRANSITIONS,
     Coverage,
@@ -134,7 +134,7 @@ def field_names(cls: type) -> set[str]:
 def make_task(**overrides: object) -> Task:
     values: dict[str, object] = {
         "id": "feat-x",
-        "target": "orchestrator",
+        "target": "rota",
         "title": "Feature X",
         "grade": Grade.L2,
         "lane": Lane.B,
@@ -225,7 +225,7 @@ def test_run_defaults() -> None:
 
 def test_review_and_finding() -> None:
     finding = Finding(
-        severity=Severity.P1, path="src/orch/x.py", summary="경계 조건 누락"
+        severity=Severity.P1, path="src/rota/x.py", summary="경계 조건 누락"
     )
     review = Review(
         task_id="feat-x",

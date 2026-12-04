@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from orch import guard
-from orch.guard import Verdict, handle, judge
+from rota import guard
+from rota.guard import Verdict, handle, judge
 
 HOME = "/Users/someone"
 
@@ -50,7 +50,7 @@ DENY = [
     "git --no-pager push --force origin x",
     # merges
     "gh pr merge 5",
-    "GH_TOKEN=$(~/.orch/bin/ghapp-token.sh) gh pr merge 5 --merge",
+    "GH_TOKEN=$(~/.rota/bin/ghapp-token.sh) gh pr merge 5 --merge",
     "gh pr merge --squash 5",
     "gh api repos/o/r/pulls/5/merge -X PUT",
     "gh api /repos/o/r/pulls/5/merge -X PUT",
@@ -59,16 +59,16 @@ DENY = [
     "gh api https://api.github.com/repos/o/r/pulls/5/merge",
     "gh api repos/o/r/pulls/5/merge?x=1",
     # secrets
-    "cat ~/.orch/secrets/key.pem",
-    "cat ~/.orch/secrets",
-    "ls $HOME/.orch/secrets/",
-    'cat "${HOME}/.orch/secrets/app.pem"',
-    "cat /Users/someone/.orch/secrets/app.pem",
-    "cp x ~/.orch/secrets/y",
-    "openssl x -in ~/.orch/secrets/a.pem",
+    "cat ~/.rota/secrets/key.pem",
+    "cat ~/.rota/secrets",
+    "ls $HOME/.rota/secrets/",
+    'cat "${HOME}/.rota/secrets/app.pem"',
+    "cat /Users/someone/.rota/secrets/app.pem",
+    "cp x ~/.rota/secrets/y",
+    "openssl x -in ~/.rota/secrets/a.pem",
     # a mention in an argument is denied on purpose (#397)
-    "echo 'keys live in ~/.orch/secrets'",
-    "git commit -m 'document ~/.orch/secrets/key.pem'",
+    "echo 'keys live in ~/.rota/secrets'",
+    "git commit -m 'document ~/.rota/secrets/key.pem'",
     # options with values before the rule (position independent)
     "gh -R o/r pr merge 3",
     "gh --repo o/r pr merge 3",
@@ -123,9 +123,9 @@ ALLOW = [
     "git push origin task/x",
     "git -C /repo status",
     "git log --format=%H -1",
-    "orch run x",
-    "orch status",
-    "orch dispatch m13-x",
+    "rota run x",
+    "rota status",
+    "rota dispatch m13-x",
     "claude --version",
     "claude",
     "gh pr create --title x --body-file -",
@@ -133,17 +133,17 @@ ALLOW = [
     "gh api repos/o/r/pulls/5",
     "gh api repos/o/r/pulls/5/reviews",
     "gh api repos/o/r/pulls/5/merged",
-    "cat ~/.orch/secretsx",
+    "cat ~/.rota/secretsx",
     # prose in a heredoc body is no argument (#397)
-    "cat <<'EOF'\nkeys live in ~/.orch/secrets\nEOF",
-    "cat <<EOF\nkeys live in ~/.orch/secrets\nEOF",
-    "ls ~/.orch/orchestrator/tasks",
-    "cat ~/.orch/config",
+    "cat <<'EOF'\nkeys live in ~/.rota/secrets\nEOF",
+    "cat <<EOF\nkeys live in ~/.rota/secrets\nEOF",
+    "ls ~/.rota/rota/tasks",
+    "cat ~/.rota/config",
     "git commit -m 'codex; gh pr merge'",
     "python -c 'print(1)'",
     "",
-    "GH_TOKEN=$(~/.orch/bin/ghapp-token.sh) gh pr create --title x --body-file -",
-    "GH_TOKEN=$(~/.orch/bin/ghapp-token.sh) gh api repos/o/r/pulls/5",
+    "GH_TOKEN=$(~/.rota/bin/ghapp-token.sh) gh pr create --title x --body-file -",
+    "GH_TOKEN=$(~/.rota/bin/ghapp-token.sh) gh api repos/o/r/pulls/5",
     (
         "git commit -q -F - <<'EOF'\nDon't run codex exec here\n"
         "codex exec\ngh pr merge 5\nEOF"
@@ -183,7 +183,7 @@ ALLOW = [
     "echo 'it`s'",
     "grep 'x$(codex exec y)' f",
     "grep -v 'a\\|(`/Users' f",
-    "grep -nE 'git diff|`orch prepare <|results/<id>' docs/x.md",
+    "grep -nE 'git diff|`rota prepare <|results/<id>' docs/x.md",
     "echo '$('",
     "echo 'a`codex exec`b'",
     "echo \"$(echo 'it`s')\"",
@@ -206,16 +206,16 @@ def test_allow(command: str) -> None:
 @pytest.mark.parametrize(
     "command",
     [
-        "orch resume m13-x",
-        "orch resume m13-x --keep",
-        "cd /x && orch resume a",
+        "rota resume m13-x",
+        "rota resume m13-x --keep",
+        "cd /x && rota resume a",
         # ask passes through wrappers
-        "env orch resume 3",
-        "env FOO=1 orch resume 3",
-        "exec orch resume 3",
-        "nohup orch resume 3",
-        "command orch resume 3",
-        "env orch resume 3; ls",
+        "env rota resume 3",
+        "env FOO=1 rota resume 3",
+        "exec rota resume 3",
+        "nohup rota resume 3",
+        "command rota resume 3",
+        "env rota resume 3; ls",
     ],
 )
 def test_ask_for_resume(command: str) -> None:
@@ -231,21 +231,21 @@ KILL_REASON = "작업을 중단하려면 사용자 확인이 필요합니다."
 @pytest.mark.parametrize(
     "command",
     [
-        "orch kill m13-x",
-        "orch kill m13-x; ls",
-        "cd /x && orch kill a",
-        "~/.local/bin/orch kill a",
+        "rota kill m13-x",
+        "rota kill m13-x; ls",
+        "cd /x && rota kill a",
+        "~/.local/bin/rota kill a",
         # ask passes through wrappers
-        "env orch kill 3",
-        "env FOO=1 orch kill 3",
-        "env -u GH_TOKEN orch kill 3",
-        "exec orch kill 3",
-        "nohup orch kill 3",
-        "command orch kill 3",
-        "time orch kill 3",
-        "sudo orch kill 3",
-        "sudo -u bob orch kill 3",
-        "bash -c 'orch kill 3'",
+        "env rota kill 3",
+        "env FOO=1 rota kill 3",
+        "env -u GH_TOKEN rota kill 3",
+        "exec rota kill 3",
+        "nohup rota kill 3",
+        "command rota kill 3",
+        "time rota kill 3",
+        "sudo rota kill 3",
+        "sudo -u bob rota kill 3",
+        "bash -c 'rota kill 3'",
     ],
 )
 def test_ask_for_kill(command: str) -> None:
@@ -253,37 +253,37 @@ def test_ask_for_kill(command: str) -> None:
 
 
 def test_kill_and_resume_give_different_reasons() -> None:
-    assert judge("orch resume a", home=HOME) == Verdict("ask", RESUME_REASON)
-    assert judge("orch kill a", home=HOME) == Verdict("ask", KILL_REASON)
+    assert judge("rota resume a", home=HOME) == Verdict("ask", RESUME_REASON)
+    assert judge("rota kill a", home=HOME) == Verdict("ask", KILL_REASON)
 
 
 @pytest.mark.parametrize(
     "command",
     [
-        "orch status",
-        "orch status --human",
-        "orch next",
-        "orch watch --once",
-        "orch run a",
-        "orch review a --by codex",
-        "orch review save a",
-        "orch close a",
+        "rota status",
+        "rota status --human",
+        "rota next",
+        "rota watch --once",
+        "rota run a",
+        "rota review a --by codex",
+        "rota review save a",
+        "rota close a",
         "kill 123",
         "kill -9 123",
-        "pkill -f orch",
-        "echo orch kill a",
-        "grep -n 'orch kill' docs/x.md",
+        "pkill -f rota",
+        "echo rota kill a",
+        "grep -n 'rota kill' docs/x.md",
     ],
 )
-def test_other_orch_commands_and_shell_kill_are_allowed(command: str) -> None:
+def test_other_rota_commands_and_shell_kill_are_allowed(command: str) -> None:
     assert judge(command, home=HOME) == Verdict("allow"), command
 
 
 @pytest.mark.parametrize(
     "command",
     [
-        "orch kill a; codex exec",
-        "env orch kill 3 && git push -f origin x",
+        "rota kill a; codex exec",
+        "env rota kill 3 && git push -f origin x",
     ],
 )
 def test_deny_wins_over_the_kill_ask(command: str) -> None:
@@ -291,7 +291,7 @@ def test_deny_wins_over_the_kill_ask(command: str) -> None:
 
 
 def test_handle_asks_for_kill() -> None:
-    inner = output(handle(payload("orch kill a"), {"HOME": HOME}))
+    inner = output(handle(payload("rota kill a"), {"HOME": HOME}))
     assert inner["permissionDecision"] == "ask"
     assert inner["permissionDecisionReason"] == KILL_REASON
 
@@ -311,9 +311,9 @@ def test_commands_after_a_heredoc_are_judged(command: str) -> None:
 @pytest.mark.parametrize(
     "command",
     [
-        "orch resume a; codex exec",
-        "env orch resume 3 && nohup codex exec",
-        "command orch resume 3 | exec codex",
+        "rota resume a; codex exec",
+        "env rota resume 3 && nohup codex exec",
+        "command rota resume 3 | exec codex",
     ],
 )
 def test_deny_wins_over_ask(command: str) -> None:
@@ -321,8 +321,8 @@ def test_deny_wins_over_ask(command: str) -> None:
 
 
 def test_home_form_needs_home() -> None:
-    assert judge("cat /Users/someone/.orch/secrets/a", home=None).decision == "allow"
-    assert judge("cat ~/.orch/secrets/a", home=None).decision == "deny"
+    assert judge("cat /Users/someone/.rota/secrets/a", home=None).decision == "allow"
+    assert judge("cat ~/.rota/secrets/a", home=None).decision == "deny"
 
 
 # handle
@@ -352,7 +352,7 @@ def test_handle_denies() -> None:
 
 def test_handle_asks() -> None:
     assert (
-        output(handle(payload("orch resume a"), {"HOME": HOME}))["permissionDecision"]
+        output(handle(payload("rota resume a"), {"HOME": HOME}))["permissionDecision"]
         == "ask"
     )
 
@@ -370,7 +370,7 @@ def test_handle_denies_every_deny_case_and_never_allows(command: str) -> None:
 
 
 def test_handle_passes_home_from_environ() -> None:
-    text = handle(payload("cat /Users/someone/.orch/secrets/a"), {"HOME": HOME})
+    text = handle(payload("cat /Users/someone/.rota/secrets/a"), {"HOME": HOME})
     assert output(text)["permissionDecision"] == "deny"
 
 
@@ -420,22 +420,22 @@ def test_handle_works_without_home() -> None:
     assert handle(payload("ls"), {}) == ""
 
 
-def test_handle_ignores_a_broken_orch_setup(
+def test_handle_ignores_a_broken_rota_setup(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     home = tmp_path / "home"
-    (home / ".orch").mkdir(parents=True)
-    (home / ".orch" / "config").write_text("not = [valid")
-    (home / ".orch" / "state.db").write_text("garbage")
+    (home / ".rota").mkdir(parents=True)
+    (home / ".rota" / "config").write_text("not = [valid")
+    (home / ".rota" / "state.db").write_text("garbage")
     monkeypatch.setenv("HOME", str(home))
-    monkeypatch.setenv("ORCH_HOME", str(home / ".orch"))
-    monkeypatch.setenv("ORCH_HUB", str(tmp_path / "missing-hub"))
-    environ = {"HOME": str(home), "ORCH_HOME": str(home / ".orch")}
+    monkeypatch.setenv("ROTA_HOME", str(home / ".rota"))
+    monkeypatch.setenv("ROTA_HUB", str(tmp_path / "missing-hub"))
+    environ = {"HOME": str(home), "ROTA_HOME": str(home / ".rota")}
     assert handle(payload("ls"), environ) == ""
     assert output(handle(payload("codex"), environ))["permissionDecision"] == "deny"
 
 
-def test_guard_imports_no_orch_settings_or_state() -> None:
+def test_guard_imports_no_rota_settings_or_state() -> None:
     source = Path(guard.__file__).read_text()
     names: set[str] = set()
     for node in ast.walk(ast.parse(source)):
@@ -443,7 +443,7 @@ def test_guard_imports_no_orch_settings_or_state() -> None:
             names.update(alias.name for alias in node.names)
         elif isinstance(node, ast.ImportFrom):
             names.add(node.module or "")
-    forbidden = {"sqlite3", "tomllib", "orch"}
+    forbidden = {"sqlite3", "tomllib", "rota"}
     assert not {name for name in names if name.split(".")[0] in forbidden}
 
 
@@ -618,17 +618,17 @@ def test_mise_command_that_cannot_be_split_is_denied() -> None:
 @pytest.mark.parametrize(
     "command",
     [
-        "orch selfcheck --apply",
-        "orch selfcheck --apply claude",
-        "orch selfcheck --apply=claude",
-        "orch selfcheck --rollback claude",
-        "orch selfcheck --rollback=codex",
-        "~/.local/bin/orch selfcheck --apply",
-        "cd /x && orch selfcheck --rollback claude",
-        "env orch selfcheck --apply",
-        "sudo -u me orch selfcheck --rollback codex",
-        "mise exec -- orch selfcheck --apply",
-        "bash -c 'orch selfcheck --apply'",
+        "rota selfcheck --apply",
+        "rota selfcheck --apply claude",
+        "rota selfcheck --apply=claude",
+        "rota selfcheck --rollback claude",
+        "rota selfcheck --rollback=codex",
+        "~/.local/bin/rota selfcheck --apply",
+        "cd /x && rota selfcheck --rollback claude",
+        "env rota selfcheck --apply",
+        "sudo -u me rota selfcheck --rollback codex",
+        "mise exec -- rota selfcheck --apply",
+        "bash -c 'rota selfcheck --apply'",
     ],
 )
 def test_ask_for_selfcheck_switch(command: str) -> None:
@@ -638,9 +638,9 @@ def test_ask_for_selfcheck_switch(command: str) -> None:
 @pytest.mark.parametrize(
     "command",
     [
-        "orch selfcheck",
-        "orch versions",
-        "echo orch selfcheck --apply",
+        "rota selfcheck",
+        "rota versions",
+        "echo rota selfcheck --apply",
         "grep -n 'selfcheck --apply' docs/x.md",
     ],
 )
@@ -651,8 +651,8 @@ def test_selfcheck_without_a_switch_is_allowed(command: str) -> None:
 @pytest.mark.parametrize(
     "command",
     [
-        "orch selfcheck --apply; codex exec",
-        "mise exec -- orch selfcheck --apply && mise x -- codex",
+        "rota selfcheck --apply; codex exec",
+        "mise exec -- rota selfcheck --apply && mise x -- codex",
     ],
 )
 def test_deny_wins_over_the_selfcheck_ask(command: str) -> None:
@@ -661,15 +661,15 @@ def test_deny_wins_over_the_selfcheck_ask(command: str) -> None:
 
 def test_selfcheck_kill_and_resume_give_different_reasons() -> None:
     reasons = {
-        judge("orch selfcheck --apply", home=HOME).reason,
-        judge("orch kill a", home=HOME).reason,
-        judge("orch resume a", home=HOME).reason,
+        judge("rota selfcheck --apply", home=HOME).reason,
+        judge("rota kill a", home=HOME).reason,
+        judge("rota resume a", home=HOME).reason,
     }
     assert reasons == {SELFCHECK_REASON, KILL_REASON, RESUME_REASON}
 
 
 def test_handle_asks_for_selfcheck() -> None:
-    inner = output(handle(payload("orch selfcheck --apply claude"), {"HOME": HOME}))
+    inner = output(handle(payload("rota selfcheck --apply claude"), {"HOME": HOME}))
     assert inner["permissionDecision"] == "ask"
     assert inner["permissionDecisionReason"] == SELFCHECK_REASON
 
@@ -872,7 +872,7 @@ SUDO_SHELL_DENY = [
     "sudo -s 'echo x | /usr/local/bin/codex exec'",
     "sudo -s 'git push --force origin x'",
     "sudo -s 'gh pr merge 3'",
-    "sudo -s 'cat ~/.orch/secrets/x'",
+    "sudo -s 'cat ~/.rota/secrets/x'",
     r"sudo -s ls\; codex",
     "sudo -s -- 'ls; codex'",
     "sudo -E -s 'ls; codex'",
@@ -918,9 +918,9 @@ def test_a_plain_word_judgment_does_not_hide_the_shell_mode_judgment() -> None:
 @pytest.mark.parametrize(
     "command",
     [
-        "sudo -s 'ls; orch resume x'",
-        "sudo -i 'orch kill x'",
-        "sudo -s 'true && orch selfcheck --apply claude'",
+        "sudo -s 'ls; rota resume x'",
+        "sudo -i 'rota kill x'",
+        "sudo -s 'true && rota selfcheck --apply claude'",
     ],
 )
 def test_sudo_shell_mode_keeps_an_ask(command: str) -> None:
@@ -1012,10 +1012,10 @@ def test_nested_sudo_shell_modes_are_judged_within_the_limits() -> None:
 @pytest.mark.parametrize(
     "command",
     [
-        "sudo -s 'orch kill x; codex'",
-        r"sudo -s orch kill x\; codex",
-        "sudo -i 'orch resume x && claude -p hi'",
-        "sudo -s 'codex; orch selfcheck --apply claude'",
+        "sudo -s 'rota kill x; codex'",
+        r"sudo -s rota kill x\; codex",
+        "sudo -i 'rota resume x && claude -p hi'",
+        "sudo -s 'codex; rota selfcheck --apply claude'",
     ],
 )
 def test_deny_wins_over_ask_in_sudo_shell_mode(command: str) -> None:

@@ -5,9 +5,9 @@ from pathlib import Path
 
 import pytest
 
-from orch.config import Target
-from orch.launcher import build_plan
-from orch.terminal import (
+from rota.config import Target
+from rota.launcher import build_plan
+from rota.terminal import (
     MainPaneStatus,
     PaneRecord,
     SessionProbe,
@@ -18,7 +18,7 @@ from orch.terminal import (
     save_record,
 )
 
-SESSION = "orch-orchestrator"
+SESSION = "rota-rota"
 
 
 class FakeTmux:
@@ -53,7 +53,7 @@ def fake() -> FakeTmux:
 
 @pytest.fixture
 def record(tmp_path: Path) -> Path:
-    return tmp_path / "orchestrator" / "terminal.json"
+    return tmp_path / "rota" / "terminal.json"
 
 
 def opened(fake: FakeTmux, record: Path) -> TmuxTerminal:
@@ -131,7 +131,7 @@ def test_open_session_records_the_main_pane(fake: FakeTmux, record: Path) -> Non
     terminal = TmuxTerminal(SESSION, record, runner=fake, tmux="/opt/tmux")
     pane = terminal.open_session(
         cwd=Path("/repo"),
-        env={"ORCH_TARGET": "orchestrator", "ORCH_HUB": "/hub"},
+        env={"ROTA_TARGET": "rota", "ROTA_HUB": "/hub"},
         command=["/bin/claude", "--model", "m"],
     )
     assert pane == "%1"
@@ -145,9 +145,9 @@ def test_open_session_records_the_main_pane(fake: FakeTmux, record: Path) -> Non
             "-c",
             "/repo",
             "-e",
-            "ORCH_TARGET=orchestrator",
+            "ROTA_TARGET=rota",
             "-e",
-            "ORCH_HUB=/hub",
+            "ROTA_HUB=/hub",
             "-P",
             "-F",
             "#{pane_id}",
@@ -176,7 +176,7 @@ def test_open_session_refuses_an_empty_command(fake: FakeTmux, record: Path) -> 
 
 
 def test_open_session_failure_raises_with_stderr(fake: FakeTmux, record: Path) -> None:
-    fake.fail["new-session"] = (1, "duplicate session: orch-orchestrator")
+    fake.fail["new-session"] = (1, "duplicate session: rota-rota")
     with pytest.raises(TerminalError, match="duplicate session"):
         TmuxTerminal(SESSION, record, runner=fake).open_session(
             cwd=Path("/repo"), env={}, command=["claude"]
@@ -222,7 +222,7 @@ def test_split_defaults_to_the_main_pane_horizontally(
     fake: FakeTmux, record: Path
 ) -> None:
     terminal = opened(fake, record)
-    pane = terminal.terminal_split(["orch", "watch"])
+    pane = terminal.terminal_split(["rota", "watch"])
     assert pane == "%2"
     assert fake.calls == [
         [
@@ -235,7 +235,7 @@ def test_split_defaults_to_the_main_pane_horizontally(
             "-P",
             "-F",
             "#{pane_id}",
-            "orch",
+            "rota",
             "watch",
         ]
     ]
@@ -248,7 +248,7 @@ def test_split_a_created_pane_vertically_with_a_size(
     fake: FakeTmux, record: Path
 ) -> None:
     terminal = opened(fake, record)
-    first = terminal.terminal_split(["orch", "watch"])
+    first = terminal.terminal_split(["rota", "watch"])
     fake.calls.clear()
     second = terminal.terminal_split(
         ["tail", "-F", "x.log"], target=first, vertical=True, percent=40
@@ -276,7 +276,7 @@ def test_split_a_created_pane_vertically_with_a_size(
     assert record_value.created == (first, second)
 
 
-def test_split_refuses_a_pane_orch_does_not_own(fake: FakeTmux, record: Path) -> None:
+def test_split_refuses_a_pane_rota_does_not_own(fake: FakeTmux, record: Path) -> None:
     terminal = opened(fake, record)
     with pytest.raises(TerminalError):
         terminal.terminal_split(["x"], target="%99")
@@ -306,7 +306,7 @@ def test_open_tab_records_its_pane(fake: FakeTmux, record: Path) -> None:
     assert pane in record_value.created
 
 
-# send and close: only panes orch created, never the main pane
+# send and close: only panes rota created, never the main pane
 
 
 def test_send_types_literal_text_then_enter(fake: FakeTmux, record: Path) -> None:
@@ -361,7 +361,7 @@ def test_send_refuses_without_a_record(fake: FakeTmux, record: Path) -> None:
 
 def test_a_record_for_another_session_is_not_used(fake: FakeTmux, record: Path) -> None:
     save_record(
-        record, PaneRecord(session="orch-other", main_pane="%1", created=("%2",))
+        record, PaneRecord(session="rota-other", main_pane="%1", created=("%2",))
     )
     terminal = TmuxTerminal(SESSION, record, runner=fake)
     with pytest.raises(TerminalError):
@@ -382,7 +382,7 @@ def test_send_sees_panes_another_process_recorded(fake: FakeTmux, record: Path) 
 
 def test_close_kills_and_forgets_the_pane(fake: FakeTmux, record: Path) -> None:
     terminal = opened(fake, record)
-    pane = terminal.terminal_split(["orch", "watch"])
+    pane = terminal.terminal_split(["rota", "watch"])
     fake.calls.clear()
     terminal.close_pane(pane)
     assert fake.calls == [["/opt/tmux", "kill-pane", "-t", pane]]
@@ -411,7 +411,7 @@ def test_live_panes_lists_the_session(fake: FakeTmux, record: Path) -> None:
 def test_run_tmux_passes_an_argument_list_without_a_shell(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from orch.terminal import tmux as tmux_module
+    from rota.terminal import tmux as tmux_module
 
     seen: dict[str, object] = {}
 
@@ -443,7 +443,7 @@ def test_a_live_main_pane_running_claude_is_alive(fake: FakeTmux, record: Path) 
     terminal = opened(fake, record)
     fake.stdout["list-panes"] = panes_output(
         f"%1|0|{CLAUDE} --model claude-opus-5-5 --settings /abs/settings.json",
-        "%2|0|orch watch --panels",
+        "%2|0|rota watch --panels",
     )
     assert terminal.main_pane_status(CLAUDE) is MainPaneStatus.ALIVE
 
@@ -505,7 +505,7 @@ def test_a_broken_record_is_reported_without_raising(
 
 
 def test_a_record_of_another_session_is_reported(fake: FakeTmux, record: Path) -> None:
-    save_record(record, PaneRecord("orch-other", "%1"))
+    save_record(record, PaneRecord("rota-other", "%1"))
     terminal = TmuxTerminal(SESSION, record, runner=fake, tmux="/opt/tmux")
     assert terminal.main_pane_status(CLAUDE) is MainPaneStatus.NO_RECORD
 
@@ -539,7 +539,7 @@ def test_a_raising_pane_listing_is_unavailable(
 
 def test_a_main_pane_that_is_gone_is_reported(fake: FakeTmux, record: Path) -> None:
     terminal = opened(fake, record)
-    fake.stdout["list-panes"] = panes_output("%2|0|orch watch --panels")
+    fake.stdout["list-panes"] = panes_output("%2|0|rota watch --panels")
     assert terminal.main_pane_status(CLAUDE) is MainPaneStatus.PANE_GONE
 
 
@@ -615,7 +615,7 @@ def launched_argv(tmp_path: Path, claude: Path) -> tuple[str, ...]:
     repo.mkdir()
     return build_plan(
         target=Target(
-            name="orchestrator",
+            name="rota",
             path=repo,
             github="o/r",
             default_branch="main",
@@ -624,8 +624,8 @@ def launched_argv(tmp_path: Path, claude: Path) -> tuple[str, ...]:
             lint_command="true",
         ),
         hub=hub,
-        orch_home=tmp_path / "orch",
-        default_orch_home=tmp_path / "orch",
+        rota_home=tmp_path / "rota",
+        default_rota_home=tmp_path / "rota",
         claude=claude,
         selfcheck_warnings=[],
         dirty=False,
@@ -654,7 +654,7 @@ def test_tmux_start_command_matches_the_measured_form() -> None:
 
 
 @pytest.mark.parametrize("directory", ["bin", "my dir"])
-def test_the_path_orch_open_launches_with_is_alive(
+def test_the_path_rota_open_launches_with_is_alive(
     fake: FakeTmux, record: Path, tmp_path: Path, directory: str
 ) -> None:
     claude = tmp_path / directory / "claude"
@@ -747,7 +747,7 @@ def test_a_main_pane_check_with_exit_127_is_unavailable(
     assert terminal.main_pane_status(CLAUDE) is MainPaneStatus.UNAVAILABLE
 
 
-# respawn_main (orch open --resume, ADR 0033)
+# respawn_main (rota open --resume, ADR 0033)
 
 
 def test_respawn_main_restarts_the_recorded_main_pane(
@@ -757,7 +757,7 @@ def test_respawn_main_restarts_the_recorded_main_pane(
     terminal = TmuxTerminal(SESSION, record, runner=fake, tmux="/opt/tmux")
     pane = terminal.respawn_main(
         cwd=Path("/repo"),
-        env={"ORCH_TARGET": "orchestrator", "ORCH_HUB": "/hub"},
+        env={"ROTA_TARGET": "rota", "ROTA_HUB": "/hub"},
         command=["/bin/claude", "--remote-control", "--", "새 세션입니다."],
     )
     assert pane == "%7"
@@ -771,9 +771,9 @@ def test_respawn_main_restarts_the_recorded_main_pane(
             "-c",
             "/repo",
             "-e",
-            "ORCH_TARGET=orchestrator",
+            "ROTA_TARGET=rota",
             "-e",
-            "ORCH_HUB=/hub",
+            "ROTA_HUB=/hub",
             "/bin/claude",
             "--remote-control",
             "--",
@@ -798,7 +798,7 @@ def test_respawn_main_needs_this_sessions_record(fake: FakeTmux, record: Path) -
     terminal = TmuxTerminal(SESSION, record, runner=fake)
     with pytest.raises(TerminalError):
         terminal.respawn_main(cwd=Path("/repo"), env={}, command=["claude"])
-    save_record(record, PaneRecord(session="orch-other", main_pane="%7"))
+    save_record(record, PaneRecord(session="rota-other", main_pane="%7"))
     with pytest.raises(TerminalError):
         terminal.respawn_main(cwd=Path("/repo"), env={}, command=["claude"])
     assert fake.calls == []

@@ -8,12 +8,12 @@ from pathlib import Path
 
 import pytest
 
-from orch import gate, github, prflow, store
-from orch.config import Target
-from orch.gate import GateReport, GateStatus
-from orch.github import GitHubError, PullRequestStatus
-from orch.gitops import GitError, LeaseRejectedError, create_worktree, fetch
-from orch.models import (
+from rota import gate, github, prflow, store
+from rota.config import Target
+from rota.gate import GateReport, GateStatus
+from rota.github import GitHubError, PullRequestStatus
+from rota.gitops import GitError, LeaseRejectedError, create_worktree, fetch
+from rota.models import (
     Finding,
     Gate,
     GateResult,
@@ -26,7 +26,7 @@ from orch.models import (
     TaskState,
     Verdict,
 )
-from orch.prflow import (
+from rota.prflow import (
     PullRequestFlowError,
     build_body,
     close_task,
@@ -34,8 +34,8 @@ from orch.prflow import (
     update_pull_request,
     user_check,
 )
-from orch.results import write_review
-from orch.store import (
+from rota.results import write_review
+from rota.store import (
     add_locks,
     connect,
     gate_results,
@@ -43,14 +43,14 @@ from orch.store import (
     insert_task,
     list_locks,
 )
-from orch.taskfile import TaskSpec
+from rota.taskfile import TaskSpec
 
 MAIN = "origin/main"
 TASK = "feat-x"
 BRANCH = "task/feat-x"
 URL = "https://github.com/owner/sample/pull/7"
 FAKE_HOME = Path("/", "Users", "tester")
-REDACT = {"home": FAKE_HOME, "orch_home": FAKE_HOME / ".orch"}
+REDACT = {"home": FAKE_HOME, "rota_home": FAKE_HOME / ".rota"}
 # Assembled at run time so that no token of this shape is in the repository.
 TOKEN = "gh" + "s_" + "t0ken" * 8
 INTEGRATION_FAILED = "Integration check failed against the latest main. Do not merge."
@@ -478,7 +478,7 @@ def test_open_pushes_and_creates_the_pull_request(
     assert call["title"] == "Add feature X"
     assert call["token"] == TOKEN
     assert call["home"] == REDACT["home"]
-    assert call["orch_home"] == REDACT["orch_home"]
+    assert call["rota_home"] == REDACT["rota_home"]
     assert "- `src/app.py`" in str(call["body"])
     assert "- `tests/test_x.py`" in str(call["body"])
     assert "- G2_PRE_PR: passed" in str(call["body"])
@@ -1361,8 +1361,8 @@ def return_to_ready(
     resolve_by_rebase(worktree)
     failing = make_target(repo, test_command="exit 1")
     assert open_pr(conn, repo, tmp_path, target=failing).state is TaskState.JUDGING
-    store.transition(conn, TASK, TaskState.JUDGING, TaskState.GATING, actor="orch")
-    store.transition(conn, TASK, TaskState.GATING, TaskState.READY, actor="orch")
+    store.transition(conn, TASK, TaskState.JUDGING, TaskState.GATING, actor="rota")
+    store.transition(conn, TASK, TaskState.GATING, TaskState.READY, actor="rota")
 
 
 def test_a_pushed_branch_back_in_ready_updates_with_a_lease(
@@ -1591,7 +1591,7 @@ def test_rerunning_after_a_failed_create_skips_the_pre_pr_gate(
     assert len(hub.created) == 2
 
 
-# orch update
+# rota update
 
 
 UPDATE_LABELS = ["verify-light", "verify-deep", "needs-user"]
@@ -2305,7 +2305,7 @@ def test_update_refuses_a_task_with_no_pull_request_url(
     assert git(worktree, "rev-parse", "HEAD") == implemented
 
 
-# orch close
+# rota close
 
 
 def close(conn: sqlite3.Connection, repo: Path) -> None:
@@ -2331,7 +2331,7 @@ def test_close_cleans_up_a_merged_task(
 
 
 def to_conflict(conn: sqlite3.Connection) -> None:
-    store.transition(conn, TASK, TaskState.PR_OPEN, TaskState.CONFLICT, actor="orch")
+    store.transition(conn, TASK, TaskState.PR_OPEN, TaskState.CONFLICT, actor="rota")
 
 
 def test_close_cleans_up_a_merged_task_in_conflict(
@@ -2625,7 +2625,7 @@ def test_the_token_stays_out_of_a_failed_status_check(
 # Conventions
 
 
-def test_module_uses_only_the_standard_library_and_orch() -> None:
+def test_module_uses_only_the_standard_library_and_rota() -> None:
     tree = ast.parse(Path(prflow.__file__).read_text(encoding="utf-8"))
     imported: set[str] = set()
     for node in ast.walk(tree):
@@ -2636,7 +2636,7 @@ def test_module_uses_only_the_standard_library_and_orch() -> None:
             imported.add(node.module.split(".")[0])
         elif isinstance(node, ast.Constant) and node.value in ("git", "gh"):
             pytest.fail("prflow.py must not name the git or gh command")
-    assert imported - {"orch"} <= sys.stdlib_module_names
+    assert imported - {"rota"} <= sys.stdlib_module_names
 
 
 # user check
@@ -2651,8 +2651,8 @@ def test_module_uses_only_the_standard_library_and_orch() -> None:
         ((), ("CLAUDE.md",), True, True),
         (("CLAUDE.md",), ("CLAUDE.md",), False, True),
         (("docs/CLAUDE.md",), ("CLAUDE.md",), False, False),
-        (("src/orch/notify.py",), ("src/orch/notify.py",), False, True),
-        (("src/orch/notify.pyc",), ("src/orch/notify.py",), False, False),
+        (("src/rota/notify.py",), ("src/rota/notify.py",), False, True),
+        (("src/rota/notify.pyc",), ("src/rota/notify.py",), False, False),
         (("scripts/gate.sh",), ("scripts/**",), False, True),
         (("scripts/a/b/c.sh",), ("scripts/**",), False, True),
         (("scripts",), ("scripts/**",), False, True),

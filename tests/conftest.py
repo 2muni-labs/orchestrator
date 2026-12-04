@@ -8,7 +8,7 @@ be imported by bare name.
 
 import pytest
 
-from orch import sandbox
+from rota import sandbox
 from sandbox_env import FAKE_SANDBOX_EXEC
 
 

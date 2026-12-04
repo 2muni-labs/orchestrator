@@ -9,9 +9,9 @@ from pathlib import Path
 
 import pytest
 
-from orch import notify
-from orch.config import Config, config_path, load_config, notify_state_path
-from orch.notify import (
+from rota import notify
+from rota.config import Config, config_path, load_config, notify_state_path
+from rota.notify import (
     DEDUP_WINDOW,
     NTFY_URL,
     TIMEOUT_SEC,
@@ -57,42 +57,42 @@ def no_network(monkeypatch: pytest.MonkeyPatch) -> Iterator[list[object]]:
 
 
 @pytest.fixture
-def orch_home(tmp_path: Path) -> Path:
-    home = tmp_path / "orch"
+def rota_home(tmp_path: Path) -> Path:
+    home = tmp_path / "rota"
     home.mkdir()
     return home
 
 
-def write_config(orch_home: Path, text: str, mode: int = 0o600) -> Config:
-    path = config_path(orch_home)
+def write_config(rota_home: Path, text: str, mode: int = 0o600) -> Config:
+    path = config_path(rota_home)
     path.write_text(text, encoding="utf-8")
     path.chmod(mode)
-    return load_config(orch_home)
+    return load_config(rota_home)
 
 
-def ntfy_config(orch_home: Path, mode: int = 0o600) -> Config:
+def ntfy_config(rota_home: Path, mode: int = 0o600) -> Config:
     return write_config(
-        orch_home, f'[notify]\nmethod = "ntfy"\ntopic = "{TOPIC}"\n', mode
+        rota_home, f'[notify]\nmethod = "ntfy"\ntopic = "{TOPIC}"\n', mode
     )
 
 
 def do_send(
     event: str,
     settings: Config,
-    orch_home: Path,
+    rota_home: Path,
     transport: FakeTransport,
     stderr: io.StringIO,
     *,
     now: datetime = NOW,
-    target: str = "orchestrator",
+    target: str = "rota",
     task_id: str = "m-x",
     dedup: bool = True,
 ) -> Outcome:
     return send(
         event,
         settings=settings,
-        orch_home=orch_home,
-        home=orch_home.parent,
+        rota_home=rota_home,
+        home=rota_home.parent,
         now=now,
         target=target,
         task_id=task_id,
@@ -104,7 +104,7 @@ def do_send(
 
 def assert_warning(stderr: io.StringIO) -> str:
     text = stderr.getvalue()
-    assert text.startswith("orch: 알림")
+    assert text.startswith("rota: 알림")
     assert text.count("\n") <= 1
     assert TOPIC not in text
     assert NTFY_URL not in text
@@ -114,7 +114,7 @@ def assert_warning(stderr: io.StringIO) -> str:
 # config.notify_state_path
 
 
-def test_notify_state_path_sits_in_orch_home(tmp_path: Path) -> None:
+def test_notify_state_path_sits_in_rota_home(tmp_path: Path) -> None:
     assert notify_state_path(tmp_path) == tmp_path / "notify.json"
 
 
@@ -176,21 +176,21 @@ def test_unknown_events_raise(event: str) -> None:
 @pytest.mark.parametrize(
     ("event", "target", "task_id", "key"),
     [
-        ("quota", "orchestrator", "m-x", "quota"),
+        ("quota", "rota", "m-x", "quota"),
         ("quota", "", "", "quota"),
-        ("doctor_disk", "orchestrator", "m-x", "orchestrator|doctor_disk|m-x|"),
-        ("blocked", "orchestrator", "m-x", "orchestrator|blocked|m-x"),
-        ("needs_review", "orchestrator", "m-x", "orchestrator|needs_review|m-x"),
-        ("input_wait", "orchestrator", "", "orchestrator|input_wait|"),
-        ("user_wait", "orchestrator", "m-x", "orchestrator|user_wait|m-x"),
+        ("doctor_disk", "rota", "m-x", "rota|doctor_disk|m-x|"),
+        ("blocked", "rota", "m-x", "rota|blocked|m-x"),
+        ("needs_review", "rota", "m-x", "rota|needs_review|m-x"),
+        ("input_wait", "rota", "", "rota|input_wait|"),
+        ("user_wait", "rota", "m-x", "rota|user_wait|m-x"),
         (
             "changes_requested_again",
-            "orchestrator",
+            "rota",
             "m-x",
-            "orchestrator|changes_requested_again|m-x",
+            "rota|changes_requested_again|m-x",
         ),
-        ("review_stalled", "orchestrator", "m-x", "orchestrator|review_stalled|m-x"),
-        ("ci_no_runner", "orchestrator", "pr-7", "orchestrator|ci_no_runner|pr-7"),
+        ("review_stalled", "rota", "m-x", "rota|review_stalled|m-x"),
+        ("ci_no_runner", "rota", "pr-7", "rota|ci_no_runner|pr-7"),
         ("selfcheck_ready", "claude@2.1.326", "", "claude@2.1.326|selfcheck_ready|"),
         (
             "selfcheck_failed",
@@ -198,7 +198,7 @@ def test_unknown_events_raise(event: str) -> None:
             "",
             "claude@2.1.326|selfcheck_failed|",
         ),
-        ("fulltest_failed", "orchestrator", "", "orchestrator|fulltest_failed|"),
+        ("fulltest_failed", "rota", "", "rota|fulltest_failed|"),
     ],
 )
 def test_dedup_key_per_event(event: str, target: str, task_id: str, key: str) -> None:
@@ -208,16 +208,16 @@ def test_dedup_key_per_event(event: str, target: str, task_id: str, key: str) ->
 @pytest.mark.parametrize("event", ["test", "unknown"])
 def test_dedup_key_refuses_test_and_unknown_events(event: str) -> None:
     with pytest.raises(ValueError):
-        dedup_key(event, target="orchestrator", task_id="m-x")
+        dedup_key(event, target="rota", task_id="m-x")
 
 
 @pytest.mark.parametrize(
     ("target", "task_id", "body"),
     [
-        ("orchestrator", "m-x", "orch blocked target=orchestrator task=m-x"),
-        ("orchestrator", "", "orch blocked target=orchestrator"),
-        ("", "m-x", "orch blocked task=m-x"),
-        ("", "", "orch blocked"),
+        ("rota", "m-x", "rota blocked target=rota task=m-x"),
+        ("rota", "", "rota blocked target=rota"),
+        ("", "m-x", "rota blocked task=m-x"),
+        ("", "", "rota blocked"),
     ],
 )
 def test_message_holds_only_event_target_and_task(
@@ -229,22 +229,22 @@ def test_message_holds_only_event_target_and_task(
 def test_selfcheck_messages_name_the_agent_and_version() -> None:
     assert (
         message("selfcheck_ready", target="claude@2.1.326")
-        == "orch selfcheck_ready target=claude@2.1.326"
+        == "rota selfcheck_ready target=claude@2.1.326"
     )
     assert (
         message("selfcheck_failed", target="claude@2.1.326")
-        == "orch selfcheck_failed target=claude@2.1.326"
+        == "rota selfcheck_failed target=claude@2.1.326"
     )
 
 
 def test_the_upgrade_done_message_names_the_resume_command() -> None:
     assert (
         message("upgrade_done", target="sample")
-        == "orch upgrade_done target=sample next=orch open sample --resume"
+        == "rota upgrade_done target=sample next=rota open sample --resume"
     )
-    assert message("upgrade_done") == "orch upgrade_done"
+    assert message("upgrade_done") == "rota upgrade_done"
     assert message("upgrade_failed", target="sample") == (
-        "orch upgrade_failed target=sample"
+        "rota upgrade_failed target=sample"
     )
 
 
@@ -377,11 +377,11 @@ def test_urllib_transport_posts_with_the_timeout(
         return Response()
 
     monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
-    urllib_transport("https://ntfy.sh/topic", b"orch quota", 5)
+    urllib_transport("https://ntfy.sh/topic", b"rota quota", 5)
     [(request, timeout)] = seen
     assert request.full_url == "https://ntfy.sh/topic"
     assert request.get_method() == "POST"
-    assert request.data == b"orch quota"
+    assert request.data == b"rota quota"
     assert timeout == 5
     assert closed
 
@@ -392,108 +392,108 @@ def test_urllib_transport_propagates_errors(monkeypatch: pytest.MonkeyPatch) -> 
 
     monkeypatch.setattr(urllib.request, "urlopen", fail)
     with pytest.raises(urllib.error.URLError):
-        urllib_transport("https://ntfy.sh/topic", b"orch quota", 5)
+        urllib_transport("https://ntfy.sh/topic", b"rota quota", 5)
 
 
 # send
 
 
-def test_send_posts_the_redacted_body_and_records_the_key(orch_home: Path) -> None:
-    settings = ntfy_config(orch_home)
+def test_send_posts_the_redacted_body_and_records_the_key(rota_home: Path) -> None:
+    settings = ntfy_config(rota_home)
     transport = FakeTransport()
     stderr = io.StringIO()
-    outcome = do_send("blocked", settings, orch_home, transport, stderr)
+    outcome = do_send("blocked", settings, rota_home, transport, stderr)
     assert outcome is Outcome.SENT
     assert transport.calls == [
-        (NTFY_URL + TOPIC, b"orch blocked target=orchestrator task=m-x", TIMEOUT_SEC)
+        (NTFY_URL + TOPIC, b"rota blocked target=rota task=m-x", TIMEOUT_SEC)
     ]
     assert stderr.getvalue() == ""
-    assert load_state(notify_state_path(orch_home)) == {
-        "orchestrator|blocked|m-x": NOW.isoformat()
+    assert load_state(notify_state_path(rota_home)) == {
+        "rota|blocked|m-x": NOW.isoformat()
     }
 
 
-def test_missing_notify_section_is_disabled(orch_home: Path) -> None:
-    settings = load_config(orch_home)
+def test_missing_notify_section_is_disabled(rota_home: Path) -> None:
+    settings = load_config(rota_home)
     transport = FakeTransport()
     stderr = io.StringIO()
     assert (
-        do_send("blocked", settings, orch_home, transport, stderr) is Outcome.DISABLED
+        do_send("blocked", settings, rota_home, transport, stderr) is Outcome.DISABLED
     )
     assert transport.calls == []
     assert stderr.getvalue() == ""
-    assert not notify_state_path(orch_home).exists()
+    assert not notify_state_path(rota_home).exists()
 
 
-def test_method_none_is_disabled_without_a_permission_warning(orch_home: Path) -> None:
-    settings = write_config(orch_home, '[notify]\nmethod = "none"\n', 0o644)
+def test_method_none_is_disabled_without_a_permission_warning(rota_home: Path) -> None:
+    settings = write_config(rota_home, '[notify]\nmethod = "none"\n', 0o644)
     transport = FakeTransport()
     stderr = io.StringIO()
-    assert do_send("quota", settings, orch_home, transport, stderr) is Outcome.DISABLED
+    assert do_send("quota", settings, rota_home, transport, stderr) is Outcome.DISABLED
     assert transport.calls == []
     assert stderr.getvalue() == ""
 
 
 @pytest.mark.parametrize("mode", [0o644, 0o640, 0o604])
-def test_open_config_refuses_to_send(orch_home: Path, mode: int) -> None:
-    settings = ntfy_config(orch_home, mode)
+def test_open_config_refuses_to_send(rota_home: Path, mode: int) -> None:
+    settings = ntfy_config(rota_home, mode)
     transport = FakeTransport()
     stderr = io.StringIO()
-    outcome = do_send("blocked", settings, orch_home, transport, stderr)
+    outcome = do_send("blocked", settings, rota_home, transport, stderr)
     assert outcome is Outcome.REFUSED_PERMISSIONS
     assert transport.calls == []
     assert "chmod 600" in assert_warning(stderr)
-    assert not notify_state_path(orch_home).exists()
+    assert not notify_state_path(rota_home).exists()
 
 
-def test_same_key_is_suppressed_for_thirty_minutes(orch_home: Path) -> None:
-    settings = ntfy_config(orch_home)
+def test_same_key_is_suppressed_for_thirty_minutes(rota_home: Path) -> None:
+    settings = ntfy_config(rota_home)
     transport = FakeTransport()
     stderr = io.StringIO()
-    first = do_send("blocked", settings, orch_home, transport, stderr)
+    first = do_send("blocked", settings, rota_home, transport, stderr)
     second = do_send(
         "blocked",
         settings,
-        orch_home,
+        rota_home,
         transport,
         stderr,
         now=NOW + timedelta(minutes=10),
     )
     third = do_send(
-        "blocked", settings, orch_home, transport, stderr, now=NOW + DEDUP_WINDOW
+        "blocked", settings, rota_home, transport, stderr, now=NOW + DEDUP_WINDOW
     )
     assert (first, second, third) == (Outcome.SENT, Outcome.SUPPRESSED, Outcome.SENT)
     assert len(transport.calls) == 2
     assert stderr.getvalue() == ""
-    assert load_state(notify_state_path(orch_home)) == {
-        "orchestrator|blocked|m-x": (NOW + DEDUP_WINDOW).isoformat()
+    assert load_state(notify_state_path(rota_home)) == {
+        "rota|blocked|m-x": (NOW + DEDUP_WINDOW).isoformat()
     }
 
 
-def test_different_tasks_do_not_suppress_each_other(orch_home: Path) -> None:
-    settings = ntfy_config(orch_home)
+def test_different_tasks_do_not_suppress_each_other(rota_home: Path) -> None:
+    settings = ntfy_config(rota_home)
     transport = FakeTransport()
     stderr = io.StringIO()
     outcomes = [
-        do_send("blocked", settings, orch_home, transport, stderr, task_id="a"),
-        do_send("blocked", settings, orch_home, transport, stderr, task_id="b"),
-        do_send("needs_review", settings, orch_home, transport, stderr, task_id="a"),
+        do_send("blocked", settings, rota_home, transport, stderr, task_id="a"),
+        do_send("blocked", settings, rota_home, transport, stderr, task_id="b"),
+        do_send("needs_review", settings, rota_home, transport, stderr, task_id="a"),
     ]
     assert outcomes == [Outcome.SENT] * 3
 
 
-def test_quota_is_suppressed_across_targets_and_tasks(orch_home: Path) -> None:
-    settings = ntfy_config(orch_home)
+def test_quota_is_suppressed_across_targets_and_tasks(rota_home: Path) -> None:
+    settings = ntfy_config(rota_home)
     transport = FakeTransport()
     stderr = io.StringIO()
     first = do_send(
-        "quota", settings, orch_home, transport, stderr, target="a", task_id="x"
+        "quota", settings, rota_home, transport, stderr, target="a", task_id="x"
     )
     second = do_send(
-        "quota", settings, orch_home, transport, stderr, target="b", task_id="y"
+        "quota", settings, rota_home, transport, stderr, target="b", task_id="y"
     )
     assert (first, second) == (Outcome.SENT, Outcome.SUPPRESSED)
-    assert transport.calls[0][1] == b"orch quota target=a task=x"
+    assert transport.calls[0][1] == b"rota quota target=a task=x"
 
 
 @pytest.mark.parametrize(
@@ -506,26 +506,26 @@ def test_quota_is_suppressed_across_targets_and_tasks(orch_home: Path) -> None:
     ],
 )
 def test_transport_failure_warns_without_the_topic_and_records_nothing(
-    orch_home: Path, error: Exception
+    rota_home: Path, error: Exception
 ) -> None:
-    settings = ntfy_config(orch_home)
+    settings = ntfy_config(rota_home)
     stderr = io.StringIO()
-    outcome = do_send("blocked", settings, orch_home, FakeTransport(error), stderr)
+    outcome = do_send("blocked", settings, rota_home, FakeTransport(error), stderr)
     assert outcome is Outcome.FAILED
     assert_warning(stderr)
-    assert not notify_state_path(orch_home).exists()
+    assert not notify_state_path(rota_home).exists()
     retry = FakeTransport()
-    assert do_send("blocked", settings, orch_home, retry, io.StringIO()) is Outcome.SENT
+    assert do_send("blocked", settings, rota_home, retry, io.StringIO()) is Outcome.SENT
     assert len(retry.calls) == 1
 
 
 def test_transport_failure_message_is_kept_when_it_holds_no_secret(
-    orch_home: Path,
+    rota_home: Path,
 ) -> None:
-    settings = ntfy_config(orch_home)
+    settings = ntfy_config(rota_home)
     stderr = io.StringIO()
     error = urllib.error.URLError("connection refused")
-    do_send("blocked", settings, orch_home, FakeTransport(error), stderr)
+    do_send("blocked", settings, rota_home, FakeTransport(error), stderr)
     assert "connection refused" in assert_warning(stderr)
 
 
@@ -533,20 +533,20 @@ def test_transport_failure_message_is_kept_when_it_holds_no_secret(
     ("target", "task_id"),
     [
         (TOPIC, "m-x"),
-        ("orchestrator", "ghp_" + "a" * 36),
-        ("orchestrator", "/Users/someone/x"),
+        ("rota", "ghp_" + "a" * 36),
+        ("rota", "/Users/someone/x"),
     ],
 )
 def test_redaction_failure_does_not_send(
-    orch_home: Path, target: str, task_id: str
+    rota_home: Path, target: str, task_id: str
 ) -> None:
-    settings = ntfy_config(orch_home)
+    settings = ntfy_config(rota_home)
     transport = FakeTransport()
     stderr = io.StringIO()
     outcome = do_send(
         "blocked",
         settings,
-        orch_home,
+        rota_home,
         transport,
         stderr,
         target=target,
@@ -556,13 +556,13 @@ def test_redaction_failure_does_not_send(
     assert transport.calls == []
     text = assert_warning(stderr)
     assert task_id not in text
-    assert not notify_state_path(orch_home).exists()
+    assert not notify_state_path(rota_home).exists()
 
 
 def test_state_write_failure_still_counts_as_sent(
-    orch_home: Path, monkeypatch: pytest.MonkeyPatch
+    rota_home: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    settings = ntfy_config(orch_home)
+    settings = ntfy_config(rota_home)
 
     def fail(path: Path, state: object) -> None:
         raise OSError("disk full")
@@ -570,30 +570,30 @@ def test_state_write_failure_still_counts_as_sent(
     monkeypatch.setattr(notify, "save_state", fail)
     transport = FakeTransport()
     stderr = io.StringIO()
-    assert do_send("blocked", settings, orch_home, transport, stderr) is Outcome.SENT
+    assert do_send("blocked", settings, rota_home, transport, stderr) is Outcome.SENT
     assert len(transport.calls) == 1
     assert_warning(stderr)
 
 
-def test_corrupt_state_does_not_block_sending(orch_home: Path) -> None:
-    settings = ntfy_config(orch_home)
-    notify_state_path(orch_home).write_text("{broken", encoding="utf-8")
+def test_corrupt_state_does_not_block_sending(rota_home: Path) -> None:
+    settings = ntfy_config(rota_home)
+    notify_state_path(rota_home).write_text("{broken", encoding="utf-8")
     transport = FakeTransport()
     assert (
-        do_send("quota", settings, orch_home, transport, io.StringIO()) is Outcome.SENT
+        do_send("quota", settings, rota_home, transport, io.StringIO()) is Outcome.SENT
     )
-    assert load_state(notify_state_path(orch_home)) == {"quota": NOW.isoformat()}
+    assert load_state(notify_state_path(rota_home)) == {"quota": NOW.isoformat()}
 
 
-def test_without_dedup_the_state_is_neither_read_nor_written(orch_home: Path) -> None:
-    settings = ntfy_config(orch_home)
+def test_without_dedup_the_state_is_neither_read_nor_written(rota_home: Path) -> None:
+    settings = ntfy_config(rota_home)
     transport = FakeTransport()
     stderr = io.StringIO()
     outcomes = [
         do_send(
             "test",
             settings,
-            orch_home,
+            rota_home,
             transport,
             stderr,
             target="",
@@ -603,7 +603,7 @@ def test_without_dedup_the_state_is_neither_read_nor_written(orch_home: Path) ->
         do_send(
             "test",
             settings,
-            orch_home,
+            rota_home,
             transport,
             stderr,
             target="",
@@ -612,36 +612,36 @@ def test_without_dedup_the_state_is_neither_read_nor_written(orch_home: Path) ->
         ),
     ]
     assert outcomes == [Outcome.SENT, Outcome.SENT]
-    assert [call[1] for call in transport.calls] == [b"orch test", b"orch test"]
-    assert not notify_state_path(orch_home).exists()
+    assert [call[1] for call in transport.calls] == [b"rota test", b"rota test"]
+    assert not notify_state_path(rota_home).exists()
 
 
-def test_without_dedup_a_recent_record_does_not_suppress(orch_home: Path) -> None:
-    settings = ntfy_config(orch_home)
-    save_state(notify_state_path(orch_home), {"quota": NOW.isoformat()})
-    before = notify_state_path(orch_home).read_bytes()
+def test_without_dedup_a_recent_record_does_not_suppress(rota_home: Path) -> None:
+    settings = ntfy_config(rota_home)
+    save_state(notify_state_path(rota_home), {"quota": NOW.isoformat()})
+    before = notify_state_path(rota_home).read_bytes()
     transport = FakeTransport()
     outcome = do_send(
-        "quota", settings, orch_home, transport, io.StringIO(), dedup=False
+        "quota", settings, rota_home, transport, io.StringIO(), dedup=False
     )
     assert outcome is Outcome.SENT
-    assert notify_state_path(orch_home).read_bytes() == before
+    assert notify_state_path(rota_home).read_bytes() == before
 
 
-def test_without_dedup_permissions_and_redaction_still_apply(orch_home: Path) -> None:
+def test_without_dedup_permissions_and_redaction_still_apply(rota_home: Path) -> None:
     transport = FakeTransport()
     refused = do_send(
         "test",
-        ntfy_config(orch_home, 0o644),
-        orch_home,
+        ntfy_config(rota_home, 0o644),
+        rota_home,
         transport,
         io.StringIO(),
         dedup=False,
     )
     failed = do_send(
         "test",
-        ntfy_config(orch_home),
-        orch_home,
+        ntfy_config(rota_home),
+        rota_home,
         transport,
         io.StringIO(),
         target=TOPIC,
@@ -653,44 +653,44 @@ def test_without_dedup_permissions_and_redaction_still_apply(orch_home: Path) ->
 
 @pytest.mark.parametrize("configured", [False, True])
 def test_invalid_event_raises_before_anything_else(
-    orch_home: Path, configured: bool
+    rota_home: Path, configured: bool
 ) -> None:
-    settings = ntfy_config(orch_home) if configured else load_config(orch_home)
+    settings = ntfy_config(rota_home) if configured else load_config(rota_home)
     transport = FakeTransport()
     with pytest.raises(ValueError):
-        do_send("other", settings, orch_home, transport, io.StringIO())
+        do_send("other", settings, rota_home, transport, io.StringIO())
     assert transport.calls == []
 
 
 def test_warnings_go_to_the_current_sys_stderr_by_default(
-    orch_home: Path, capsys: pytest.CaptureFixture[str]
+    rota_home: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    settings = ntfy_config(orch_home, 0o644)
+    settings = ntfy_config(rota_home, 0o644)
     outcome = send(
         "quota",
         settings=settings,
-        orch_home=orch_home,
-        home=orch_home.parent,
+        rota_home=rota_home,
+        home=rota_home.parent,
         now=NOW,
         transport=FakeTransport(),
     )
     assert outcome is Outcome.REFUSED_PERMISSIONS
     captured = capsys.readouterr()
     assert captured.out == ""
-    assert captured.err.startswith("orch: 알림")
+    assert captured.err.startswith("rota: 알림")
     assert TOPIC not in captured.err
 
 
 def test_default_transport_is_urllib_and_reaches_urlopen(
-    orch_home: Path, no_network: list[object]
+    rota_home: Path, no_network: list[object]
 ) -> None:
-    settings = ntfy_config(orch_home)
+    settings = ntfy_config(rota_home)
     stderr = io.StringIO()
     outcome = send(
         "quota",
         settings=settings,
-        orch_home=orch_home,
-        home=orch_home.parent,
+        rota_home=rota_home,
+        home=rota_home.parent,
         now=NOW,
         stderr=stderr,
     )
@@ -723,7 +723,7 @@ def test_dedup_key_with_a_level(
 
 
 def send_level(
-    orch_home: Path,
+    rota_home: Path,
     transport: FakeTransport,
     level: str,
     *,
@@ -733,9 +733,9 @@ def send_level(
 ) -> Outcome:
     return send(
         event,
-        settings=ntfy_config(orch_home),
-        orch_home=orch_home,
-        home=orch_home.parent,
+        settings=ntfy_config(rota_home),
+        rota_home=rota_home,
+        home=rota_home.parent,
         now=now,
         task_id=task_id,
         level=level,
@@ -744,60 +744,60 @@ def send_level(
     )
 
 
-def test_a_worse_level_is_not_suppressed_by_the_earlier_one(orch_home: Path) -> None:
+def test_a_worse_level_is_not_suppressed_by_the_earlier_one(rota_home: Path) -> None:
     transport = FakeTransport()
     later = NOW + timedelta(minutes=10)
-    assert send_level(orch_home, transport, "warn") is Outcome.SENT
-    assert send_level(orch_home, transport, "fail", now=later) is Outcome.SENT
+    assert send_level(rota_home, transport, "warn") is Outcome.SENT
+    assert send_level(rota_home, transport, "fail", now=later) is Outcome.SENT
     assert len(transport.calls) == 2
-    assert load_state(notify_state_path(orch_home)) == {
+    assert load_state(notify_state_path(rota_home)) == {
         "|doctor_disk||warn": NOW.isoformat(),
         "|doctor_disk||fail": later.isoformat(),
     }
 
 
-def test_the_same_level_is_still_suppressed_for_thirty_minutes(orch_home: Path) -> None:
+def test_the_same_level_is_still_suppressed_for_thirty_minutes(rota_home: Path) -> None:
     transport = FakeTransport()
-    assert send_level(orch_home, transport, "fail") is Outcome.SENT
+    assert send_level(rota_home, transport, "fail") is Outcome.SENT
     assert (
-        send_level(orch_home, transport, "fail", now=NOW + timedelta(minutes=29))
+        send_level(rota_home, transport, "fail", now=NOW + timedelta(minutes=29))
         is Outcome.SUPPRESSED
     )
-    assert send_level(orch_home, transport, "fail", now=NOW + DEDUP_WINDOW) is (
+    assert send_level(rota_home, transport, "fail", now=NOW + DEDUP_WINDOW) is (
         Outcome.SENT
     )
 
 
 def test_doctor_events_of_different_tasks_do_not_suppress_each_other(
-    orch_home: Path,
+    rota_home: Path,
 ) -> None:
     transport = FakeTransport()
     event = "doctor_stuck_task"
     assert (
-        send_level(orch_home, transport, "", event=event, task_id="a") is Outcome.SENT
+        send_level(rota_home, transport, "", event=event, task_id="a") is Outcome.SENT
     )
     assert (
-        send_level(orch_home, transport, "", event=event, task_id="b") is Outcome.SENT
+        send_level(rota_home, transport, "", event=event, task_id="b") is Outcome.SENT
     )
 
 
-def test_the_level_stays_out_of_the_notification_body(orch_home: Path) -> None:
+def test_the_level_stays_out_of_the_notification_body(rota_home: Path) -> None:
     transport = FakeTransport()
-    assert send_level(orch_home, transport, "fail") is Outcome.SENT
-    assert transport.calls[0][1] == b"orch doctor_disk"
+    assert send_level(rota_home, transport, "fail") is Outcome.SENT
+    assert transport.calls[0][1] == b"rota doctor_disk"
 
 
-def test_the_level_does_not_change_other_events(orch_home: Path) -> None:
+def test_the_level_does_not_change_other_events(rota_home: Path) -> None:
     transport = FakeTransport()
-    assert send_level(orch_home, transport, "warn", event="quota") is Outcome.SENT
-    assert send_level(orch_home, transport, "fail", event="quota") is Outcome.SUPPRESSED
+    assert send_level(rota_home, transport, "warn", event="quota") is Outcome.SENT
+    assert send_level(rota_home, transport, "fail", event="quota") is Outcome.SUPPRESSED
 
 
 @pytest.mark.parametrize("event", ["upgrade_done", "upgrade_failed"])
 def test_upgrade_events_deduplicate_per_tag(event: str) -> None:
     assert dedup_key(event, level="v0.27.0") == f"|{event}||v0.27.0"
-    assert dedup_key(event, target="orchestrator", level="v0.27.1") == (
-        f"orchestrator|{event}||v0.27.1"
+    assert dedup_key(event, target="rota", level="v0.27.1") == (
+        f"rota|{event}||v0.27.1"
     )
     assert dedup_key(event) == f"|{event}||"
 
@@ -816,6 +816,6 @@ def test_the_resume_stuck_key_names_the_main_session() -> None:
 def test_the_resume_stuck_message_names_the_attach_command() -> None:
     assert (
         message("resume_stuck", target="sample")
-        == "orch resume_stuck target=sample next=tmux attach -t orch-sample"
+        == "rota resume_stuck target=sample next=tmux attach -t rota-sample"
     )
-    assert message("resume_stuck") == "orch resume_stuck"
+    assert message("resume_stuck") == "rota resume_stuck"

@@ -13,11 +13,11 @@ from pathlib import Path
 
 import pytest
 
-from orch import lifecycle, results, runner, store
-from orch.config import TargetPaths
-from orch.lifecycle import KillReport, LifecycleError, kill_task
-from orch.models import FailureReason, Lane, Outcome, Run, TaskState
-from orch.runner import process_started_at, run_task
+from rota import lifecycle, results, runner, store
+from rota.config import TargetPaths
+from rota.lifecycle import KillReport, LifecycleError, kill_task
+from rota.models import FailureReason, Lane, Outcome, Run, TaskState
+from rota.runner import process_started_at, run_task
 from test_runner import (  # noqa: F401 - fixtures used by name
     TASK,
     add_task,
@@ -57,7 +57,7 @@ def make_running(
     started = datetime.now(UTC).isoformat()
     with store.transaction(conn):
         store.transition(
-            conn, TASK, TaskState.RESERVED, TaskState.RUNNING, actor="orch"
+            conn, TASK, TaskState.RESERVED, TaskState.RUNNING, actor="rota"
         )
         run_id = store.insert_run(
             conn,
@@ -116,7 +116,7 @@ def test_a_task_that_is_not_running_is_refused(
 def test_a_running_task_without_a_run_is_refused(
     conn: sqlite3.Connection, paths: TargetPaths, home: Path, worktree: Path
 ) -> None:
-    store.transition(conn, TASK, TaskState.RESERVED, TaskState.RUNNING, actor="orch")
+    store.transition(conn, TASK, TaskState.RESERVED, TaskState.RUNNING, actor="rota")
     with pytest.raises(LifecycleError):
         kill(conn, paths, home)
     unchanged(conn, TaskState.RUNNING)
@@ -146,7 +146,7 @@ def test_kill_records_the_abort_when_no_runner_finishes(
     )
     write(paths.logs / f"{TASK}.1.log")
     write(paths.logs / f"{TASK}.2.log")
-    write(worktree / ".orch-result.json", '{"partial": true}')
+    write(worktree / ".rota-result.json", '{"partial": true}')
     try:
         report = kill(conn, paths, home)
     finally:
@@ -174,9 +174,9 @@ def test_kill_records_the_abort_when_no_runner_finishes(
         FailureReason.ABORTED,
     )
     assert saved.summary == runner.KILL_SUMMARY
-    assert saved.log_path == f"~/.orch/sample/logs/{TASK}.2.log"
+    assert saved.log_path == f"~/.rota/sample/logs/{TASK}.2.log"
     assert saved.verification_command == "true"
-    assert not (worktree / ".orch-result.json").exists()
+    assert not (worktree / ".rota-result.json").exists()
     assert (paths.logs / f"{TASK}.2.rejected-result.json").read_text(
         encoding="utf-8"
     ) == '{"partial": true}'
@@ -184,7 +184,7 @@ def test_kill_records_the_abort_when_no_runner_finishes(
         "SELECT from_state, to_state, actor, note FROM events WHERE task_id = ?",
         (TASK,),
     ).fetchall()
-    assert notes[-1] == ("running", "judging", "orch", "kill")
+    assert notes[-1] == ("running", "judging", "rota", "kill")
     assert task_of(conn).worktree == str(worktree)
     assert worktree.is_dir()
 
@@ -200,7 +200,7 @@ def test_a_failed_abort_record_rolls_back_and_a_second_kill_finishes(
 ) -> None:
     run_id = make_running(conn)
     write(paths.logs / f"{TASK}.1.log")
-    write(worktree / ".orch-result.json", "{}")
+    write(worktree / ".rota-result.json", "{}")
 
     def fail(*args: object, **options: object) -> None:
         raise sqlite3.OperationalError("disk I/O error")
@@ -216,7 +216,7 @@ def test_a_failed_abort_record_rolls_back_and_a_second_kill_finishes(
     # Files are not rolled back: the report is rejected and the result is written.
     rejected = paths.logs / f"{TASK}.1.rejected-result.json"
     assert rejected.read_text(encoding="utf-8") == "{}"
-    assert not (worktree / ".orch-result.json").exists()
+    assert not (worktree / ".rota-result.json").exists()
     saved = results.load_result(paths.results / f"{TASK}.json", TASK)
     assert saved.failure_reason is FailureReason.ABORTED
 
@@ -276,7 +276,7 @@ def test_kill_without_a_log_names_the_first_rejected_file(
     conn: sqlite3.Connection, paths: TargetPaths, home: Path, worktree: Path
 ) -> None:
     make_running(conn)
-    write(worktree / ".orch-result.json", "{}")
+    write(worktree / ".rota-result.json", "{}")
     kill(conn, paths, home)
     assert (paths.logs / f"{TASK}.1.rejected-result.json").exists()
 
@@ -336,7 +336,7 @@ def test_a_runner_that_finishes_during_the_settle_wins(
                     failure_reason=FailureReason.ABORTED,
                 )
                 store.transition(
-                    own, TASK, TaskState.RUNNING, TaskState.JUDGING, actor="orch"
+                    own, TASK, TaskState.RUNNING, TaskState.JUDGING, actor="rota"
                 )
         finally:
             own.close()
@@ -412,7 +412,7 @@ def test_kill_stops_a_live_run_and_the_runner_records_the_abort(
                 target=make_target(repo),
                 config=make_config(),
                 paths=paths,
-                environ=make_env(home, "ignore_term", ORCH_FAKE_READY=str(ready)),
+                environ=make_env(home, "ignore_term", ROTA_FAKE_READY=str(ready)),
             )
         except BaseException as exc:  # noqa: BLE001 - reported to the test
             outcome["error"] = exc

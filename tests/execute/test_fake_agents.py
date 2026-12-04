@@ -7,12 +7,12 @@ from pathlib import Path
 
 import pytest
 
-from orch.models import Outcome
-from orch.results import load_result
+from rota.models import Outcome
+from rota.results import load_result
 
 AGENTS = Path(__file__).resolve().parents[1] / "fake_agents"
 SPEC = '+++\nid = "fake-task"\ntarget = "t"\n+++\n\n# Purpose\n'
-RESULT = ".orch-result.json"
+RESULT = ".rota-result.json"
 CHANGED = "src/fake_change.py"
 OUTSIDE = "outside/fake_change.py"
 TEST_FILE = "tests/test_fake_change.py"
@@ -23,12 +23,12 @@ def start(
 ) -> subprocess.Popen[str]:
     env = {
         **os.environ,
-        "ORCH_FAKE_SCENARIO": scenario,
-        "ORCH_FAKE_PYTHON": sys.executable,
+        "ROTA_FAKE_SCENARIO": scenario,
+        "ROTA_FAKE_PYTHON": sys.executable,
     }
-    env.pop("ORCH_FAKE_NO_COMMANDS", None)
+    env.pop("ROTA_FAKE_NO_COMMANDS", None)
     if not commands:
-        env["ORCH_FAKE_NO_COMMANDS"] = "1"
+        env["ROTA_FAKE_NO_COMMANDS"] = "1"
     return subprocess.Popen(
         [str(AGENTS / cli), "exec", "-C", str(worktree), "-m", "x", "-"],
         stdin=subprocess.PIPE,
@@ -150,8 +150,8 @@ def test_current_directory_is_the_default_worktree(tmp_path: Path) -> None:
         cwd=tmp_path,
         env={
             **os.environ,
-            "ORCH_FAKE_SCENARIO": "report_missing",
-            "ORCH_FAKE_PYTHON": sys.executable,
+            "ROTA_FAKE_SCENARIO": "report_missing",
+            "ROTA_FAKE_PYTHON": sys.executable,
         },
         check=True,
     )
@@ -198,9 +198,9 @@ def test_env_values_records_the_proxy_variables_and_tmpdir(tmp_path: Path) -> No
         capture_output=True,
         env={
             **os.environ,
-            "ORCH_FAKE_SCENARIO": "env_values",
-            "ORCH_FAKE_PYTHON": sys.executable,
-            "ORCH_FAKE_ENV_FILE": str(env_file),
+            "ROTA_FAKE_SCENARIO": "env_values",
+            "ROTA_FAKE_PYTHON": sys.executable,
+            "ROTA_FAKE_ENV_FILE": str(env_file),
             "TMPDIR": str(tmpdir),
             "HTTPS_PROXY": "http://127.0.0.1:1",
         },

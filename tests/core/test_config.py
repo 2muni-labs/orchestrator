@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from orch import doctor, gate
-from orch.config import (
+from rota import doctor, gate
+from rota.config import (
     GATE_TIMEOUT_DEFAULT_MIN,
     GATE_TIMEOUT_MAX_MIN,
     MARKER_FILE,
@@ -25,7 +25,7 @@ from orch.config import (
     load_config,
     load_targets,
     notify_state_path,
-    orch_home,
+    rota_home,
     state_db_path,
     target_paths,
     validate_target_name,
@@ -47,43 +47,43 @@ shared_paths = ["package-lock.json", "migrations/", ".claude/**"]
 """
 
 
-# orch_home
+# rota_home
 
 
-def test_orch_home_defaults_to_dot_orch_in_home(
+def test_rota_home_defaults_to_dot_rota_in_home(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setenv("HOME", "/fake/home")
-    assert orch_home({}) == Path("/fake/home/.orch")
-    assert orch_home({"ORCH_HOME": ""}) == Path("/fake/home/.orch")
+    assert rota_home({}) == Path("/fake/home/.rota")
+    assert rota_home({"ROTA_HOME": ""}) == Path("/fake/home/.rota")
 
 
-def test_orch_home_uses_the_variable_and_expands_tilde(
+def test_rota_home_uses_the_variable_and_expands_tilde(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setenv("HOME", "/fake/home")
-    assert orch_home({"ORCH_HOME": "/opt/orch"}) == Path("/opt/orch")
-    assert orch_home({"ORCH_HOME": "~/other"}) == Path("/fake/home/other")
+    assert rota_home({"ROTA_HOME": "/opt/rota"}) == Path("/opt/rota")
+    assert rota_home({"ROTA_HOME": "~/other"}) == Path("/fake/home/other")
 
 
-def test_orch_home_reads_the_process_environment_by_default(
+def test_rota_home_reads_the_process_environment_by_default(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setenv("ORCH_HOME", "/opt/from-env")
-    assert orch_home() == Path("/opt/from-env")
+    monkeypatch.setenv("ROTA_HOME", "/opt/from-env")
+    assert rota_home() == Path("/opt/from-env")
 
 
-def test_orch_home_must_be_absolute() -> None:
+def test_rota_home_must_be_absolute() -> None:
     with pytest.raises(ConfigError):
-        orch_home({"ORCH_HOME": "relative/path"})
+        rota_home({"ROTA_HOME": "relative/path"})
 
 
-def test_notify_state_sits_directly_in_orch_home() -> None:
-    assert notify_state_path(Path("/x/.orch")) == Path("/x/.orch/notify.json")
+def test_notify_state_sits_directly_in_rota_home() -> None:
+    assert notify_state_path(Path("/x/.rota")) == Path("/x/.rota/notify.json")
 
 
-def test_state_db_and_config_sit_directly_in_orch_home() -> None:
-    home = Path("/opt/orch")
+def test_state_db_and_config_sit_directly_in_rota_home() -> None:
+    home = Path("/opt/rota")
     assert state_db_path(home) == home / "state.db"
     assert config_path(home) == home / "config"
 
@@ -91,9 +91,7 @@ def test_state_db_and_config_sit_directly_in_orch_home() -> None:
 # Target names
 
 
-@pytest.mark.parametrize(
-    "name", ["orchestrator", "sample-app", "a", "A1", "hub.v2", "my_app"]
-)
+@pytest.mark.parametrize("name", ["rota", "sample-app", "a", "A1", "hub.v2", "my_app"])
 def test_valid_target_names(name: str) -> None:
     validate_target_name(name)
 
@@ -175,7 +173,7 @@ def marker_github(home: Path, name: str) -> str:
 def test_ensure_target_creates_everything_including_missing_home(
     tmp_path: Path,
 ) -> None:
-    home = tmp_path / "a" / "orch"
+    home = tmp_path / "a" / "rota"
     paths = ensure_target(home, "hub", GITHUB)
     assert paths == target_paths(home, "hub")
     assert {p.name for p in paths.root.iterdir()} == SUBDIRS | {MARKER_FILE}
@@ -249,7 +247,7 @@ def test_a_different_name_does_not_collide(tmp_path: Path) -> None:
 def test_ensure_target_rejects_bad_names_and_creates_nothing(
     tmp_path: Path, name: str
 ) -> None:
-    home = tmp_path / "orch"
+    home = tmp_path / "rota"
     with pytest.raises(TargetNameError):
         ensure_target(home, name, GITHUB)
     assert not home.exists()
@@ -258,7 +256,7 @@ def test_ensure_target_rejects_bad_names_and_creates_nothing(
 def test_target_that_is_a_symlink_raises(tmp_path: Path) -> None:
     outside = tmp_path / "outside"
     outside.mkdir()
-    home = tmp_path / "orch"
+    home = tmp_path / "rota"
     home.mkdir()
     (home / "hub").symlink_to(outside, target_is_directory=True)
     with pytest.raises(TargetNameError):
@@ -467,7 +465,7 @@ def test_targets_differing_only_by_case_raise(tmp_path: Path) -> None:
         load_targets(write(tmp_path / "targets.toml", VALID_TARGET + second))
 
 
-# ~/.orch/config
+# ~/.rota/config
 
 
 def test_missing_config_means_design_defaults(tmp_path: Path) -> None:
@@ -818,7 +816,7 @@ def workspace(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, obje
     return {
         "targets_file": hub / "targets.toml",
         "home": home,
-        "orch_home": tmp_path / "runtime",
+        "rota_home": tmp_path / "runtime",
     }
 
 
@@ -831,7 +829,7 @@ def add(workspace: dict[str, object], name: str = "app", **overrides: object) ->
         "test_command": ".venv/bin/python -m pytest",
         "lint_command": ".venv/bin/python -m ruff check .",
         "home": workspace["home"],
-        "orch_home": workspace["orch_home"],
+        "rota_home": workspace["rota_home"],
     }
     values.update(overrides)
     return add_target(workspace["targets_file"], name, **values)  # type: ignore[arg-type]
@@ -867,9 +865,9 @@ def test_add_target_creates_the_runtime_directories(
     workspace: dict[str, object],
 ) -> None:
     add(workspace)
-    root = workspace["orch_home"] / "app"  # type: ignore[operator]
+    root = workspace["rota_home"] / "app"  # type: ignore[operator]
     assert SUBDIRS <= {entry.name for entry in root.iterdir()}
-    assert marker_github(workspace["orch_home"], "app") == "owner/app"  # type: ignore[arg-type]
+    assert marker_github(workspace["rota_home"], "app") == "owner/app"  # type: ignore[arg-type]
 
 
 def test_add_target_escapes_values(workspace: dict[str, object]) -> None:
@@ -916,7 +914,7 @@ def test_add_target_refuses_a_path_outside_home(
     with pytest.raises(ConfigError):
         add(workspace, path=outside)
     assert not workspace["targets_file"].exists()  # type: ignore[attr-defined]
-    assert not (workspace["orch_home"] / "app").exists()  # type: ignore[operator]
+    assert not (workspace["rota_home"] / "app").exists()  # type: ignore[operator]
 
 
 @pytest.mark.parametrize(
@@ -941,7 +939,7 @@ def test_add_target_refuses_a_personal_path_or_secret_in_a_field(
     assert not workspace["targets_file"].exists()  # type: ignore[attr-defined]
 
 
-@pytest.mark.parametrize("base", ["home", "orch_home"])
+@pytest.mark.parametrize("base", ["home", "rota_home"])
 def test_add_target_refuses_the_known_paths_in_a_field(
     workspace: dict[str, object], base: str
 ) -> None:
@@ -966,7 +964,7 @@ def test_add_target_refuses_an_invalid_shared_path(
     with pytest.raises(ConfigError):
         add(workspace, shared_paths=shared)
     assert not workspace["targets_file"].exists()  # type: ignore[attr-defined]
-    assert not (workspace["orch_home"] / "app").exists()  # type: ignore[operator]
+    assert not (workspace["rota_home"] / "app").exists()  # type: ignore[operator]
 
 
 @pytest.mark.parametrize(
@@ -1008,7 +1006,7 @@ def test_add_target_refuses_a_malformed_file_and_keeps_it(
 def test_add_target_refuses_a_runtime_owned_by_another_repository(
     workspace: dict[str, object],
 ) -> None:
-    ensure_target(workspace["orch_home"], "app", "owner/other")  # type: ignore[arg-type]
+    ensure_target(workspace["rota_home"], "app", "owner/other")  # type: ignore[arg-type]
     with pytest.raises(TargetNameError):
         add(workspace)
     assert not workspace["targets_file"].exists()  # type: ignore[attr-defined]
@@ -1018,7 +1016,7 @@ def test_add_target_keeps_files_in_an_existing_runtime(
     workspace: dict[str, object],
 ) -> None:
     """The hub's runtime directory exists from the manual phase, without a marker."""
-    logs = workspace["orch_home"] / "app" / "logs"  # type: ignore[operator]
+    logs = workspace["rota_home"] / "app" / "logs"  # type: ignore[operator]
     logs.mkdir(parents=True)
     (logs / "old.1.log").write_text("x", encoding="utf-8")
     add(workspace)
@@ -1184,7 +1182,7 @@ def test_the_upper_bound_is_inclusive_and_one_more_is_refused(tmp_path: Path) ->
 
 
 def test_selfcheck_settings_default_to_three_days_and_no_hold(tmp_path: Path) -> None:
-    from orch.config import SELFCHECK_MIN_AGE_DEFAULT_DAYS, SELFCHECK_MIN_AGE_MAX_DAYS
+    from rota.config import SELFCHECK_MIN_AGE_DEFAULT_DAYS, SELFCHECK_MIN_AGE_MAX_DAYS
 
     assert SELFCHECK_MIN_AGE_DEFAULT_DAYS == 3
     assert SELFCHECK_MIN_AGE_MAX_DAYS == 90

@@ -1,4 +1,4 @@
-"""orch upgrade on the command line: arguments, environment, output and exit codes."""
+"""rota upgrade on the command line: arguments, environment, output and exit codes."""
 # ruff: noqa: F811 - fixtures imported from test_cli are used as parameters
 
 import importlib.metadata
@@ -7,9 +7,9 @@ from pathlib import Path
 
 import pytest
 
-from orch import credentials, github, notify, upgrade
-from orch.upgrade import UpgradeEnv, UpgradeOutcome, UpgradeReport
-from test_cli import USAGE, Call, Env, assert_error, env, orch  # noqa: F401
+from rota import credentials, github, notify, upgrade
+from rota.upgrade import UpgradeEnv, UpgradeOutcome, UpgradeReport
+from test_cli import USAGE, Call, Env, assert_error, env, rota  # noqa: F401
 
 STARTED = "2026-11-30T03:00:05+00:00"
 TOKEN = "gh" + "s_" + "upgr4de" * 6
@@ -52,7 +52,7 @@ setup_command = "true"
 test_command = "true"
 lint_command = "true"
 
-[targets.orchestrator]
+[targets.rota]
 path = "{hub}"
 github = "owner/hubrepo"
 default_branch = "main"
@@ -65,8 +65,8 @@ lint_command = "true"
 
 
 def write_config(env: Env, text: str) -> None:
-    env.orch_home.mkdir(parents=True, exist_ok=True)
-    path = env.orch_home / "config"
+    env.rota_home.mkdir(parents=True, exist_ok=True)
+    path = env.rota_home / "config"
     path.write_text(text, encoding="utf-8")
     path.chmod(0o600)
 
@@ -93,7 +93,7 @@ def tools(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *names: str) -> Path:
     ],
 )
 def test_arguments_reach_run_upgrade(
-    orch: Call,
+    rota: Call,
     env: Env,
     captured: Captured,
     args: tuple[str, ...],
@@ -102,7 +102,7 @@ def test_arguments_reach_run_upgrade(
     dry_run: bool,
 ) -> None:
     write_targets(env)
-    code, data = orch(*args)
+    code, data = rota(*args)
     assert code == 0, data
     assert len(captured.calls) == 1
     call = captured.calls[0]
@@ -115,14 +115,14 @@ def test_arguments_reach_run_upgrade(
 
 
 def test_the_auto_switch_comes_from_the_config(
-    orch: Call, env: Env, captured: Captured
+    rota: Call, env: Env, captured: Captured
 ) -> None:
     write_targets(env)
     write_config(env, "[upgrade]\nauto = false\n")
     captured.report = UpgradeReport(
         outcome=UpgradeOutcome.DISABLED, previous="0.26.5", started_at=STARTED
     )
-    code, data = orch("upgrade", "--auto")
+    code, data = rota("upgrade", "--auto")
     assert code == 0
     assert captured.calls[0]["enabled"] is False
     assert data["outcome"] == "disabled"
@@ -141,7 +141,7 @@ def test_the_auto_switch_comes_from_the_config(
     ],
 )
 def test_the_output_is_the_report_and_the_exit_code_follows_the_outcome(
-    orch: Call,
+    rota: Call,
     env: Env,
     captured: Captured,
     outcome: UpgradeOutcome,
@@ -162,7 +162,7 @@ def test_the_output_is_the_report_and_the_exit_code_follows_the_outcome(
         stale=("other",),
         stuck=("third",),
     )
-    result = orch("upgrade", unchecked=code != 0)
+    result = rota("upgrade", unchecked=code != 0)
     assert result == (
         code,
         {
@@ -195,59 +195,59 @@ def test_the_output_is_the_report_and_the_exit_code_follows_the_outcome(
     ],
 )
 def test_bad_arguments_are_a_usage_error(
-    orch: Call, env: Env, captured: Captured, args: tuple[str, ...]
+    rota: Call, env: Env, captured: Captured, args: tuple[str, ...]
 ) -> None:
     write_targets(env)
-    assert_error(orch(*args, unchecked=True), USAGE, "usage")
+    assert_error(rota(*args, unchecked=True), USAGE, "usage")
     assert captured.calls == []
 
 
 def test_a_bad_config_is_a_config_error(
-    orch: Call, env: Env, captured: Captured
+    rota: Call, env: Env, captured: Captured
 ) -> None:
     write_targets(env)
     write_config(env, "[upgrade]\nauto = 1\n")
-    code, data = orch("upgrade", unchecked=True)
+    code, data = rota("upgrade", unchecked=True)
     assert code == USAGE
     assert data["ok"] is False
     assert captured.calls == []
 
 
 def test_a_hub_without_its_target_is_refused(
-    orch: Call, env: Env, captured: Captured, tmp_path: Path
+    rota: Call, env: Env, captured: Captured, tmp_path: Path
 ) -> None:
     write_targets(env, hub_path=tmp_path / "elsewhere")
-    code, data = orch("upgrade", unchecked=True)
+    code, data = rota("upgrade", unchecked=True)
     assert code == USAGE
     assert data["ok"] is False
     assert captured.calls == []
 
 
 def test_the_environment_is_built_from_path_and_the_package(
-    orch: Call,
+    rota: Call,
     env: Env,
     captured: Captured,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     write_targets(env)
-    directory = tools(tmp_path, monkeypatch, "uv", "orch", "tmux")
-    assert orch("upgrade")[0] == 0
+    directory = tools(tmp_path, monkeypatch, "uv", "rota", "tmux")
+    assert rota("upgrade")[0] == 0
     built: UpgradeEnv = captured.calls[0]["env"]
     assert built.uv == directory / "uv"
-    assert built.orch == directory / "orch"
+    assert built.rota == directory / "rota"
     assert built.tmux == directory / "tmux"
-    assert built.targets == ("orchestrator", "other")
-    assert built.uv.is_absolute() and built.orch.is_absolute()
+    assert built.targets == ("other", "rota")
+    assert built.uv.is_absolute() and built.rota.is_absolute()
     assert built.hub == env.hub
-    assert built.orch_home == env.orch_home
-    assert built.installed_version == importlib.metadata.version("orch")
+    assert built.rota_home == env.rota_home
+    assert built.installed_version == importlib.metadata.version("rota")
     assert built.now().tzinfo is not None
     assert built.now().utcoffset().total_seconds() == 0
 
 
 def test_missing_tools_are_none(
-    orch: Call,
+    rota: Call,
     env: Env,
     captured: Captured,
     tmp_path: Path,
@@ -257,27 +257,27 @@ def test_missing_tools_are_none(
     # Only the empty tools directory: a Linux runner has /usr/bin/tmux, so the
     # /usr/bin and /bin that tools() adds would find a real tmux there.
     monkeypatch.setenv("PATH", str(tools(tmp_path, monkeypatch)))
-    assert orch("upgrade")[0] == 0
+    assert rota("upgrade")[0] == 0
     built: UpgradeEnv = captured.calls[0]["env"]
-    assert (built.uv, built.orch, built.tmux) == (None, None, None)
-    assert built.targets == ("orchestrator", "other")
+    assert (built.uv, built.rota, built.tmux) == (None, None, None)
+    assert built.targets == ("other", "rota")
 
 
 def test_the_runner_runs_a_command_with_input_and_timeout(
-    orch: Call, env: Env, captured: Captured
+    rota: Call, env: Env, captured: Captured
 ) -> None:
     write_targets(env)
     results: list = []
     captured.during = lambda built: results.append(
         built.run(["/bin/cat"], timeout=5, input="hello")
     )
-    assert orch("upgrade")[0] == 0
+    assert rota("upgrade")[0] == 0
     done = results[0]
     assert (done.returncode, done.stdout) == (0, "hello")
 
 
 def test_the_release_lookup_uses_the_hub_target_and_an_app_token(
-    orch: Call,
+    rota: Call,
     env: Env,
     captured: Captured,
     monkeypatch: pytest.MonkeyPatch,
@@ -292,8 +292,8 @@ def test_the_release_lookup_uses_the_hub_target_and_an_app_token(
         lookups.append(kwargs)
         return answer
 
-    def fake_token(orch_home: Path, secrets: list[str]) -> str:
-        assert orch_home == env.orch_home
+    def fake_token(rota_home: Path, secrets: list[str]) -> str:
+        assert rota_home == env.rota_home
         secrets.append(TOKEN)
         return TOKEN
 
@@ -301,20 +301,20 @@ def test_the_release_lookup_uses_the_hub_target_and_an_app_token(
     monkeypatch.setattr(credentials, "issue_token", fake_token)
     results: list = []
     captured.during = lambda built: results.append(built.release("v0.27.0"))
-    assert orch("upgrade")[0] == 0
+    assert rota("upgrade")[0] == 0
     assert results == [answer]
     assert lookups == [{"github": "owner/hubrepo", "tag": "v0.27.0", "token": TOKEN}]
 
 
 def test_a_token_failure_is_a_lookup_failure(
-    orch: Call,
+    rota: Call,
     env: Env,
     captured: Captured,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     write_targets(env)
 
-    def broken(orch_home: Path, secrets: list[str]) -> str:
+    def broken(rota_home: Path, secrets: list[str]) -> str:
         raise RuntimeError("Token script failed or returned an empty token")
 
     monkeypatch.setattr(credentials, "issue_token", broken)
@@ -326,12 +326,12 @@ def test_a_token_failure_is_a_lookup_failure(
         raised.append(True)
 
     captured.during = during
-    assert orch("upgrade")[0] == 0
+    assert rota("upgrade")[0] == 0
     assert raised == [True]
 
 
 def test_notifications_carry_the_tag_as_the_level_and_the_target(
-    orch: Call,
+    rota: Call,
     env: Env,
     captured: Captured,
     monkeypatch: pytest.MonkeyPatch,
@@ -350,12 +350,12 @@ def test_notifications_carry_the_tag_as_the_level_and_the_target(
         built.notify("upgrade_failed", "v0.27.0", "")
 
     captured.during = during
-    assert orch("upgrade")[0] == 0
+    assert rota("upgrade")[0] == 0
     assert [event for event, _ in sent] == ["upgrade_done", "upgrade_failed"]
     assert [kwargs["target"] for _, kwargs in sent] == ["sample", ""]
     kwargs = sent[0][1]
     assert kwargs["level"] == "v0.27.0"
-    assert kwargs["orch_home"] == env.orch_home
+    assert kwargs["rota_home"] == env.rota_home
     assert kwargs["home"] == env.home
 
 
@@ -375,7 +375,7 @@ def resumed(monkeypatch: pytest.MonkeyPatch) -> Captured:
 
 
 def test_resume_only_runs_only_the_resume(
-    orch: Call,
+    rota: Call,
     env: Env,
     captured: Captured,
     resumed: Captured,
@@ -383,8 +383,8 @@ def test_resume_only_runs_only_the_resume(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     write_targets(env)
-    directory = tools(tmp_path, monkeypatch, "orch", "tmux")
-    code, data = orch("upgrade", "--resume-only")
+    directory = tools(tmp_path, monkeypatch, "rota", "tmux")
+    code, data = rota("upgrade", "--resume-only")
     assert code == 0, data
     assert captured.calls == []
     assert len(resumed.calls) == 1
@@ -393,22 +393,22 @@ def test_resume_only_runs_only_the_resume(
     assert call["enabled"] is True
     built: UpgradeEnv = call["env"]
     assert built.uv is None
-    assert built.orch == directory / "orch"
+    assert built.rota == directory / "rota"
     assert built.tmux == directory / "tmux"
-    assert built.targets == ("orchestrator", "other")
+    assert built.targets == ("other", "rota")
     assert built.hub == env.hub
-    assert built.orch_home == env.orch_home
+    assert built.rota_home == env.rota_home
 
 
 def test_resume_only_reads_the_auto_switch(
-    orch: Call, env: Env, captured: Captured, resumed: Captured
+    rota: Call, env: Env, captured: Captured, resumed: Captured
 ) -> None:
     write_targets(env)
     write_config(env, "[upgrade]\nauto = false\n")
     resumed.report = UpgradeReport(
         outcome=UpgradeOutcome.DISABLED, previous="0.26.5", started_at=STARTED
     )
-    code, data = orch("upgrade", "--resume-only")
+    code, data = rota("upgrade", "--resume-only")
     assert code == 0
     assert resumed.calls[0]["enabled"] is False
     assert data["outcome"] == "disabled"
@@ -424,7 +424,7 @@ def test_resume_only_reads_the_auto_switch(
     ],
 )
 def test_resume_only_outputs_its_report(
-    orch: Call,
+    rota: Call,
     env: Env,
     resumed: Captured,
     outcome: UpgradeOutcome,
@@ -440,7 +440,7 @@ def test_resume_only_outputs_its_report(
         stale=("other",),
         stuck=("third",),
     )
-    assert orch("upgrade", "--resume-only") == (
+    assert rota("upgrade", "--resume-only") == (
         code,
         {
             "ok": True,
@@ -470,13 +470,13 @@ def test_resume_only_outputs_its_report(
     ],
 )
 def test_resume_only_refuses_other_switches(
-    orch: Call,
+    rota: Call,
     env: Env,
     captured: Captured,
     resumed: Captured,
     args: tuple[str, ...],
 ) -> None:
     write_targets(env)
-    assert_error(orch(*args, unchecked=True), USAGE, "usage")
+    assert_error(rota(*args, unchecked=True), USAGE, "usage")
     assert captured.calls == []
     assert resumed.calls == []

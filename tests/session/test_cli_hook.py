@@ -1,4 +1,4 @@
-"""orch hook <name>: Claude Code hook output only, always exit code 0."""
+"""rota hook <name>: Claude Code hook output only, always exit code 0."""
 
 import inspect
 import io
@@ -13,8 +13,8 @@ from pathlib import Path
 
 import pytest
 
-from orch import cli, config, gate, guard, hooks, store
-from orch.cli import main
+from rota import cli, config, gate, guard, hooks, store
+from rota.cli import main
 
 HOOKS = {
     "session-start": "handle_session_start",
@@ -30,8 +30,8 @@ def env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     home = tmp_path / "home"
     home.mkdir()
     monkeypatch.setenv("HOME", str(home))
-    monkeypatch.setenv("ORCH_HOME", str(home / "runtime"))
-    for name in ("ORCH_HUB", "ORCH_TARGET", "ORCH_FAKE_AGENTS"):
+    monkeypatch.setenv("ROTA_HOME", str(home / "runtime"))
+    for name in ("ROTA_HUB", "ROTA_TARGET", "ROTA_FAKE_AGENTS"):
         monkeypatch.delenv(name, raising=False)
     return home
 
@@ -73,7 +73,7 @@ def test_pre_bash_denies_with_one_json_line(run: Run) -> None:
 
 
 def test_pre_bash_asks(run: Run) -> None:
-    code, out = run("pre-bash", bash("orch resume m14-x"))
+    code, out = run("pre-bash", bash("rota resume m14-x"))
     assert code == 0
     assert decision(out) == "ask"
 
@@ -253,19 +253,19 @@ def test_pre_bash_passes_stdin_and_the_environment(
     assert calls[0][1]["HOME"] == str(env)
 
 
-def test_pre_bash_reads_no_orch_settings_or_state(
+def test_pre_bash_reads_no_rota_settings_or_state(
     run: Run, monkeypatch: pytest.MonkeyPatch, env: Path, tmp_path: Path
 ) -> None:
     runtime = env / "runtime"
     runtime.mkdir()
     (runtime / "config").write_text("not = [valid", encoding="utf-8")
-    monkeypatch.setenv("ORCH_HUB", str(tmp_path / "missing-hub"))
+    monkeypatch.setenv("ROTA_HUB", str(tmp_path / "missing-hub"))
 
     def forbidden(*args: object, **kwargs: object) -> object:
-        raise AssertionError("pre-bash must not read orch settings or state")
+        raise AssertionError("pre-bash must not read rota settings or state")
 
     for module, name in (
-        (config, "orch_home"),
+        (config, "rota_home"),
         (config, "load_config"),
         (config, "load_targets"),
         (config, "state_db_path"),
@@ -286,12 +286,12 @@ def audit(event, args):
     if event == "open" or event.startswith("sqlite3."):
         seen.append(f"{event} {args[0] if args else ''}")
 sys.addaudithook(audit)
-from orch import cli
+from rota import cli
 if sys.argv[1] == "control":
     import sqlite3
-    from orch import config
-    open(config.orch_home() / "config").close()
-    sqlite3.connect(config.orch_home() / "state.db").close()
+    from rota import config
+    open(config.rota_home() / "config").close()
+    sqlite3.connect(config.rota_home() / "state.db").close()
 code = cli.main(["hook", "pre-bash"])
 print("\\n".join(seen), file=sys.stderr)
 sys.exit(code)
@@ -314,7 +314,7 @@ def test_pre_bash_opens_no_settings_or_state_file(
         input=bash("codex exec"),
         capture_output=True,
         text=True,
-        env={**os.environ, "ORCH_HUB": str(hub)},
+        env={**os.environ, "ROTA_HUB": str(hub)},
         check=True,
     )
     assert decision(done.stdout) == "deny"
@@ -330,10 +330,10 @@ def test_pre_bash_opens_no_settings_or_state_file(
         assert touched == []
 
 
-def test_pre_bash_works_with_a_relative_orch_home(
+def test_pre_bash_works_with_a_relative_rota_home(
     run: Run, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("ORCH_HOME", "relative")
+    monkeypatch.setenv("ROTA_HOME", "relative")
     code, out = run("pre-bash", bash("codex exec"))
     assert code == 0
     assert decision(out) == "deny"
@@ -423,7 +423,7 @@ def test_a_hook_logs_a_stdout_failure_and_exits_0(
 def test_a_hook_exits_0_when_even_its_log_fails(
     run_to: RunTo, monkeypatch: pytest.MonkeyPatch, name: str
 ) -> None:
-    monkeypatch.setenv("ORCH_HOME", "relative")
+    monkeypatch.setenv("ROTA_HOME", "relative")
 
     def broken(stdin_text: str, environ: Mapping[str, str]) -> str:
         raise KeyboardInterrupt
@@ -460,11 +460,11 @@ def test_session_start_without_a_state_db_prints_nothing_and_creates_none(
 def test_subagent_stop_writes_the_target_log(
     run: Run, monkeypatch: pytest.MonkeyPatch, env: Path
 ) -> None:
-    monkeypatch.setenv("ORCH_TARGET", "sample")
-    payload = {"agent_type": "orch-reviewer", "last_assistant_message": "done"}
+    monkeypatch.setenv("ROTA_TARGET", "sample")
+    payload = {"agent_type": "rota-reviewer", "last_assistant_message": "done"}
     assert run("subagent-stop", json.dumps(payload)) == (0, "")
     log = config.target_paths(env / "runtime", "sample").logs / "subagents.log"
-    assert log.read_text(encoding="utf-8").endswith(" orch-reviewer done\n")
+    assert log.read_text(encoding="utf-8").endswith(" rota-reviewer done\n")
 
 
 def test_an_unknown_hook_is_a_usage_error(run: Run) -> None:
@@ -476,17 +476,17 @@ def test_an_unknown_hook_is_a_usage_error(run: Run) -> None:
 # a real process, as Claude Code runs it
 
 
-def test_a_process_denies_without_any_orch_setup(tmp_path: Path) -> None:
+def test_a_process_denies_without_any_rota_setup(tmp_path: Path) -> None:
     environ = {
         "PATH": os.environ.get("PATH", ""),
         "HOME": str(tmp_path),
-        "ORCH_HOME": "relative",
+        "ROTA_HOME": "relative",
     }
     process = subprocess.run(
         [
             sys.executable,
             "-c",
-            "from orch.cli import main; raise SystemExit(main())",
+            "from rota.cli import main; raise SystemExit(main())",
             "hook",
             "pre-bash",
         ],
@@ -508,7 +508,7 @@ def test_a_process_exits_2_when_stdout_is_a_closed_pipe(tmp_path: Path) -> None:
             [
                 sys.executable,
                 "-c",
-                "from orch.cli import main; raise SystemExit(main())",
+                "from rota.cli import main; raise SystemExit(main())",
                 "hook",
                 "pre-bash",
             ],
@@ -518,7 +518,7 @@ def test_a_process_exits_2_when_stdout_is_a_closed_pipe(tmp_path: Path) -> None:
             env={
                 "PATH": os.environ.get("PATH", ""),
                 "HOME": str(tmp_path),
-                "ORCH_HOME": "relative",
+                "ROTA_HOME": "relative",
             },
             cwd=tmp_path,
         )
@@ -532,7 +532,7 @@ def test_a_process_exits_2_when_stdout_is_a_closed_pipe(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize("name", ["pre-bash", *sorted(HOOKS)])
-def test_orch_hook_delegates_to_hooks_run_hook(
+def test_rota_hook_delegates_to_hooks_run_hook(
     monkeypatch: pytest.MonkeyPatch, name: str
 ) -> None:
     calls: list[str] = []
@@ -554,7 +554,7 @@ def test_the_hook_runner_is_on_a_safety_path() -> None:
     """A change to hook failure handling must need the user's own check."""
     hub = Path(__file__).resolve().parents[2]
     targets = tomllib.loads((hub / "targets.toml").read_text(encoding="utf-8"))
-    safety = targets["targets"]["orchestrator"]["safety_paths"]
+    safety = targets["targets"]["rota"]["safety_paths"]
     for function in (hooks.run_hook, guard.handle):
         source = Path(inspect.getsourcefile(function) or "").resolve()
         path = source.relative_to(hub).as_posix()
@@ -587,10 +587,10 @@ def wait_kinds(env: Path) -> list[tuple[str, str]]:
 
 
 @pytest.mark.parametrize("end", WAIT_HOOKS[1:])
-def test_a_wait_runs_end_to_end_through_orch_hook(
+def test_a_wait_runs_end_to_end_through_rota_hook(
     run: Run, env: Path, monkeypatch: pytest.MonkeyPatch, end: str
 ) -> None:
-    monkeypatch.setenv("ORCH_TARGET", "sample")
+    monkeypatch.setenv("ROTA_TARGET", "sample")
     store.connect(config.state_db_path(env / "runtime")).close()
     payload = json.dumps({"session_id": "s-1", "tool_name": "Bash"})
     assert run("permission-request", payload) == (0, "")

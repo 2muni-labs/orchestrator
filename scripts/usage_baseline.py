@@ -307,7 +307,7 @@ def codex_usage(
         source = meta.get("source")
         cwd = str(meta.get("cwd") or "")
         if source == "exec" and cwd.startswith(prefix):
-            kind = "orch_run"
+            kind = "rota_run"
         elif source == "exec":
             kind = "exec_other"
         else:
@@ -344,12 +344,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--start", required=True)
     parser.add_argument("--end", required=True)
     parser.add_argument("--split")
-    parser.add_argument("--target", default="orchestrator")
+    parser.add_argument("--target", default="rota")
     parser.add_argument("--merged-json", type=Path)
     parser.add_argument(
-        "--orch-home",
+        "--rota-home",
         type=Path,
-        default=Path(os.environ.get("ORCH_HOME") or home / ".orch"),
+        default=Path(os.environ.get("ROTA_HOME") or home / ".rota"),
     )
     parser.add_argument(
         "--claude-projects", type=Path, default=home / ".claude" / "projects"
@@ -361,7 +361,7 @@ def main(argv: list[str] | None = None) -> int:
         "--hub-dir",
         type=Path,
         default=Path(
-            os.environ.get("ORCH_HUB") or Path(__file__).resolve().parent.parent
+            os.environ.get("ROTA_HUB") or Path(__file__).resolve().parent.parent
         ),
     )
     args = parser.parse_args(argv)
@@ -370,7 +370,7 @@ def main(argv: list[str] | None = None) -> int:
         print("--end must be after --start", file=sys.stderr)
         return 2
     split = parse_day(args.split) if args.split else None
-    db_path = args.orch_home / "state.db"
+    db_path = args.rota_home / "state.db"
     report = {
         "window": {
             "start": args.start,
@@ -384,7 +384,7 @@ def main(argv: list[str] | None = None) -> int:
         "runs_started": runs_started(db_path, args.target, start, end),
         "claude": claude_usage(args.claude_projects, args.hub_dir, start, end),
         "codex": codex_usage(
-            args.codex_sessions, args.orch_home / args.target / "worktrees", start, end
+            args.codex_sessions, args.rota_home / args.target / "worktrees", start, end
         ),
     }
     print(json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True))

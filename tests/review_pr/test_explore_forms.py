@@ -8,8 +8,8 @@ from pathlib import Path
 import jsonschema
 import pytest
 
-from orch.config import TargetPaths
-from orch.explore import (
+from rota.config import TargetPaths
+from rota.explore import (
     ExploreForm,
     ExploreOutcome,
     ExploreRun,
@@ -41,8 +41,8 @@ def draft(**extra: object) -> dict:
     return {
         "purpose": "explore에 형식 선택을 더한다.",
         "grade": {"value": "L3", "reason": "안전 장치 경로를 바꾼다."},
-        "modify": ["src/orch/explore.py", "src/orch/cli.py"],
-        "read": ["src/orch/**", "tests/**"],
+        "modify": ["src/rota/explore.py", "src/rota/cli.py"],
+        "read": ["src/rota/**", "tests/**"],
         "interfaces": ["def explore_prompt(explore_id, question, form) -> str"],
         "done": ["형식별 답을 검사한다."],
         "verify": ".venv/bin/python -m pytest tests/review_pr",
@@ -139,7 +139,7 @@ def test_the_default_prompt_is_the_answer_prompt() -> None:
     assert '"form"' not in explore_prompt(EID, QUESTION)
 
 
-# The answer prompt of orch 0.30.0, character for character (ADR 0040: the
+# The answer prompt of rota 0.30.0, character for character (ADR 0040: the
 # default form is unchanged).
 ANSWER_PROMPT_0300 = (
     'Explore id: "q1"\n'
@@ -465,7 +465,7 @@ def test_a_draft_with_a_bad_value_is_invalid(root: Path, changes: dict) -> None:
         "tests/",
         "tests/**",
         "tests/review_pr/test_explore.py",
-        "/src/orch/explore.py",
+        "/src/rota/explore.py",
         "src/../tests/x.py",
         "./src/a.py",
         "src//a.py",
@@ -478,7 +478,7 @@ def test_a_draft_modify_path_under_tests_or_not_relative_is_invalid(
     root: Path, path: str
 ) -> None:
     with pytest.raises(ValueError):
-        check(with_draft(modify=["src/orch/explore.py", path]), root, ExploreForm.TASK)
+        check(with_draft(modify=["src/rota/explore.py", path]), root, ExploreForm.TASK)
 
 
 @pytest.mark.parametrize(
@@ -487,8 +487,8 @@ def test_a_draft_modify_path_under_tests_or_not_relative_is_invalid(
         "src/tests/a.py",
         "tests_helper.py",
         "testsuite/a.py",
-        "src/orch/new_module.py",
-        "src/orch/lanes/**",
+        "src/rota/new_module.py",
+        "src/rota/lanes/**",
         "docs/가이드.md",
     ],
 )
@@ -692,7 +692,7 @@ def run_form(
         target=make_target(repo),
         config=make_config(),
         paths=paths,
-        environ=make_env(home, "explore_answer", ORCH_FAKE_ANSWER_FILE=str(path)),
+        environ=make_env(home, "explore_answer", ROTA_FAKE_ANSWER_FILE=str(path)),
         form=form,
     )
 
@@ -766,7 +766,7 @@ def test_the_agent_gets_the_prompt_of_the_form(
         target=make_target(repo),
         config=make_config(),
         paths=paths,
-        environ=make_env(home, "review_args", ORCH_FAKE_ARGS_FILE=str(args_file)),
+        environ=make_env(home, "review_args", ROTA_FAKE_ARGS_FILE=str(args_file)),
         form=form,
     )
     seen = json.loads(args_file.read_text(encoding="utf-8"))
@@ -787,6 +787,6 @@ def test_run_explore_defaults_to_the_answer_form(
         target=make_target(repo),
         config=make_config(),
         paths=paths,
-        environ=make_env(home, "explore_answer", ORCH_FAKE_ANSWER_FILE=str(path)),
+        environ=make_env(home, "explore_answer", ROTA_FAKE_ANSWER_FILE=str(path)),
     )
     assert (result.outcome, result.form) == (ExploreOutcome.SAVED, ExploreForm.ANSWER)

@@ -14,8 +14,8 @@ from pathlib import Path
 
 import pytest
 
-from orch import notify, selfcheck
-from orch.selfcheck import CurrentCheck, SwitchReport
+from rota import notify, selfcheck
+from rota.selfcheck import CurrentCheck, SwitchReport
 from selfcheck_support import RESOLVED, binary_bytes, make_hub
 from test_selfcheck import World, lock_is_free, pins_sha
 
@@ -33,9 +33,9 @@ def no_network(monkeypatch: pytest.MonkeyPatch) -> None:
 @pytest.fixture
 def world(tmp_path: Path) -> World:
     home = tmp_path / "home"
-    orch_home = home / ".orch"
-    orch_home.mkdir(parents=True)
-    return World(tmp_path, make_hub(tmp_path), home, orch_home)
+    rota_home = home / ".rota"
+    rota_home.mkdir(parents=True)
+    return World(tmp_path, make_hub(tmp_path), home, rota_home)
 
 
 # Helpers
@@ -81,19 +81,19 @@ def applyable(world: World) -> None:
 
 def apply(world: World) -> SwitchReport:
     return selfcheck.apply_claude(
-        hub=world.hub, orch_home=world.orch_home, home=world.home, now=LATER
+        hub=world.hub, rota_home=world.rota_home, home=world.home, now=LATER
     )
 
 
 def rollback(world: World) -> SwitchReport:
     return selfcheck.rollback_claude(
-        orch_home=world.orch_home, home=world.home, now=LATER
+        rota_home=world.rota_home, home=world.home, now=LATER
     )
 
 
 def check(world: World, claude_path: Path | None = None) -> CurrentCheck:
     return selfcheck.check_current_claude(
-        orch_home=world.orch_home,
+        rota_home=world.rota_home,
         claude_path=world.link if claude_path is None else claude_path,
         command=world.commands,
     )
@@ -112,7 +112,7 @@ def unchanged(world: World, before: tuple[str, str], report: SwitchReport) -> No
 
 
 def hold_lock(world: World):  # type: ignore[no-untyped-def]
-    stream = (world.orch_home / "agents.json.lock").open("a")
+    stream = (world.rota_home / "agents.json.lock").open("a")
     fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
     return stream
 
