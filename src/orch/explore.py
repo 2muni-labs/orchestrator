@@ -39,11 +39,20 @@ class ExploreOutcome(StrEnum):
     BUSY = "busy"
 
 
+class ExploreForm(StrEnum):
+    """The answer form an explore run asks for (ADR 0040)."""
+
+    ANSWER = "answer"
+    TASK = "task"
+    INVESTIGATE = "investigate"
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ExploreRun:
     """The result of one explore run. It never holds answer text."""
 
     explore_id: str
+    form: ExploreForm
     outcome: ExploreOutcome
     exit_code: int | None
     answer_path: Path
@@ -100,8 +109,12 @@ def resolve_dir(dir_arg: Path | None, *, target: Target, paths: TargetPaths) -> 
     raise ExploreError("Directory must be the target or one of its worktrees")
 
 
-def explore_prompt(explore_id: str, question: str) -> str:
+def explore_prompt(
+    explore_id: str, question: str, form: ExploreForm = ExploreForm.ANSWER
+) -> str:
     """Return the English prompt for an explore run."""
+    if form is not ExploreForm.ANSWER:
+        raise NotImplementedError
     return (
         f'Explore id: "{explore_id}"\n'
         "Read the repository to answer the question below. "
@@ -121,8 +134,16 @@ def explore_prompt(explore_id: str, question: str) -> str:
     )
 
 
-def check_answer(text: str, *, explore_id: str, root: Path) -> dict[str, object]:
+def check_answer(
+    text: str,
+    *,
+    explore_id: str,
+    root: Path,
+    form: ExploreForm = ExploreForm.ANSWER,
+) -> dict[str, object]:
     """Return the parsed answer, or raise ValueError."""
+    if form is not ExploreForm.ANSWER:
+        raise NotImplementedError
     try:
         data = json.loads(text)
     except RecursionError as exc:
@@ -268,8 +289,11 @@ def run_explore(
     environ: Mapping[str, str],
     model: str,
     timeout_sec: int | None = None,
+    form: ExploreForm = ExploreForm.ANSWER,
 ) -> ExploreRun:
     """Run one explore question under the Codex review sandbox."""
+    if form is not ExploreForm.ANSWER:
+        raise NotImplementedError
     explore_id, question_text = read_question(question, paths)
     worktree = resolve_dir(dir_arg, target=target, paths=paths)
     fd = acquire_slot(paths, explore_id, config.limits.lane_a)
@@ -290,6 +314,7 @@ def run_explore(
             px.stop()
         return ExploreRun(
             explore_id=explore_id,
+            form=form,
             outcome=outcome,
             exit_code=exit_code,
             answer_path=answer_path,
