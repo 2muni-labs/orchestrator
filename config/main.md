@@ -129,6 +129,11 @@ from a pull request's branch.
 - The default branch ruleset requires one approval and the required checks. The
   required check is the target's CI workflow, which runs the full tests and lint on
   the pull request's combined state. `orch` never runs CI; it only reads the result.
+- The user merges personally every pull request the user's account opened, such as
+  a workflow change (ADR 0039). The scheduled tasks act as the user's account and
+  GitHub refuses an approval of one's own pull request, so neither the review tasks
+  nor `user-approved` can merge it. It gets no review label; its `Merge by` is
+  `user`.
 
 **Labels**
 
@@ -200,9 +205,12 @@ merge and leaves the labels as they are.
   than v0.15.0, confirm that the required checks passed and add the label yourself
   with `gh pr edit <url> --add-label <label>`.
 - For a pull request without a task, run `orch wait --pr <number> --merged` in a
-  background shell (`orch` v0.18.0 and later, ADR 0026). It always adds
-  `verify-deep`. With an older `orch`, confirm that the required checks passed and
-  add `verify-deep` yourself.
+  background shell (`orch` v0.18.0 and later, ADR 0026). It adds `verify-deep`,
+  except on a pull request the user's account opened (author type `User`): from
+  `orch` v0.30.0 on it adds no label, notifies `user_merge` once and keeps waiting
+  for the user's merge. With an older `orch`, confirm that the required checks
+  passed and add `verify-deep` yourself, except on a pull request the user opened;
+  report that one as waiting for the user's merge.
 - Required check failed (`checks_failed`): read the failed check's log, fix it in
   the worktree, commit, run `orch pr <id> --resolution "<English description>"`, and
   wait again.
@@ -226,7 +234,8 @@ merge and leaves the labels as they are.
   | PR | Head commit | Default branch commit | Combined tests | Lint | Gates | Review | Merge by |
   | --- | --- | --- | --- | --- | --- | --- | --- |
 
-  `Merge by` is `verify-light`, `verify-deep` or `user` (for `review-overridden`).
+  `Merge by` is `verify-light`, `verify-deep` or `user` (for `review-overridden`
+  and for a pull request the user opened).
   The results hold only for those two commits: if either one moves, run step 8a
   again.
 
@@ -277,6 +286,11 @@ target of each `orch track` command.
 - When the user accepts a measurement or an aggregate record, run
   `orch track accept <record>`. Without an acceptance the sync never closes a
   `manual` or `aggregate` issue.
+- When the user decides not to do a measurement or an aggregate record, run
+  `orch track cancel <record>` (`orch` v0.30.0 and later, ADR 0039). The sync then
+  closes its issue as not planned and sets `Cancelled`, and the plan files drop it.
+  It refuses an accepted record, and nothing undoes it. A task record is cancelled
+  by discarding its task, a harness record by closing its pull request unmerged.
 - Do not update issue states, project Status or comments yourself. The sync
   computes them from `state.db` and corrects what drifted. To show a change before
   the next run, run `orch track sync`. `orch track status` lists failing records;
