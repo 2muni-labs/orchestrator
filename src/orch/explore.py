@@ -17,7 +17,7 @@ from enum import StrEnum
 from pathlib import Path
 
 from orch import proxy, review, runner
-from orch.config import Config, Target, TargetPaths
+from orch.config import Config, ConfigError, Target, TargetPaths, validate_task_id
 from orch.lanes import base, codex
 
 EXPLORE_TIMEOUT_SEC = 900
@@ -113,14 +113,49 @@ def explore_prompt(
     explore_id: str, question: str, form: ExploreForm = ExploreForm.ANSWER
 ) -> str:
     """Return the English prompt for an explore run."""
-    if form is not ExploreForm.ANSWER:
-        raise NotImplementedError
+    purpose = "answer the question below"
+    form_fields = ""
+    if form is ExploreForm.TASK:
+        purpose = "draft a task for the request below"
+        form_fields = (
+            '- "form": "task"\n'
+            '- "draft": an object with exactly these fields:\n'
+            '  - "purpose": the finished state in Korean, 1-600 characters.\n'
+            '  - "grade": an object with exactly "value" ("L1", "L2", "L3", '
+            'or "L3R") and "reason" (in Korean, 1-300 characters).\n'
+            '  - "modify": 1-20 candidate paths or globs relative to the working '
+            "directory, 1-300 characters each. Use forward slashes with no empty, "
+            '".", or ".." parts. Do not include "tests" or paths under tests/.\n'
+            '  - "read": 0-20 paths or globs to read, 1-300 characters each.\n'
+            '  - "interfaces": 0-20 candidate signatures or schemas, '
+            "1-300 characters each.\n"
+            '  - "done": 1-10 completion criteria in Korean, 1-300 characters each.\n'
+            '  - "verify": the verification command, 1-300 characters.\n'
+            '  - "depends_on": 0-10 valid orch task ids, 1-64 characters each.\n'
+        )
+    elif form is ExploreForm.INVESTIGATE:
+        purpose = "investigate the failure described below"
+        form_fields = (
+            '- "form": "investigate"\n'
+            '- "investigation": an object with exactly these fields:\n'
+            '  - "task_id": a valid orch task id, 1-64 characters.\n'
+            '  - "failure": the observed failure in Korean, 1-600 characters.\n'
+            '  - "reproduce": 1-10 steps or commands to reproduce the failure, '
+            "1-300 characters each.\n"
+            '  - "minimal_case": the smallest case that shows the failure, '
+            "1-1200 characters.\n"
+            '  - "causes": 1-10 candidate causes, each using the same fields and '
+            'limits as a "claims" item. Cite existing files and lines.\n'
+            '  - "decisions": 0-10 decisions for the main agent in Korean, '
+            "1-300 characters each.\n"
+        )
     return (
         f'Explore id: "{explore_id}"\n'
-        "Read the repository to answer the question below. "
+        f"Read the repository to {purpose}. "
         "Do not modify any files.\n"
         "Your final message must be exactly one JSON object with these fields:\n"
         f'- "explore_id": "{explore_id}"\n'
+        f"{form_fields}"
         '- "claims": an array of at most 40 objects, each containing '
         '"statement" (one fact in Korean, 1-600 characters), '
         '"path" (a path relative to the working directory using forward slashes, '
@@ -142,18 +177,19 @@ def check_answer(
     form: ExploreForm = ExploreForm.ANSWER,
 ) -> dict[str, object]:
     """Return the parsed answer, or raise ValueError."""
-    if form is not ExploreForm.ANSWER:
-        raise NotImplementedError
     try:
         data = json.loads(text)
     except RecursionError as exc:
         raise ValueError("Answer JSON is nested too deeply") from exc
-    if not isinstance(data, dict) or data.keys() != {
-        "explore_id",
-        "claims",
-        "unresolved",
-    }:
+    fields = {"explore_id", "claims", "unresolved"}
+    if form is ExploreForm.TASK:
+        fields.update(("form", "draft"))
+    elif form is ExploreForm.INVESTIGATE:
+        fields.update(("form", "investigation"))
+    if not isinstance(data, dict) or data.keys() != fields:
         raise ValueError("Invalid answer fields")
+    if form is not ExploreForm.ANSWER and data["form"] != form.value:
+        raise ValueError("Answer form must match the selected form")
     answer_id = data["explore_id"]
     if (
         not isinstance(answer_id, str)
@@ -171,39 +207,123 @@ def check_answer(
         if not isinstance(item, str) or not 1 <= len(item) <= 300:
             raise ValueError("Invalid unresolved item")
     for claim in claims:
-        if not isinstance(claim, dict) or claim.keys() != {
-            "statement",
-            "path",
-            "line",
-            "method",
-        }:
-            raise ValueError("Invalid claim fields")
-        statement = claim["statement"]
-        path = claim["path"]
-        line = claim["line"]
-        if not isinstance(statement, str) or not 1 <= len(statement) <= 600:
-            raise ValueError("Invalid claim statement")
-        if not isinstance(path, str) or not 1 <= len(path) <= 300:
-            raise ValueError("Invalid claim path")
-        if type(line) is not int or line < 1:
-            raise ValueError("Claim line must be a positive integer")
-        if claim["method"] not in ("read", "grep"):
-            raise ValueError("Invalid claim method")
-        if path.startswith("/") or any(p in ("", ".", "..") for p in path.split("/")):
-            raise ValueError("Claim path must be relative without dot or empty parts")
-        try:
-            file = (root / path).resolve()
-            if not file.is_relative_to(root.resolve()) or not file.is_file():
-                raise ValueError("Claim path must name a regular file inside the root")
-            content = file.read_bytes()
-        except (OSError, RuntimeError) as exc:
-            raise ValueError("Cannot read claim file") from exc
-        lines = content.count(b"\n") + int(
-            bool(content) and not content.endswith(b"\n")
-        )
-        if line > lines:
-            raise ValueError("Claim line is past the end of the file")
+        _check_claim(claim, root)
+    if form is ExploreForm.TASK:
+        _check_draft(data["draft"])
+    elif form is ExploreForm.INVESTIGATE:
+        _check_investigation(data["investigation"], root)
     return data
+
+
+def _check_claim(claim: object, root: Path) -> None:
+    if not isinstance(claim, dict) or claim.keys() != {
+        "statement",
+        "path",
+        "line",
+        "method",
+    }:
+        raise ValueError("Invalid claim fields")
+    statement = claim["statement"]
+    path = claim["path"]
+    line = claim["line"]
+    if not isinstance(statement, str) or not 1 <= len(statement) <= 600:
+        raise ValueError("Invalid claim statement")
+    if not isinstance(path, str) or not 1 <= len(path) <= 300:
+        raise ValueError("Invalid claim path")
+    if type(line) is not int or line < 1:
+        raise ValueError("Claim line must be a positive integer")
+    if claim["method"] not in ("read", "grep"):
+        raise ValueError("Invalid claim method")
+    if path.startswith("/") or any(p in ("", ".", "..") for p in path.split("/")):
+        raise ValueError("Claim path must be relative without dot or empty parts")
+    try:
+        file = (root / path).resolve()
+        if not file.is_relative_to(root.resolve()) or not file.is_file():
+            raise ValueError("Claim path must name a regular file inside the root")
+        content = file.read_bytes()
+    except (OSError, RuntimeError) as exc:
+        raise ValueError("Cannot read claim file") from exc
+    lines = content.count(b"\n") + int(bool(content) and not content.endswith(b"\n"))
+    if line > lines:
+        raise ValueError("Claim line is past the end of the file")
+
+
+def _check_string(value: object, field: str, maximum: int) -> str:
+    if not isinstance(value, str) or not 1 <= len(value) <= maximum:
+        raise ValueError(f"Invalid {field} string")
+    return value
+
+
+def _check_list(value: object, field: str, minimum: int, maximum: int) -> list[object]:
+    if not isinstance(value, list) or not minimum <= len(value) <= maximum:
+        raise ValueError(f"Invalid {field} array")
+    return value
+
+
+def _check_strings(value: object, field: str, minimum: int, maximum: int) -> None:
+    for item in _check_list(value, field, minimum, maximum):
+        _check_string(item, f"{field} item", 300)
+
+
+def _check_task_id(value: object, field: str) -> None:
+    task_id = _check_string(value, field, 64)
+    try:
+        validate_task_id(task_id)
+    except ConfigError as exc:
+        raise ValueError(f"Invalid task id in {field}") from exc
+
+
+def _check_draft(draft: object) -> None:
+    if not isinstance(draft, dict) or draft.keys() != {
+        "purpose",
+        "grade",
+        "modify",
+        "read",
+        "interfaces",
+        "done",
+        "verify",
+        "depends_on",
+    }:
+        raise ValueError("Invalid draft fields")
+    _check_string(draft["purpose"], "purpose", 600)
+    grade = draft["grade"]
+    if not isinstance(grade, dict) or grade.keys() != {"value", "reason"}:
+        raise ValueError("Invalid grade fields")
+    if grade["value"] not in ("L1", "L2", "L3", "L3R"):
+        raise ValueError("Invalid grade value")
+    _check_string(grade["reason"], "grade reason", 300)
+    for item in _check_list(draft["modify"], "modify", 1, 20):
+        parts = _check_string(item, "modify item", 300).split("/")
+        if parts[0] == "tests" or any(part in ("", ".", "..") for part in parts):
+            raise ValueError(
+                "Modify path must be relative with no dot or empty parts"
+                " and must not start with a tests component"
+            )
+    _check_strings(draft["read"], "read", 0, 20)
+    _check_strings(draft["interfaces"], "interfaces", 0, 20)
+    _check_strings(draft["done"], "done", 1, 10)
+    _check_string(draft["verify"], "verify", 300)
+    for item in _check_list(draft["depends_on"], "depends_on", 0, 10):
+        _check_task_id(item, "depends_on item")
+
+
+def _check_investigation(investigation: object, root: Path) -> None:
+    if not isinstance(investigation, dict) or investigation.keys() != {
+        "task_id",
+        "failure",
+        "reproduce",
+        "minimal_case",
+        "causes",
+        "decisions",
+    }:
+        raise ValueError("Invalid investigation fields")
+    _check_task_id(investigation["task_id"], "task_id")
+    _check_string(investigation["failure"], "failure", 600)
+    _check_strings(investigation["reproduce"], "reproduce", 1, 10)
+    _check_string(investigation["minimal_case"], "minimal_case", 1200)
+    for cause in _check_list(investigation["causes"], "causes", 1, 10):
+        _check_claim(cause, root)
+    _check_strings(investigation["decisions"], "decisions", 0, 10)
 
 
 def acquire_slot(paths: TargetPaths, explore_id: str, limit: int) -> int | None:
@@ -292,8 +412,6 @@ def run_explore(
     form: ExploreForm = ExploreForm.ANSWER,
 ) -> ExploreRun:
     """Run one explore question under the Codex review sandbox."""
-    if form is not ExploreForm.ANSWER:
-        raise NotImplementedError
     explore_id, question_text = read_question(question, paths)
     worktree = resolve_dir(dir_arg, target=target, paths=paths)
     fd = acquire_slot(paths, explore_id, config.limits.lane_a)
@@ -346,7 +464,7 @@ def run_explore(
             port = px.start()
             command = codex.build_review_command(
                 worktree=worktree,
-                prompt=explore_prompt(explore_id, question_text),
+                prompt=explore_prompt(explore_id, question_text, form),
                 output_path=output_path,
                 model=model,
                 effort=review.REVIEW_EFFORT,
@@ -418,6 +536,7 @@ def run_explore(
                     output_path.read_text(encoding="utf-8"),
                     explore_id=explore_id,
                     root=worktree,
+                    form=form,
                 )
             except OSError, ValueError:
                 return finish(ExploreOutcome.INVALID, exit_code)
