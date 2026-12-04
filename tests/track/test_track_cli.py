@@ -520,6 +520,57 @@ def test_accept_refusals(orch: Call, env: Path, record: str) -> None:
         assert all(r.accepted_at is None for r in tracking.list_records(conn, ALPHA))
 
 
+def test_cancel_a_manual_record(
+    orch: Call, env: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    imported(env)
+    monkeypatch.setenv("ORCH_TARGET", ALPHA)
+    code, first = orch("track", "cancel", "B-7")
+    assert code == 0
+    cancelled_at = first["cancelled_at"]
+    assert isinstance(cancelled_at, str)
+    assert datetime.fromisoformat(cancelled_at).utcoffset() is not None
+    assert first == {
+        "ok": True,
+        "target": ALPHA,
+        "record_id": "meas-b",
+        "cancelled_at": cancelled_at,
+        "changed": True,
+    }
+    assert orch("track", "cancel", "meas-b") == (0, {**first, "changed": False})
+    assert orch("track", "cancel", "agg-c")[0] == 0
+    with db(env) as conn:
+        record = tracking.get_record(conn, ALPHA, "meas-b")
+        assert (record.cancelled_at, record.accepted_at) == (cancelled_at, None)
+
+
+@pytest.mark.parametrize("record", ["task-a", "nope"])
+def test_cancel_refusals(orch: Call, env: Path, record: str) -> None:
+    imported(env)
+    code, data = orch("track", "cancel", record, "--target", ALPHA)
+    assert (code, data["error"]) == (REFUSED, "refused")
+    with db(env) as conn:
+        assert all(r.cancelled_at is None for r in tracking.list_records(conn, ALPHA))
+
+
+def test_cancel_and_accept_refuse_each_other(orch: Call, env: Path) -> None:
+    imported(env)
+    assert orch("track", "accept", "meas-b", "--target", ALPHA)[0] == 0
+    assert orch("track", "cancel", "agg-c", "--target", ALPHA)[0] == 0
+    code, data = orch("track", "cancel", "meas-b", "--target", ALPHA)
+    assert (code, data["error"]) == (REFUSED, "refused")
+    code, data = orch("track", "accept", "agg-c", "--target", ALPHA)
+    assert (code, data["error"]) == (REFUSED, "refused")
+    with db(env) as conn:
+        meas = tracking.get_record(conn, ALPHA, "meas-b")
+        agg = tracking.get_record(conn, ALPHA, "agg-c")
+    assert meas.accepted_at is not None and meas.cancelled_at is None
+    assert agg.cancelled_at is not None and agg.accepted_at is None
+    code, data = orch("track", "status", "--target", ALPHA)
+    assert code == 0
+    assert (data["accepted"], data["cancelled"]) == (1, 1)
+
+
 # status
 
 
@@ -533,6 +584,7 @@ def test_status_before_an_import(orch: Call, env: Path) -> None:
             "records": 0,
             "by_owner": {},
             "accepted": 0,
+            "cancelled": 0,
             "failing": [],
             "run": None,
         },
@@ -565,6 +617,7 @@ def test_status_summarises_records_failures_and_the_last_run(
         "records": 3,
         "by_owner": {"aggregate": 1, "manual": 1, "task": 1},
         "accepted": 1,
+        "cancelled": 0,
         "failing": [{"record_id": "task-a", "failures": 2, "last_error": "api_error"}],
         "run": {
             "target": ALPHA,
@@ -673,6 +726,7 @@ def test_accept_removes_the_plan_of_a_finished_group(
         ("track", "import"),
         ("track", "bind", "m-x", "task-a"),
         ("track", "accept", "meas-b"),
+        ("track", "cancel", "meas-b"),
     ],
 )
 def test_a_failed_plan_refresh_only_warns(
@@ -696,11 +750,26 @@ def test_a_failed_plan_refresh_only_warns(
         assert tracking.repository(conn, ALPHA) == REPO
 
 
+def test_cancel_removes_the_plan_of_a_finished_group(
+    orch: Call, env: Path, plan_spy: PlanSpy
+) -> None:
+    imported(env)
+    add_task(env, "m-a", TaskState.CLOSED)
+    write(plan_file(env), "old")
+    assert orch("track", "cancel", "meas-b", "--target", ALPHA)[0] == 0
+    text = plan_file(env).read_text(encoding="utf-8")
+    assert "| agg-c |" in text and "| meas-b |" not in text
+    assert orch("track", "accept", "agg-c", "--target", ALPHA)[0] == 0
+    assert not plan_file(env).exists()
+    assert plan_spy.calls == [ALPHA, ALPHA]
+
+
 def test_refusals_and_sync_leave_the_plans_alone(
     orch: Call, env: Path, plan_spy: PlanSpy, fake_sync: FakeSync
 ) -> None:
     imported(env)
     assert orch("track", "accept", "nope", "--target", ALPHA)[0] == REFUSED
+    assert orch("track", "cancel", "nope", "--target", ALPHA)[0] == REFUSED
     assert orch("track", "sync", "--target", ALPHA)[0] == 0
     assert orch("track", "status", "--target", ALPHA)[0] == 0
     assert plan_spy.calls == []

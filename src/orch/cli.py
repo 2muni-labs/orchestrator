@@ -236,6 +236,9 @@ def _parser() -> argparse.ArgumentParser:
     track_accept = track.add_parser("accept")
     track_accept.add_argument("record")
     track_accept.add_argument("--target")
+    track_cancel = track.add_parser("cancel")
+    track_cancel.add_argument("record")
+    track_cancel.add_argument("--target")
     track.add_parser("status").add_argument("--target")
     fulltest_parser = commands.add_parser("fulltest")
     fulltest_parser.add_argument("--all", action="store_true")
@@ -808,6 +811,9 @@ def _track(
             )
             _refresh_target_plans(conn, orch_home, name, datetime.now(UTC), secrets)
             return 0, {"ok": True, "target": name, **asdict(imported)}
+
+        if args.track_command == "cancel":
+            raise NotImplementedError
 
         if args.track_command in {"bind", "accept"}:
             record = tracking.resolve(conn, name, args.record)

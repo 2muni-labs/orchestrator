@@ -44,6 +44,7 @@ class Record:
     branch: str | None = None
     pr_url: str | None = None
     accepted_at: str | None = None
+    cancelled_at: str | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -450,6 +451,13 @@ def accept_record(
             (at, target, record_id),
         )
     return True
+
+
+def cancel_record(
+    conn: sqlite3.Connection, *, target: str, record_id: str, at: str
+) -> bool:
+    """Record the first cancellation of a manual or aggregate record."""
+    raise NotImplementedError
 
 
 def get_state(

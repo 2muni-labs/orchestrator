@@ -527,6 +527,43 @@ def test_manual_and_aggregate_records_close_only_when_accepted(owner: str) -> No
     )
 
 
+@pytest.mark.parametrize("owner", ["manual", "aggregate"])
+def test_a_cancelled_manual_or_aggregate_record_is_not_planned(owner: str) -> None:
+    wanted = Wanted(
+        issue_state="closed",
+        reason="not_planned",
+        status="Cancelled",
+        pr_url=f"{PULLS}4",
+        task_id=None,
+    )
+    assert (
+        tracksync.compute_wanted(
+            rec(owner, cancelled_at="t", pr_url=f"{PULLS}4"), tasks=[], pr_state=None
+        )
+        == wanted
+    )
+    assert (
+        tracksync.compute_wanted(
+            rec(owner, cancelled_at="t", issue_url=None, pr_url=f"{PULLS}4"),
+            tasks=[],
+            pr_state=None,
+        )
+        == wanted
+    )
+
+
+def test_cancelled_at_is_ignored_for_task_and_harness_records() -> None:
+    assert tracksync.compute_wanted(
+        rec("harness", cancelled_at="t"), tasks=[], pr_state=None
+    ) == tracksync.compute_wanted(rec("harness"), tasks=[], pr_state=None)
+    assert tracksync.compute_wanted(
+        rec("harness", cancelled_at="t"), tasks=[], pr_state="MERGED"
+    ) == tracksync.compute_wanted(rec("harness"), tasks=[], pr_state="MERGED")
+    assert tracksync.compute_wanted(
+        rec("task", cancelled_at="t"), tasks=[], pr_state=None
+    ) == tracksync.compute_wanted(rec("task"), tasks=[], pr_state=None)
+
+
 def test_as_dict_has_the_five_fields() -> None:
     wanted = Wanted(
         issue_state="open", reason=None, status="Todo", pr_url=None, task_id="m"
@@ -740,6 +777,21 @@ def test_an_accepted_manual_record_is_closed(
         "closed",
         "completed",
         "Done",
+    )
+
+
+def test_a_cancelled_manual_record_is_closed_as_not_planned(
+    run: Run, api: FakeApi, conn: sqlite3.Connection
+) -> None:
+    run()
+    api.add(5, status="In Progress")
+    tracking.cancel_record(conn, target=TARGET, record_id="old", at="t")
+    report = run()
+    assert report.written == ("old",)
+    assert (api.issues[5].state, api.issues[5].state_reason, api.status(5)) == (
+        "closed",
+        "not_planned",
+        "Cancelled",
     )
 
 

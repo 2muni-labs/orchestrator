@@ -833,3 +833,74 @@ def test_tracking_uses_only_the_standard_library() -> None:
         elif isinstance(node, ast.ImportFrom) and node.module:
             names.add(node.module.split(".")[0])
     assert names <= set(sys.stdlib_module_names) | {"orch"}
+
+
+# cancel_record (ADR 0039)
+
+
+@pytest.mark.parametrize("record_id", ["B03", "pending"])
+def test_cancel_record_once(imported: sqlite3.Connection, record_id: str) -> None:
+    assert tracking.cancel_record(imported, target=TARGET, record_id=record_id, at="t1")
+    assert not tracking.cancel_record(
+        imported, target=TARGET, record_id=record_id, at="t2"
+    )
+    record = tracking.get_record(imported, TARGET, record_id)
+    assert (record.cancelled_at, record.accepted_at) == ("t1", None)
+
+
+@pytest.mark.parametrize("record_id", ["m-track-store", "h-track-switch", "nope"])
+def test_cancel_record_refuses_task_harness_and_unknown(
+    imported: sqlite3.Connection, record_id: str
+) -> None:
+    before = snapshot(imported)
+    with pytest.raises(TrackingError):
+        tracking.cancel_record(imported, target=TARGET, record_id=record_id, at="t1")
+    assert snapshot(imported) == before
+
+
+def test_cancel_and_accept_exclude_each_other(imported: sqlite3.Connection) -> None:
+    assert tracking.accept_record(imported, target=TARGET, record_id="B03", at="ta")
+    before = snapshot(imported)
+    with pytest.raises(TrackingError):
+        tracking.cancel_record(imported, target=TARGET, record_id="B03", at="tc")
+    assert snapshot(imported) == before
+    assert tracking.cancel_record(imported, target=TARGET, record_id="pending", at="tc")
+    before = snapshot(imported)
+    with pytest.raises(TrackingError):
+        tracking.accept_record(imported, target=TARGET, record_id="pending", at="ta")
+    assert snapshot(imported) == before
+    b03 = tracking.get_record(imported, TARGET, "B03")
+    pending = tracking.get_record(imported, TARGET, "pending")
+    assert (b03.accepted_at, b03.cancelled_at) == ("ta", None)
+    assert (pending.accepted_at, pending.cancelled_at) == (None, "tc")
+
+
+def test_import_keeps_a_cancellation(
+    imported: sqlite3.Connection, tmp_path: Path
+) -> None:
+    assert tracking.cancel_record(imported, target=TARGET, record_id="B03", at="tc")
+    report = tracking.import_file(
+        imported, write(tmp_path / "same.json", sample()), target=TARGET, at="t1"
+    )
+    assert report.records_updated == ()
+    assert report.records_unchanged == 4
+    data = sample()
+    data["records"]["B03"]["title"] = "[Backlog B03] renamed"
+    report = tracking.import_file(
+        imported, write(tmp_path / "t.json", data), target=TARGET, at="t2"
+    )
+    assert report.records_updated == ("B03",)
+    b03 = tracking.get_record(imported, TARGET, "B03")
+    assert (b03.title, b03.cancelled_at, b03.accepted_at) == (
+        "[Backlog B03] renamed",
+        "tc",
+        None,
+    )
+
+
+@pytest.mark.parametrize("key", ["cancelled_at", "accepted_at"])
+def test_the_file_cannot_set_acceptance_or_cancellation(key: str) -> None:
+    data = sample()
+    data["records"]["B03"][key] = "t"
+    with pytest.raises(tracking.TrackingFormatError):
+        tracking.parse_file(text(data), target=TARGET)
