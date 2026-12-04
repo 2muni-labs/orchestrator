@@ -6,22 +6,22 @@ from pathlib import Path
 
 import pytest
 
-from orch import lanes, proxy, sandbox
-from orch.config import Config, Target
-from orch.lanes import base, claude, codex
-from orch.lanes.base import HubRules, LaneCommand, LaneError
-from orch.models import Effort, Grade, Lane
-from orch.taskfile import TaskSpec
+from rota import lanes, proxy, sandbox
+from rota.config import Config, Target
+from rota.lanes import base, claude, codex
+from rota.lanes.base import HubRules, LaneCommand, LaneError
+from rota.models import Effort, Grade, Lane
+from rota.taskfile import TaskSpec
 
 SPEC_TEXT = '+++\nid = "feat-x"\n+++\n\n# Purpose\n\nDo the thing.\n'
-LOG_LABEL = "~/.orch/sample/logs/feat-x.log"
+LOG_LABEL = "~/.rota/sample/logs/feat-x.log"
 THREAD = "01a1a500-74e7-78d2-b6b3-56a6d2a73346"
 LIMIT_MESSAGE = "You’ve hit your usage limit. Upgrade to Pro or try again later."
 PATTERNS = ("usage limit", "rate limit", "hit your .*limit", "quota")
 REPO = Path(__file__).resolve().parents[2]
-HUB_ENV = {"PATH": "/usr/bin", "HOME": "/h", "ORCH_HUB": str(REPO)}
+HUB_ENV = {"PATH": "/usr/bin", "HOME": "/h", "ROTA_HUB": str(REPO)}
 PORT = 41000
-RUN_TMPDIR = Path("/", "t", "orch-codex-run")
+RUN_TMPDIR = Path("/", "t", "rota-codex-run")
 SANDBOX = codex.CodexSandbox(port=PORT, tmpdir=RUN_TMPDIR)
 PROXY_VALUE = "http://127.0.0.1:41000"
 PROXY_ENV = {name: PROXY_VALUE for name in proxy.PROXY_VARS}
@@ -171,9 +171,9 @@ def test_lane_b_uses_the_fake_sandbox_exec_in_fake_mode(
 ) -> None:
     environ = {
         **HUB_ENV,
-        "ORCH_FAKE_AGENTS": "1",
-        "ORCH_FAKE_SANDBOX_EXEC": "/fake/sandbox-exec",
-        "ORCH_HUB": str(REPO),
+        "ROTA_FAKE_AGENTS": "1",
+        "ROTA_FAKE_SANDBOX_EXEC": "/fake/sandbox-exec",
+        "ROTA_HUB": str(REPO),
     }
     argv = build(make_spec(), agents, environ).argv
     assert argv[0] == "/fake/sandbox-exec"
@@ -202,7 +202,7 @@ def test_lane_b_refuses_another_codex_home(agents: Config, codex_home: str) -> N
 
 @pytest.mark.parametrize("home", [None, "", "h", "./h"])
 def test_lane_b_needs_an_absolute_home(agents: Config, home: str | None) -> None:
-    environ = {"PATH": "/usr/bin", "ORCH_HUB": str(REPO)}
+    environ = {"PATH": "/usr/bin", "ROTA_HUB": str(REPO)}
     if home is not None:
         environ["HOME"] = home
     with pytest.raises(LaneError):
@@ -329,7 +329,7 @@ def test_tokens_and_unrelated_variables_do_not_reach_the_agent(
     environ = {
         "PATH": "/usr/bin",
         "HOME": "/h",
-        "ORCH_HUB": str(REPO),
+        "ROTA_HUB": str(REPO),
         "GH_TOKEN": "secret",
         "GITHUB_TOKEN": "secret",
         "ANTHROPIC_API_KEY": "secret",
@@ -364,19 +364,19 @@ def test_child_env_does_not_pass_lc_lookalikes() -> None:
 
 
 def test_fake_variables_pass_only_in_fake_mode() -> None:
-    fake = {"ORCH_FAKE_SCENARIO": "success", "ORCH_FAKE_SLEEP": "1"}
+    fake = {"ROTA_FAKE_SCENARIO": "success", "ROTA_FAKE_SLEEP": "1"}
     assert base.child_env(fake) == {}
-    assert base.child_env({"ORCH_FAKE_AGENTS": "1", **fake}) == {
-        "ORCH_FAKE_AGENTS": "1",
+    assert base.child_env({"ROTA_FAKE_AGENTS": "1", **fake}) == {
+        "ROTA_FAKE_AGENTS": "1",
         **fake,
     }
 
 
 def test_child_env_passes_the_fake_python_only_in_fake_mode() -> None:
-    assert base.child_env({"ORCH_FAKE_PYTHON": "p"}) == {}
-    assert base.child_env({"ORCH_FAKE_AGENTS": "1", "ORCH_FAKE_PYTHON": "p"}) == {
-        "ORCH_FAKE_AGENTS": "1",
-        "ORCH_FAKE_PYTHON": "p",
+    assert base.child_env({"ROTA_FAKE_PYTHON": "p"}) == {}
+    assert base.child_env({"ROTA_FAKE_AGENTS": "1", "ROTA_FAKE_PYTHON": "p"}) == {
+        "ROTA_FAKE_AGENTS": "1",
+        "ROTA_FAKE_PYTHON": "p",
     }
 
 
@@ -387,7 +387,7 @@ def expected_prompt(rules: str, schema: str) -> str:
     return (
         SPEC_TEXT
         + "\n\nCommon rules:\n"
-        + "Write .orch-result.json in the worktree root, conforming to the result "
+        + "Write .rota-result.json in the worktree root, conforming to the result "
         "schema below.\n"
         + f"Set task_id to 'feat-x' and log_path to {LOG_LABEL!r}.\n"
         + "Do not run git commit. Do not run commands in the background.\n"
@@ -426,7 +426,7 @@ def test_prompt_keeps_the_hub_files_byte_for_byte(
     rules = "  Rule one.\n\nRule two, no final newline"
     schema = '\n{"type": "object"}\n\n'
     hub = write_hub(tmp_path / "hub", rules, schema)
-    environ = {"PATH": "/usr/bin", "HOME": "/h", "ORCH_HUB": str(hub)}
+    environ = {"PATH": "/usr/bin", "HOME": "/h", "ROTA_HUB": str(hub)}
     prompt = build(make_spec(lane), agents, environ).stdin_text
     assert prompt == expected_prompt(rules, schema)
 
@@ -441,13 +441,13 @@ def test_build_prompt_joins_the_parts_exactly() -> None:
 
 def test_load_hub_rules_reads_both_files_unchanged(tmp_path: Path) -> None:
     hub = write_hub(tmp_path, " rules \n", " {}\n\n")
-    assert base.load_hub_rules({"ORCH_HUB": str(hub)}) == HubRules(
+    assert base.load_hub_rules({"ROTA_HUB": str(hub)}) == HubRules(
         rules=" rules \n", result_schema=" {}\n\n"
     )
 
 
 def test_load_hub_rules_reads_the_real_hub() -> None:
-    loaded = base.load_hub_rules({"ORCH_HUB": str(REPO)})
+    loaded = base.load_hub_rules({"ROTA_HUB": str(REPO)})
     assert loaded.rules == (REPO / "config" / "subagent.md").read_text(encoding="utf-8")
     assert loaded.result_schema == (REPO / "schemas" / "result.json").read_text(
         encoding="utf-8"
@@ -456,7 +456,7 @@ def test_load_hub_rules_reads_the_real_hub() -> None:
 
 @pytest.mark.parametrize(
     "environ",
-    [{}, {"ORCH_HUB": ""}, {"ORCH_HUB": "hub"}, {"ORCH_HUB": "./relative/hub"}],
+    [{}, {"ROTA_HUB": ""}, {"ROTA_HUB": "hub"}, {"ROTA_HUB": "./relative/hub"}],
 )
 def test_load_hub_rules_needs_an_absolute_hub(environ: dict[str, str]) -> None:
     with pytest.raises(LaneError):
@@ -480,7 +480,7 @@ def test_load_hub_rules_refuses_missing_or_blank_files(
 ) -> None:
     hub = write_hub(tmp_path, rules, schema)
     with pytest.raises(LaneError):
-        base.load_hub_rules({"ORCH_HUB": str(hub)})
+        base.load_hub_rules({"ROTA_HUB": str(hub)})
 
 
 @pytest.mark.parametrize("which", ["rules", "schema"])
@@ -496,11 +496,11 @@ def test_load_hub_rules_refuses_a_directory_or_bad_bytes(
     path.unlink()
     path.mkdir()
     with pytest.raises(LaneError):
-        base.load_hub_rules({"ORCH_HUB": str(hub)})
+        base.load_hub_rules({"ROTA_HUB": str(hub)})
     path.rmdir()
     path.write_bytes(b"\xff\xfe not utf-8")
     with pytest.raises(LaneError):
-        base.load_hub_rules({"ORCH_HUB": str(hub)})
+        base.load_hub_rules({"ROTA_HUB": str(hub)})
 
 
 @pytest.mark.parametrize("lane", [Lane.B, Lane.C])
@@ -510,9 +510,9 @@ def test_lanes_refuse_to_build_without_the_hub_files(
 ) -> None:
     environ = {"PATH": "/usr/bin", "HOME": "/h"}
     if hub == "relative":
-        environ["ORCH_HUB"] = "hub"
+        environ["ROTA_HUB"] = "hub"
     elif hub == "missing":
-        environ["ORCH_HUB"] = str(tmp_path / "empty-hub")
+        environ["ROTA_HUB"] = str(tmp_path / "empty-hub")
     with pytest.raises(LaneError):
         build(make_spec(lane), agents, environ)
 
@@ -521,7 +521,7 @@ def test_lanes_refuse_to_build_without_the_hub_files(
 def test_the_hub_does_not_reach_the_agent_environment(
     agents: Config, lane: Lane
 ) -> None:
-    assert "ORCH_HUB" not in build(make_spec(lane), agents).env
+    assert "ROTA_HUB" not in build(make_spec(lane), agents).env
 
 
 def test_prompt_does_not_put_the_spec_on_the_command_line(agents: Config) -> None:
@@ -544,13 +544,13 @@ def test_configured_path_is_used(tmp_path: Path) -> None:
 
 
 def test_fake_mode_uses_the_hubs_fake_agents(tmp_path: Path) -> None:
-    environ = {"ORCH_FAKE_AGENTS": "1", "ORCH_HUB": str(tmp_path)}
+    environ = {"ROTA_FAKE_AGENTS": "1", "ROTA_HUB": str(tmp_path)}
     found = base.resolve_agent("claude", tmp_path / "real", environ)
     assert found == tmp_path / "tests" / "fake_agents" / "claude"
 
 
 @pytest.mark.parametrize(
-    "environ", [{"ORCH_FAKE_AGENTS": "1"}, {"ORCH_FAKE_AGENTS": "1", "ORCH_HUB": "rel"}]
+    "environ", [{"ROTA_FAKE_AGENTS": "1"}, {"ROTA_FAKE_AGENTS": "1", "ROTA_HUB": "rel"}]
 )
 def test_fake_mode_needs_an_absolute_hub(environ: dict[str, str]) -> None:
     with pytest.raises(LaneError):
@@ -558,7 +558,7 @@ def test_fake_mode_needs_an_absolute_hub(environ: dict[str, str]) -> None:
 
 
 def test_fake_mode_is_on_only_for_the_value_one(tmp_path: Path) -> None:
-    environ = {"ORCH_FAKE_AGENTS": "0", "ORCH_HUB": str(tmp_path)}
+    environ = {"ROTA_FAKE_AGENTS": "0", "ROTA_HUB": str(tmp_path)}
     assert base.resolve_agent("codex", tmp_path / "x", environ) == tmp_path / "x"
 
 
@@ -875,7 +875,7 @@ def test_router_uses_each_provider_s_patterns(tmp_path: Path) -> None:
 @pytest.mark.parametrize(
     "module", [lanes, base, codex, claude], ids=lambda module: module.__name__
 )
-def test_modules_import_only_the_standard_library_and_orch(module: object) -> None:
+def test_modules_import_only_the_standard_library_and_rota(module: object) -> None:
     tree = ast.parse(Path(module.__file__).read_text(encoding="utf-8"))  # type: ignore[attr-defined]
     imported: set[str] = set()
     for node in ast.walk(tree):
@@ -884,7 +884,7 @@ def test_modules_import_only_the_standard_library_and_orch(module: object) -> No
         elif isinstance(node, ast.ImportFrom):
             assert node.level == 0 and node.module is not None
             imported.add(node.module.split(".")[0])
-    assert imported - {"orch"} <= sys.stdlib_module_names
+    assert imported - {"rota"} <= sys.stdlib_module_names
     assert "subprocess" not in imported
 
 
@@ -1008,9 +1008,9 @@ def test_review_command_uses_the_fake_agent_in_fake_mode(
     environ = {
         "PATH": "/usr/bin",
         "HOME": "/h",
-        "ORCH_FAKE_AGENTS": "1",
-        "ORCH_FAKE_SANDBOX_EXEC": "/fake/sandbox-exec",
-        "ORCH_HUB": str(tmp_path),
+        "ROTA_FAKE_AGENTS": "1",
+        "ROTA_FAKE_SANDBOX_EXEC": "/fake/sandbox-exec",
+        "ROTA_HUB": str(tmp_path),
     }
     argv = build_review(agents, environ).argv
     assert argv[0] == "/fake/sandbox-exec"
@@ -1111,14 +1111,14 @@ def test_command_events_are_zero_without_a_completed_command(log: str) -> None:
 
 def test_no_fake_listener_outside_fake_mode() -> None:
     assert codex.fake_proxy_listener({}) is None
-    assert codex.fake_proxy_listener({"ORCH_FAKE_AGENTS": "0"}) is None
-    assert codex.fake_proxy_listener({"ORCH_FAKE_PROXY": "deny"}) is None
+    assert codex.fake_proxy_listener({"ROTA_FAKE_AGENTS": "0"}) is None
+    assert codex.fake_proxy_listener({"ROTA_FAKE_PROXY": "deny"}) is None
 
 
 def fake_proxy(
     tmp_path: Path, mode: str | None, *, ready: Path | None = None
 ) -> proxy.AllowlistProxy:
-    environ = {"ORCH_FAKE_AGENTS": "1"}
+    environ = {"ROTA_FAKE_AGENTS": "1"}
     if mode is not None:
         environ[codex.FAKE_PROXY_ENV] = mode
     if ready is not None:
@@ -1176,7 +1176,7 @@ def test_the_dying_fake_listener_ends_the_proxy(tmp_path: Path) -> None:
 
 
 def test_the_ready_env_name_matches_the_fake_agent() -> None:
-    assert codex.FAKE_READY_ENV == "ORCH_FAKE_READY"
+    assert codex.FAKE_READY_ENV == "ROTA_FAKE_READY"
 
 
 def test_the_dying_fake_listener_waits_for_the_ready_file(tmp_path: Path) -> None:
@@ -1214,7 +1214,7 @@ def test_a_ready_file_does_not_stop_other_fake_listeners(
 
 def test_an_empty_ready_env_keeps_the_timed_die(tmp_path: Path) -> None:
     environ = {
-        "ORCH_FAKE_AGENTS": "1",
+        "ROTA_FAKE_AGENTS": "1",
         codex.FAKE_PROXY_ENV: "die",
         codex.FAKE_READY_ENV: "",
     }

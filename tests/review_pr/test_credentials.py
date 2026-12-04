@@ -4,14 +4,14 @@ from pathlib import Path
 
 import pytest
 
-from orch import cli
-from orch.credentials import issue_token, redact_secrets
+from rota import cli
+from rota.credentials import issue_token, redact_secrets
 
 TOKEN = "gh" + "s_" + "t0ken" * 8
 
 
-def token_script(orch_home: Path, body: str) -> Path:
-    script = orch_home / "bin" / "ghapp-token.sh"
+def token_script(rota_home: Path, body: str) -> Path:
+    script = rota_home / "bin" / "ghapp-token.sh"
     script.parent.mkdir(parents=True, exist_ok=True)
     script.write_text("#!/bin/sh\n" + body, encoding="utf-8")
     script.chmod(script.stat().st_mode | stat.S_IXUSR)

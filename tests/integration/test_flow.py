@@ -1,4 +1,4 @@
-"""The normal flow through a real orch process, and what guards the test sandbox."""
+"""The normal flow through a real rota process, and what guards the test sandbox."""
 
 import json
 import os
@@ -60,10 +60,10 @@ def test_a_task_goes_from_target_add_to_close(sandbox: Sandbox) -> None:
     worktree = Path(data["worktree"])
     assert sandbox.git(worktree, "rev-parse", "--abbrev-ref", "HEAD") == f"task/{TASK}"
     assert sandbox.head(worktree) == main_sha
-    assert (sandbox.orch_home / TARGET / "tasks" / f"{TASK}.md").is_file()
+    assert (sandbox.rota_home / TARGET / "tasks" / f"{TASK}.md").is_file()
 
     # dispatch: refused without a test commit, then records the test commit.
-    refused = sandbox.orch("dispatch", TASK)
+    refused = sandbox.rota("dispatch", TASK)
     assert refused.code == 64 and refused.data["error"] == "refused"
     assert sandbox.state(TASK) == "prepared"
     test_sha = sandbox.commit_tests(worktree)
@@ -76,12 +76,12 @@ def test_a_task_goes_from_target_add_to_close(sandbox: Sandbox) -> None:
     assert data["state"] == "judging"
     assert (worktree / CHANGED).is_file()
     assert sandbox.head(worktree) == test_sha
-    assert not (worktree / ".orch-result.json").exists()
-    report = sandbox.orch_home / TARGET / "results" / f"{TASK}.json"
+    assert not (worktree / ".rota-result.json").exists()
+    report = sandbox.rota_home / TARGET / "results" / f"{TASK}.json"
     assert json.loads(report.read_text(encoding="utf-8"))["status"] == "DONE"
     assert sandbox.status(TASK)["attempt"] == 1
 
-    # gate: all three pass and orch commits the change under the task's title.
+    # gate: all three pass and rota commits the change under the task's title.
     data = sandbox.ok("gate", TASK)
     assert data["state"] == "reviewing"
     assert data["gates"] == {"G1": "passed", "G2": "passed", "G3": "passed"}
@@ -94,7 +94,7 @@ def test_a_task_goes_from_target_add_to_close(sandbox: Sandbox) -> None:
     assert sandbox.task_row(TASK)["gated_sha"] == gated
 
     # pr: refused before a review is saved, with nothing pushed or created.
-    refused = sandbox.orch("pr", TASK, unchecked=True)
+    refused = sandbox.rota("pr", TASK, unchecked=True)
     assert refused.code == 64 and refused.data["error"] == "refused"
     assert sandbox.remote_sha(f"task/{TASK}") is None
     assert sandbox.gh_calls() == []
@@ -155,7 +155,7 @@ def test_a_task_goes_from_target_add_to_close(sandbox: Sandbox) -> None:
     assert "overridden" not in body
 
     # close: refused until the pull request is merged, and nothing is removed.
-    refused = sandbox.orch("close", TASK)
+    refused = sandbox.rota("close", TASK)
     assert refused.code == 64 and refused.data["error"] == "refused"
     assert sandbox.state(TASK) == "pr_open"
     assert worktree.is_dir()
@@ -189,12 +189,12 @@ def test_a_done_report_without_the_work_fails_the_gate(sandbox: Sandbox) -> None
         "run",
         TASK,
         env={
-            "ORCH_FAKE_SCENARIO": "env_dump",
-            "ORCH_FAKE_ENV_FILE": str(sandbox.root / "agent-env"),
+            "ROTA_FAKE_SCENARIO": "env_dump",
+            "ROTA_FAKE_ENV_FILE": str(sandbox.root / "agent-env"),
         },
     )
     assert data["status"] == "DONE"
-    result = sandbox.orch("gate", TASK)
+    result = sandbox.rota("gate", TASK)
     assert result.code == 20
     assert result.data["failed_gate"] == "G2"
     assert result.data["state"] == "judging"
@@ -209,8 +209,8 @@ def test_a_required_review_that_went_missing_stops_the_pull_request(
 ) -> None:
     # The state alone refuses a task still in review, so this reaches the review check.
     sandbox.ready(TASK)
-    (sandbox.orch_home / TARGET / "reviews" / f"{TASK}.json").unlink()
-    result = sandbox.orch("pr", TASK)
+    (sandbox.rota_home / TARGET / "reviews" / f"{TASK}.json").unlink()
+    result = sandbox.rota("pr", TASK)
     assert result.code == 64 and result.data["error"] == "refused"
     assert "saved review" in result.data["message"]
     assert sandbox.state(TASK) == "ready"
@@ -223,21 +223,21 @@ def test_a_claude_implementation_is_reviewed_by_codex_and_opened(
 ) -> None:
     sandbox.reviewing(TASK, lane="C")
 
-    result = sandbox.orch(
-        "review", TASK, "--by", "codex", env={"ORCH_FAKE_SCENARIO": "review_pass"}
+    result = sandbox.rota(
+        "review", TASK, "--by", "codex", env={"ROTA_FAKE_SCENARIO": "review_pass"}
     )
     assert result.code == 0, result
     data = result.data
     assert (data["outcome"], data["state"], data["exit_code"]) == ("saved", "ready", 0)
-    logs = sandbox.orch_home / TARGET / "logs" / "review"
+    logs = sandbox.rota_home / TARGET / "logs" / "review"
     assert data["log_path"] == str(logs / f"{TASK}.1.log")
     assert Path(data["log_path"]).is_file()
     assert data["diff_path"] == str(
-        sandbox.orch_home / TARGET / "reviews" / f"{TASK}.diff"
+        sandbox.rota_home / TARGET / "reviews" / f"{TASK}.diff"
     )
     assert CHANGED in Path(data["diff_path"]).read_text(encoding="utf-8")
     saved = json.loads(
-        (sandbox.orch_home / TARGET / "reviews" / f"{TASK}.json").read_text(
+        (sandbox.rota_home / TARGET / "reviews" / f"{TASK}.json").read_text(
             encoding="utf-8"
         )
     )
@@ -248,7 +248,7 @@ def test_a_claude_implementation_is_reviewed_by_codex_and_opened(
     assert opened["state"] == "pr_open", opened
 
 
-# Fake mode needs an explicit, separate ORCH_HOME
+# Fake mode needs an explicit, separate ROTA_HOME
 
 
 @pytest.mark.parametrize("variant", ["unset", "empty", "default", "link"])
@@ -256,20 +256,20 @@ def test_fake_agents_are_refused_without_a_separate_home(
     sandbox: Sandbox, variant: str
 ) -> None:
     worktree = sandbox.reserve(TASK)
-    default = sandbox.home / ".orch"
+    default = sandbox.home / ".rota"
     agent_env = sandbox.root / "agent-env"
-    env = {"ORCH_FAKE_SCENARIO": "env_dump", "ORCH_FAKE_ENV_FILE": str(agent_env)}
+    env = {"ROTA_FAKE_SCENARIO": "env_dump", "ROTA_FAKE_ENV_FILE": str(agent_env)}
     unset: tuple[str, ...] = ()
     if variant == "unset":
-        unset = ("ORCH_HOME",)
+        unset = ("ROTA_HOME",)
     elif variant == "empty":
-        env["ORCH_HOME"] = ""
+        env["ROTA_HOME"] = ""
     elif variant == "default":
-        env["ORCH_HOME"] = str(default)
+        env["ROTA_HOME"] = str(default)
     else:
         link = sandbox.home / "link-to-default"
         link.symlink_to(default)
-        env["ORCH_HOME"] = str(link)
+        env["ROTA_HOME"] = str(link)
 
     for command in (
         ("status",),
@@ -278,22 +278,22 @@ def test_fake_agents_are_refused_without_a_separate_home(
         ("dispatch", TASK),
         ("run", TASK),
     ):
-        result = sandbox.orch(*command, env=env, unset=unset)
+        result = sandbox.rota(*command, env=env, unset=unset)
         assert result.code == 64, (command, result)
         assert result.data["error"] == "usage", (command, result)
-        assert "ORCH_HOME" in result.data["message"], (command, result)
+        assert "ROTA_HOME" in result.data["message"], (command, result)
 
     # Nothing was created at the default home and no agent started.
     assert not default.exists()
     assert not agent_env.exists()
     assert sandbox.state(TASK) == "reserved"
-    logs = sandbox.orch_home / TARGET / "logs"
+    logs = sandbox.rota_home / TARGET / "logs"
     assert not list(logs.glob(f"{TASK}.[0-9]*.log"))
     assert not (worktree / CHANGED).exists()
 
     # The same run with a separate home does start the agent, so the check above means
     # something.
-    assert sandbox.ok("run", TASK, env=env | {"ORCH_HOME": str(sandbox.orch_home)})
+    assert sandbox.ok("run", TASK, env=env | {"ROTA_HOME": str(sandbox.rota_home)})
     assert agent_env.exists()
 
 
@@ -304,18 +304,18 @@ def test_the_sandbox_is_isolated_as_built(sandbox: Sandbox) -> None:
     assert problems(sandbox) == []
     assert os.environ.get("HOME") != sandbox.env["HOME"]
     assert sandbox.env["HOME"].startswith(str(sandbox.root))
-    assert sandbox.env["ORCH_HOME"].startswith(str(sandbox.root))
-    assert sandbox.env["ORCH_HUB"].startswith(str(sandbox.root))
+    assert sandbox.env["ROTA_HOME"].startswith(str(sandbox.root))
+    assert sandbox.env["ROTA_HUB"].startswith(str(sandbox.root))
 
 
 def test_commits_in_the_sandbox_have_the_frozen_date(sandbox: Sandbox) -> None:
-    # orch's own commit, through the gate, as well as the sandbox's.
+    # rota's own commit, through the gate, as well as the sandbox's.
     worktree = sandbox.reviewing(TASK)
     dates = sandbox.git(worktree, "log", "--format=%ad %cd", "--date=raw").split()
     # Raw dates are seconds and zone: 2026-01-01T00:00:00+0000 is 1767225600.
     assert COMMIT_DATE.endswith("+0000")
     assert set(dates) == {"1767225600", "+0000"}
-    # The seed commit, the test commit and orch's commit.
+    # The seed commit, the test commit and rota's commit.
     assert len(dates) == 3 * 4
 
 
@@ -326,7 +326,7 @@ def test_isolation_requires_the_frozen_commit_date(sandbox: Sandbox, name: str) 
     missing = {k: v for k, v in sandbox.env.items() if k != name}
     assert problems(sandbox, missing) == [f"{name} is not the frozen commit date"]
     with pytest.raises(pytest.fail.Exception, match="frozen commit date"):
-        sandbox.orch("status", unset=(name,))
+        sandbox.rota("status", unset=(name,))
 
 
 def test_isolation_requires_git_config_nosystem(sandbox: Sandbox) -> None:
@@ -538,7 +538,7 @@ def test_the_leak_check_is_clean_after_a_full_flow(sandbox: Sandbox) -> None:
 
 
 def test_the_leak_check_finds_a_token_in_a_log(sandbox: Sandbox) -> None:
-    planted = sandbox.orch_home / TARGET / "logs" / "planted.log"
+    planted = sandbox.rota_home / TARGET / "logs" / "planted.log"
     sandbox.write(planted, f"token={TOKEN}\n")
     assert sandbox.leaks() == [f"token in {planted}"]
     planted.unlink()

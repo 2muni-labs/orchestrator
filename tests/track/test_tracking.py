@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from orch import store, tracking
-from orch.tracking import (
+from rota import store, tracking
+from rota.tracking import (
     ImportReport,
     Project,
     Record,
@@ -19,8 +19,8 @@ from orch.tracking import (
     TrackingFormatError,
 )
 
-TARGET = "orchestrator"
-REPO = "2muni-labs/orchestrator"
+TARGET = "rota"
+REPO = "2muni-labs/rota"
 ISSUE = f"https://github.com/{REPO}/issues/"
 PULL = f"https://github.com/{REPO}/pull/"
 PROJECT_URL = "https://github.com/orgs/2muni-labs/projects/7"
@@ -35,10 +35,10 @@ def sample() -> dict:
         "seeded_at": "2026-11-17",
         "projects": {
             "G01": {
-                "title": "orch 01",
+                "title": "rota 01",
                 "url": "https://github.com/orgs/2muni-labs/projects/3",
             },
-            "G05": {"title": "orch 05 — 파이프라인", "url": PROJECT_URL},
+            "G05": {"title": "rota 05 — 파이프라인", "url": PROJECT_URL},
         },
         "records": {
             "m-track-store": {
@@ -130,10 +130,10 @@ def test_parse_returns_the_contents_in_key_order() -> None:
     assert parsed.projects == (
         Project(
             key="G01",
-            title="orch 01",
+            title="rota 01",
             url="https://github.com/orgs/2muni-labs/projects/3",
         ),
-        Project(key="G05", title="orch 05 — 파이프라인", url=PROJECT_URL),
+        Project(key="G05", title="rota 05 — 파이프라인", url=PROJECT_URL),
     )
     assert [r.record_id for r in parsed.records] == [
         "B03",
@@ -178,7 +178,7 @@ def test_parse_accepts_a_file_without_seeded_at() -> None:
 
 def test_load_file_reads_utf8(tmp_path: Path) -> None:
     parsed = tracking.load_file(write(tmp_path / "t.json", sample()), target=TARGET)
-    assert parsed.projects[1].title == "orch 05 — 파이프라인"
+    assert parsed.projects[1].title == "rota 05 — 파이프라인"
 
 
 def test_load_file_passes_a_read_error_through(tmp_path: Path) -> None:
@@ -308,7 +308,7 @@ REFUSED = {
     "pr url is an issue": set_key(("records", "B03", "pr_url"), ISSUE + "41"),
     "pr in another repository": set_key(
         ("records", "B03", "pr_url"),
-        "https://github.com/2muni-labs/orchXorchestrator/pull/1",
+        "https://github.com/2muni-labs/rotaXorchestrator/pull/1",
     ),
     "branch without task prefix": set_key(
         ("records", "h-track-switch", "branch"), "main"
@@ -337,14 +337,14 @@ def test_parse_refuses_invalid_values(case: str) -> None:
 
 def test_the_repository_in_urls_is_matched_literally() -> None:
     data = sample()
-    data["repository"] = "2muni-labs/orch.sample"
+    data["repository"] = "2muni-labs/rota.sample"
     data["records"] = {
         "r": {
             "title": "t",
             "kind": "task",
             "project_key": "G05",
             "completion_owner": "task",
-            "issue_url": "https://github.com/2muni-labs/orchXsample/issues/1",
+            "issue_url": "https://github.com/2muni-labs/rotaXsample/issues/1",
         }
     }
     data["tasks"] = {}
@@ -642,7 +642,7 @@ def test_bind_task_reports_whether_it_changed(imported: sqlite3.Connection) -> N
     assert tracking.record_for_task(imported, TARGET, "m-new").record_id == "B03"
 
 
-def test_bind_task_needs_no_orch_task(imported: sqlite3.Connection) -> None:
+def test_bind_task_needs_no_rota_task(imported: sqlite3.Connection) -> None:
     assert store.get_task(imported, "m-planned") is None
     tracking.bind_task(
         imported, target=TARGET, task_id="m-planned", record_id="pending"
@@ -832,7 +832,7 @@ def test_tracking_uses_only_the_standard_library() -> None:
             names.update(alias.name.split(".")[0] for alias in node.names)
         elif isinstance(node, ast.ImportFrom) and node.module:
             names.add(node.module.split(".")[0])
-    assert names <= set(sys.stdlib_module_names) | {"orch"}
+    assert names <= set(sys.stdlib_module_names) | {"rota"}
 
 
 # cancel_record (ADR 0039)

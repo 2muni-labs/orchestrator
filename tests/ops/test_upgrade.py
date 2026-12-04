@@ -1,7 +1,7 @@
-"""orch upgrade: install a released tag when idle, check it and roll back (ADR 0033).
+"""rota upgrade: install a released tag when idle, check it and roll back (ADR 0033).
 
 git runs for real on local repositories with frozen commit dates. uv, the installed
-orch and the GitHub release lookup are fakes; the real uv tool install never runs.
+rota and the GitHub release lookup are fakes; the real uv tool install never runs.
 """
 
 import fcntl
@@ -16,10 +16,10 @@ from pathlib import Path
 
 import pytest
 
-from orch import github, store
-from orch.github import Release
-from orch.models import Grade, Lane, Task, TaskState
-from orch.upgrade import (
+from rota import github, store
+from rota.github import Release
+from rota.models import Grade, Lane, Task, TaskState
+from rota.upgrade import (
     ACTIVE_STATES,
     BACKUP_KEEP,
     BUSY_RETRY,
@@ -41,7 +41,7 @@ from orch.upgrade import (
 
 NOW = datetime(2026, 11, 30, 3, 0, 5, tzinfo=UTC)
 UV = Path("/", "opt", "fake", "uv")
-ORCH = Path("/", "opt", "fake", "orch")
+ROTA = Path("/", "opt", "fake", "rota")
 OLD = "0.26.5"
 NEW = "0.27.0"
 GOOD = Release(tag="v0.27.0", draft=False, prerelease=False, author=RELEASE_AUTHOR)
@@ -116,15 +116,15 @@ def repos(tmp_path: Path) -> Repos:
 
 
 @pytest.fixture
-def orch_home(tmp_path: Path) -> Path:
-    path = tmp_path / "home" / ".orch"
+def rota_home(tmp_path: Path) -> Path:
+    path = tmp_path / "home" / ".rota"
     path.mkdir(parents=True)
     return path
 
 
 @pytest.fixture
-def conn(orch_home: Path) -> Iterator[sqlite3.Connection]:
-    connection = store.connect(orch_home / "state.db")
+def conn(rota_home: Path) -> Iterator[sqlite3.Connection]:
+    connection = store.connect(rota_home / "state.db")
     yield connection
     connection.close()
 
@@ -151,7 +151,7 @@ DENY_OUTPUT = json.dumps(
 
 @dataclass
 class FakeRunner:
-    """uv and the installed orch. `broken` maps a version to the check it fails."""
+    """uv and the installed rota. `broken` maps a version to the check it fails."""
 
     db: Path
     installed: str = OLD
@@ -174,14 +174,14 @@ class FakeRunner:
                 return subprocess.CompletedProcess(args, 1, "", "error: no such tag")
             self.installed = version
             return subprocess.CompletedProcess(args, 0, "", "Installed 1 executable\n")
-        assert args[0] == str(ORCH), args
+        assert args[0] == str(ROTA), args
         broken = self.broken.get(self.installed)
         if args[1:] == ["--version"]:
             if broken == "version":
-                return subprocess.CompletedProcess(args, 0, "orch 0.0.1\n", "")
+                return subprocess.CompletedProcess(args, 0, "rota 0.0.1\n", "")
             if broken == "version_timeout":
                 raise subprocess.TimeoutExpired(args, timeout)
-            return subprocess.CompletedProcess(args, 0, f"orch {self.installed}\n", "")
+            return subprocess.CompletedProcess(args, 0, f"rota {self.installed}\n", "")
         if args[1:] == ["versions"]:
             if self.installed in self.migrate:
                 with sqlite3.connect(self.db) as other:
@@ -195,7 +195,7 @@ class FakeRunner:
                 installed = "0.0.1"
             else:
                 installed = self.installed
-            body = {"ok": True, "orch": {"installed": installed, "latest": installed}}
+            body = {"ok": True, "rota": {"installed": installed, "latest": installed}}
             return subprocess.CompletedProcess(args, 0, json.dumps(body) + "\n", "")
         if args[1:] == ["hook", "pre-bash"]:
             command = json.loads(input or "{}")["tool_input"]["command"]
@@ -236,21 +236,21 @@ class Clock:
 @dataclass
 class World:
     repos: Repos
-    orch_home: Path
+    rota_home: Path
     conn: sqlite3.Connection
     runner: FakeRunner
     releases: FakeReleases
     notes: list[tuple[str, str]]
     clock: Clock
     uv: Path | None = UV
-    orch: Path | None = ORCH
+    rota: Path | None = ROTA
 
     def env(self) -> UpgradeEnv:
         return UpgradeEnv(
-            orch_home=self.orch_home,
+            rota_home=self.rota_home,
             hub=self.repos.hub,
             uv=self.uv,
-            orch=self.orch,
+            rota=self.rota,
             installed_version=self.runner.installed,
             run=self.runner,
             release=self.releases,
@@ -280,7 +280,7 @@ class World:
 
     @property
     def record_path(self) -> Path:
-        return self.orch_home / "upgrade.json"
+        return self.rota_home / "upgrade.json"
 
     def record(self) -> dict:
         return json.loads(self.record_path.read_text(encoding="utf-8"))
@@ -290,12 +290,12 @@ class World:
 
 
 @pytest.fixture
-def world(repos: Repos, orch_home: Path, conn: sqlite3.Connection) -> World:
+def world(repos: Repos, rota_home: Path, conn: sqlite3.Connection) -> World:
     return World(
         repos=repos,
-        orch_home=orch_home,
+        rota_home=rota_home,
         conn=conn,
-        runner=FakeRunner(db=orch_home / "state.db"),
+        runner=FakeRunner(db=rota_home / "state.db"),
         releases=FakeReleases(),
         notes=[],
         clock=Clock(),
@@ -330,7 +330,7 @@ def install_args(world: World, tag: str) -> list[str]:
         "tool",
         "install",
         "--reinstall",
-        f"orch @ git+file://{world.repos.hub}@{tag}",
+        f"rota @ git+file://{world.repos.hub}@{tag}",
     ]
 
 
@@ -415,7 +415,7 @@ def test_auto_when_disabled_touches_nothing(world: World) -> None:
     assert report.previous == OLD
     assert report.started_at == NOW.isoformat()
     assert not world.record_path.exists()
-    assert not (world.orch_home / "upgrade.lock").exists()
+    assert not (world.rota_home / "upgrade.lock").exists()
     assert "v0.27.0" not in git(world.repos.hub, "tag", "--list")
     assert world.runner.calls == [] and world.releases.calls == []
 
@@ -427,7 +427,7 @@ def test_a_manual_run_ignores_the_auto_switch(world: World) -> None:
 
 
 @pytest.mark.parametrize(
-    ("missing", "reason"), [("uv", "uv_missing"), ("orch", "orch_missing")]
+    ("missing", "reason"), [("uv", "uv_missing"), ("rota", "rota_missing")]
 )
 def test_a_missing_tool_fails_without_a_pause(
     world: World, missing: str, reason: str
@@ -443,7 +443,7 @@ def test_a_missing_tool_fails_without_a_pause(
 
 def test_a_held_lock_is_busy_without_a_record(world: World, held: list) -> None:
     world.repos.release_tag("v0.27.0")
-    hold(held, world.orch_home / "upgrade.lock")
+    hold(held, world.rota_home / "upgrade.lock")
     report = world.run()
     assert (report.outcome, report.reason) == (UpgradeOutcome.BUSY, "locked")
     assert not world.record_path.exists()
@@ -455,7 +455,7 @@ def test_an_invalid_tag_raises_before_anything(world: World) -> None:
     with pytest.raises(ValueError):
         world.run(auto=False, tag="0.27.0")
     assert not world.record_path.exists()
-    assert not (world.orch_home / "upgrade.lock").exists()
+    assert not (world.rota_home / "upgrade.lock").exists()
 
 
 # Fetch and candidate
@@ -676,7 +676,7 @@ def test_an_inactive_task_does_not_block(world: World, state: TaskState) -> None
 )
 def test_a_held_maintenance_lock_is_busy(world: World, held: list, lock: str) -> None:
     world.repos.release_tag("v0.27.0")
-    hold(held, world.orch_home / lock)
+    hold(held, world.rota_home / lock)
     report = world.run()
     assert (report.outcome, report.reason) == (UpgradeOutcome.BUSY, "locks")
     assert world.pauses() == [PAUSE_REASON]
@@ -690,7 +690,7 @@ def test_lock_files_nobody_holds_do_not_block(world: World) -> None:
         "sample/fulltest/lock",
         "sample/explore/.slots.lock",
     ):
-        path = world.orch_home / lock
+        path = world.rota_home / lock
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text("", encoding="utf-8")
     assert world.run().outcome is UpgradeOutcome.INSTALLED
@@ -699,7 +699,7 @@ def test_lock_files_nobody_holds_do_not_block(world: World) -> None:
 def test_tasks_are_reported_before_locks(world: World, held: list) -> None:
     world.repos.release_tag("v0.27.0")
     add_task(world.conn, "m-a", TaskState.RUNNING)
-    hold(held, world.orch_home / "agents.json.lock")
+    hold(held, world.rota_home / "agents.json.lock")
     assert world.run().reason == "tasks"
 
 
@@ -759,7 +759,7 @@ def test_a_dry_run_reports_ready_without_side_effects(world: World) -> None:
     assert world.pauses() == []
     assert not world.record_path.exists()
     assert world.runner.calls == [] and world.notes == []
-    assert not (world.orch_home / "backups").exists()
+    assert not (world.rota_home / "backups").exists()
 
 
 def test_a_busy_dry_run_adds_no_pause(world: World) -> None:
@@ -790,7 +790,7 @@ def test_an_install_backs_up_installs_checks_and_records(world: World) -> None:
     assert EXIT_CODES[report.outcome] == 0
     backup = Path(report.backup or "")
     assert (
-        backup == world.orch_home / "backups" / "state.pre-v0.27.0.20261130T030005Z.db"
+        backup == world.rota_home / "backups" / "state.pre-v0.27.0.20261130T030005Z.db"
     )
     assert stat.S_IMODE(backup.stat().st_mode) == 0o600
     with sqlite3.connect(backup) as copy:
@@ -801,11 +801,11 @@ def test_an_install_backs_up_installs_checks_and_records(world: World) -> None:
     calls = world.runner.calls
     assert calls[0] == Call(install_args(world, "v0.27.0"), INSTALL_TIMEOUT_SEC, None)
     assert [call.args for call in calls[1:3]] == [
-        [str(ORCH), "--version"],
-        [str(ORCH), "versions"],
+        [str(ROTA), "--version"],
+        [str(ROTA), "versions"],
     ]
     guard = calls[3:]
-    assert [call.args for call in guard] == [[str(ORCH), "hook", "pre-bash"]] * 2
+    assert [call.args for call in guard] == [[str(ROTA), "hook", "pre-bash"]] * 2
     commands = sorted(
         json.loads(call.input or "")["tool_input"]["command"] for call in guard
     )
@@ -825,7 +825,7 @@ def test_an_install_backs_up_installs_checks_and_records(world: World) -> None:
 
 
 def test_the_backup_keeps_the_newest_ten_of_its_own_files(world: World) -> None:
-    backups = world.orch_home / "backups"
+    backups = world.rota_home / "backups"
     backups.mkdir()
     for day in range(1, 12):
         (backups / f"state.pre-v0.26.{day}.202611{day:02d}T000000Z.db").write_text("")
@@ -843,7 +843,7 @@ def test_the_backup_keeps_the_newest_ten_of_its_own_files(world: World) -> None:
 
 def test_backup_creates_its_directory(world: World) -> None:
     path = backup_state(
-        world.conn, world.orch_home / "new" / "backups", version=NEW, now=NOW
+        world.conn, world.rota_home / "new" / "backups", version=NEW, now=NOW
     )
     assert path.exists()
 
@@ -980,7 +980,7 @@ def test_a_broken_record_counts_as_empty(world: World, text: str) -> None:
 
 def test_the_record_leaves_no_temporary_file(world: World) -> None:
     world.run()
-    names = sorted(path.name for path in world.orch_home.iterdir() if path.is_file())
+    names = sorted(path.name for path in world.rota_home.iterdir() if path.is_file())
     assert "upgrade.json" in names
     assert all(not name.startswith("tmp") for name in names)
 
@@ -1037,5 +1037,5 @@ def test_the_hub_is_not_fast_forwarded_after_a_refusal_or_rollback(
 
 def test_the_lock_is_released_after_a_run(world: World) -> None:
     world.run()
-    with (world.orch_home / "upgrade.lock").open("a") as stream:
+    with (world.rota_home / "upgrade.lock").open("a") as stream:
         fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)

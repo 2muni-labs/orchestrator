@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from orch.config import ConfigError, SelectConfig, SelectGroup, load_targets
+from rota.config import ConfigError, SelectConfig, SelectGroup, load_targets
 
 BASE = """
 [targets.sample]
@@ -29,7 +29,7 @@ tests = ["tests/integration/**"]
 command = ".venv/bin/python -m pytest tests/integration"
 
 [targets.sample.test_groups.core]
-sources = ["src/orch/models.py", "src/orch/?tore.py"]
+sources = ["src/rota/models.py", "src/rota/?tore.py"]
 tests = ["tests/core/**"]
 command = ".venv/bin/python -m pytest tests/core"
 also = ["integration"]
@@ -58,7 +58,7 @@ def test_the_full_form_is_loaded_with_groups_by_name(tmp_path: Path) -> None:
         groups=(
             SelectGroup(
                 name="core",
-                sources=("src/orch/models.py", "src/orch/?tore.py"),
+                sources=("src/rota/models.py", "src/rota/?tore.py"),
                 tests=("tests/core/**",),
                 command=".venv/bin/python -m pytest tests/core",
                 also=("integration",),

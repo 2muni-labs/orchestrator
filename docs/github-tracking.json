@@ -1,43 +1,43 @@
 {
   "schema_version": 1,
-  "target": "orchestrator",
-  "repository": "2muni-labs/orchestrator",
+  "target": "rota",
+  "repository": "2muni-labs/rota",
   "seeded_at": "2026-12-04",
   "projects": {
     "G01": {
-      "title": "orch 01 — 초기 구축과 MVP (Phase 0–2)",
+      "title": "Rota 01 — 초기 구축과 MVP (Phase 0–2)",
       "url": "https://github.com/orgs/2muni-labs/projects/3"
     },
     "G02": {
-      "title": "orch 02 — 자기 적용과 운용 자동화 (Phase 3)",
+      "title": "Rota 02 — 자기 적용과 운용 자동화 (Phase 3)",
       "url": "https://github.com/orgs/2muni-labs/projects/4"
     },
     "G03": {
-      "title": "orch 03 — 샌드박스 강화와 H2 주입",
+      "title": "Rota 03 — 샌드박스 강화와 H2 주입",
       "url": "https://github.com/orgs/2muni-labs/projects/5"
     },
     "G04": {
-      "title": "orch 04 — 실환경과 재부팅 검증 (Phase 4)",
+      "title": "Rota 04 — 실환경과 재부팅 검증 (Phase 4)",
       "url": "https://github.com/orgs/2muni-labs/projects/6"
     },
     "G05": {
-      "title": "orch 05 — 파이프라인 확장과 무인 운용 (Phase 5a)",
+      "title": "Rota 05 — 파이프라인 확장과 무인 운용 (Phase 5a)",
       "url": "https://github.com/orgs/2muni-labs/projects/7"
     },
     "G06": {
-      "title": "orch 06 — 작업공간 v1 (Phase 5b · M20–M21)",
+      "title": "Rota 06 — 작업공간 v1 (Phase 5b · M20–M21)",
       "url": "https://github.com/orgs/2muni-labs/projects/8"
     },
     "G07": {
-      "title": "orch 07 — Codex 위임과 제한된 무인 실행 (CU0–CU6)",
+      "title": "Rota 07 — Codex 위임과 제한된 무인 실행 (CU0–CU6)",
       "url": "https://github.com/orgs/2muni-labs/projects/2"
     },
     "G08": {
-      "title": "orch 08 — 운영 확대와 작업공간 v2·v3",
+      "title": "Rota 08 — 운영 확대와 작업공간 v2·v3",
       "url": "https://github.com/orgs/2muni-labs/projects/9"
     },
     "G09": {
-      "title": "orch 09 — Dots 연계: 접수·검토·보고 순환",
+      "title": "Rota 09 — Dots 연계: 접수·검토·보고 순환",
       "url": "https://github.com/orgs/2muni-labs/projects/13"
     }
   },
@@ -45,2976 +45,2976 @@
     "pr-1": {
       "title": "[History PR #1] Add minimal Phase 1 harness",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/158",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/158",
       "project_key": "G01",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/1"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/1"
     },
     "pr-2": {
       "title": "[History PR #2] Tighten the manual procedure for test commits and Codex",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/159",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/159",
       "project_key": "G01",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/2"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/2"
     },
     "pr-3": {
       "title": "[History PR #3] Clarify schema risk grading and complete the state transitions",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/160",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/160",
       "project_key": "G01",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/3"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/3"
     },
     "pr-4": {
       "title": "[History PR #4] Implement models and the state transition table",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/161",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/161",
       "project_key": "G01",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/4"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/4"
     },
     "pr-5": {
       "title": "[History PR #5] Add a manual sub-agent runner and tighten the procedure",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/162",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/162",
       "project_key": "G01",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/5"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/5"
     },
     "pr-6": {
       "title": "[History PR #6] Move the Tern reassessment to before M13",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/163",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/163",
       "project_key": "G01",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/6"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/6"
     },
     "pr-7": {
       "title": "[History PR #7] Implement the SQLite state store",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/164",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/164",
       "project_key": "G01",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/7"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/7"
     },
     "pr-8": {
       "title": "[History PR #8] Review tests with the implementation and tighten harness rules",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/165",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/165",
       "project_key": "G01",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/8"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/8"
     },
     "pr-9": {
       "title": "[History PR #9] Triage review findings and keep secrets out of the runtime directory",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/166",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/166",
       "project_key": "G01",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/9"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/9"
     },
     "pr-10": {
       "title": "[History PR #10] Record bundle 2 decisions in the design documents",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/167",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/167",
       "project_key": "G01",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/10"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/10"
     },
     "pr-11": {
       "title": "[History PR #11] Add redact for text leaving the machine",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/168",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/168",
       "project_key": "G01",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/11"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/11"
     },
     "pr-12": {
       "title": "[History PR #12] Add config paths, target collisions and task spec parsing",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/169",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/169",
       "project_key": "G01",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/12"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/12"
     },
     "pr-13": {
       "title": "[History PR #13] Require ~/ paths from orch target add",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/170",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/170",
       "project_key": "G01",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/13"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/13"
     },
     "pr-14": {
       "title": "[History PR #14] Add gitops as the single place for git calls",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/171",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/171",
       "project_key": "G01",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/14"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/14"
     },
     "pr-15": {
       "title": "[History PR #15] Add result validation and fake agents",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/172",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/172",
       "project_key": "G01",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/15"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/15"
     },
     "pr-16": {
       "title": "[History PR #16] Define how an open pull request's branch is updated",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/173",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/173",
       "project_key": "G01",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/16"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/16"
     },
     "pr-17": {
       "title": "[History PR #17] Block Claude Code temporary paths and the encoded home directory",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/174",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/174",
       "project_key": "G01",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/17"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/17"
     },
     "pr-18": {
       "title": "[History PR #18] Add update_task_branch for conflicted open pull requests",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/175",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/175",
       "project_key": "G01",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/18"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/18"
     },
     "pr-19": {
       "title": "[History PR #19] Record bundle 3 design decisions",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/176",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/176",
       "project_key": "G01",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/19"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/19"
     },
     "pr-20": {
       "title": "[History PR #20] Add temporary merges and narrow remote names in gitops",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/177",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/177",
       "project_key": "G01",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/20"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/20"
     },
     "pr-21": {
       "title": "[History PR #21] Add store operations and schema v2 for bundle 3",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/178",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/178",
       "project_key": "G01",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/21"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/21"
     },
     "pr-22": {
       "title": "[History PR #22] Add the gh wrapper",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/179",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/179",
       "project_key": "G01",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/22"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/22"
     },
     "pr-23": {
       "title": "[History PR #23] Add the B and C lane adapters",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/180",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/180",
       "project_key": "G01",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/23"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/23"
     },
     "pr-24": {
       "title": "[History PR #24] Add the scheduler",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/181",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/181",
       "project_key": "G01",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/24"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/24"
     },
     "pr-25": {
       "title": "[History PR #25] Add the gates",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/182",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/182",
       "project_key": "G01",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/25"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/25"
     },
     "pr-26": {
       "title": "[History PR #26] Add the runner",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/183",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/183",
       "project_key": "G01",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/26"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/26"
     },
     "pr-27": {
       "title": "[History PR #27] Add the pull request flow",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/184",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/184",
       "project_key": "G01",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/27"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/27"
     },
     "pr-28": {
       "title": "[History PR #28] Add review rules and the design changes for hardening",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/185",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/185",
       "project_key": "G01",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/28"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/28"
     },
     "pr-29": {
       "title": "[History PR #29] Give each run-sub.sh run its own log",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/186",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/186",
       "project_key": "G01",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/29"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/29"
     },
     "pr-30": {
       "title": "[History PR #30] Harden gate recovery, reruns and the review flag",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/187",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/187",
       "project_key": "G01",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/30"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/30"
     },
     "pr-31": {
       "title": "[History PR #31] Lease push whenever pushed_sha exists and comment on failed updates",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/188",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/188",
       "project_key": "G01",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/31"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/31"
     },
     "pr-32": {
       "title": "[History PR #32] Block tasks whose dependency was discarded",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/189",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/189",
       "project_key": "G01",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/32"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/32"
     },
     "pr-33": {
       "title": "[History PR #33] Number run logs and stop stranding tasks in running",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/190",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/190",
       "project_key": "G01",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/33"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/33"
     },
     "pr-34": {
       "title": "[History PR #34] Record the M9 design and check targets.toml for personal paths",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/191",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/191",
       "project_key": "G01",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/34"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/34"
     },
     "pr-35": {
       "title": "[History PR #35] Require full checks on harness pull requests before push",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/192",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/192",
       "project_key": "G01",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/35"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/35"
     },
     "pr-36": {
       "title": "[History PR #36] Report blocked chains from next and status",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/193",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/193",
       "project_key": "G01",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/36"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/36"
     },
     "pr-37": {
       "title": "[History PR #37] Add the task title, review paths and target registration",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/194",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/194",
       "project_key": "G01",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/37"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/37"
     },
     "pr-38": {
       "title": "[History PR #38] Add prepare, retry, resume and discard",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/195",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/195",
       "project_key": "G01",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/38"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/38"
     },
     "pr-39": {
       "title": "[History PR #39] Add review save, triage and the override label",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/196",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/196",
       "project_key": "G01",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/39"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/39"
     },
     "pr-40": {
       "title": "[History PR #40] Keep existing specs in prepare and check the retry attempt",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/197",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/197",
       "project_key": "G01",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/40"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/40"
     },
     "pr-41": {
       "title": "[History PR #41] Add the orch command line",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/198",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/198",
       "project_key": "G01",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/41"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/41"
     },
     "pr-42": {
       "title": "[History PR #42] Remove the token from all command output",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/199",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/199",
       "project_key": "G01",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/42"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/42"
     },
     "pr-43": {
       "title": "[History PR #43] Add a security regression test for tokens in error messages",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/200",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/200",
       "project_key": "G01",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/43"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/43"
     },
     "pr-44": {
       "title": "[History PR #44] Add six procedure rules for tests, specs and combined checks",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/201",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/201",
       "project_key": "G01",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/44"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/44"
     },
     "pr-45": {
       "title": "[History PR #45] Change the merge policy to allow a verification session",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/202",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/202",
       "project_key": "G01",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/45"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/45"
     },
     "pr-46": {
       "title": "[History PR #46] Route status --human output through redaction",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/203",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/203",
       "project_key": "G01",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/46"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/46"
     },
     "pr-47": {
       "title": "[History PR #47] Add integration tests for the normal flow and sandbox isolation",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/204",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/204",
       "project_key": "G01",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/47"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/47"
     },
     "pr-48": {
       "title": "[History PR #48] Add integration tests for the review BLOCK paths",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/205",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/205",
       "project_key": "G01",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/48"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/48"
     },
     "pr-49": {
       "title": "[History PR #49] Add integration tests for failures and open pull requests",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/206",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/206",
       "project_key": "G01",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/49"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/49"
     },
     "pr-50": {
       "title": "[History PR #50] Freeze commit dates in the sandbox and widen waits not under test",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/207",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/207",
       "project_key": "G01",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/50"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/50"
     },
     "pr-51": {
       "title": "[History PR #51] Add session process age and integration test date rules",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/208",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/208",
       "project_key": "G01",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/51"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/51"
     },
     "pr-52": {
       "title": "[History PR #52] Classify a lease rejection as a refusal with exit 64",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/209",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/209",
       "project_key": "G01",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/52"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/52"
     },
     "pr-53": {
       "title": "[History PR #53] Refuse dispatch unless the range holds exactly one test commit",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/210",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/210",
       "project_key": "G01",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/53"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/53"
     },
     "pr-54": {
       "title": "[History PR #54] Update the design for the Phase 3 entry decisions",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/211",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/211",
       "project_key": "G01",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/54"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/54"
     },
     "pr-55": {
       "title": "[History PR #55] Add orch --version and run git in the C locale",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/212",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/212",
       "project_key": "G01",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/55"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/55"
     },
     "pr-56": {
       "title": "[History PR #56] Register the hub as a target and switch the procedure to orch",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/213",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/213",
       "project_key": "G02",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/56"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/56"
     },
     "pr-57": {
       "title": "[History PR #57] Add orch wait --merged to wait for a pull request merge",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/214",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/214",
       "project_key": "G02",
       "completion_owner": "task",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/57"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/57"
     },
     "pr-58": {
       "title": "[History PR #58] Document orch wait --merged and bump to 0.2.0",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/215",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/215",
       "project_key": "G02",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/58"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/58"
     },
     "pr-59": {
       "title": "[History PR #59] Define M11 scope and the Tern reassessment step in the design",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/216",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/216",
       "project_key": "G02",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/59"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/59"
     },
     "pr-60": {
       "title": "[History PR #60] Add the orch watch refresh loop",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/217",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/217",
       "project_key": "G02",
       "completion_owner": "task",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/60"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/60"
     },
     "pr-61": {
       "title": "[History PR #61] Add render for TODO.md, status rows and the pull request body",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/218",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/218",
       "project_key": "G02",
       "completion_owner": "task",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/61"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/61"
     },
     "pr-62": {
       "title": "[History PR #62] Connect render and orch watch to the command line",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/219",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/219",
       "project_key": "G02",
       "completion_owner": "task",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/62"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/62"
     },
     "pr-63": {
       "title": "[History PR #63] Bump to 0.3.0 and document the tag order and the transition check",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/220",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/220",
       "project_key": "G02",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/63"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/63"
     },
     "pr-64": {
       "title": "[History PR #64] Record the Tern reassessment and adopt ntfy for notifications",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/221",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/221",
       "project_key": "G02",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/64"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/64"
     },
     "pr-65": {
       "title": "[History PR #65] Settle the m-notify formats in the design documents",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/222",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/222",
       "project_key": "G02",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/65"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/65"
     },
     "pr-66": {
       "title": "[History PR #66] Add ntfy notification sending and safety_paths in targets.toml",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/223",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/223",
       "project_key": "G02",
       "completion_owner": "task",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/66"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/66"
     },
     "pr-67": {
       "title": "[History PR #67] Validate the ntfy topic format in the configuration",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/224",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/224",
       "project_key": "G02",
       "completion_owner": "task",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/67"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/67"
     },
     "pr-68": {
       "title": "[History PR #68] Send notifications from orch run and orch pr and add orch notify test",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/225",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/225",
       "project_key": "G02",
       "completion_owner": "task",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/68"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/68"
     },
     "pr-69": {
       "title": "[History PR #69] Bump to 0.4.0",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/226",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/226",
       "project_key": "G02",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/69"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/69"
     },
     "pr-70": {
       "title": "[History PR #70] List the hub safety paths and tighten two test rules",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/227",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/227",
       "project_key": "G02",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/70"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/70"
     },
     "pr-71": {
       "title": "[History PR #71] Design M13 and M14: orch open, tmux adapter and hooks",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/228",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/228",
       "project_key": "G02",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/71"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/71"
     },
     "pr-72": {
       "title": "[History PR #72] Assemble the orch open launch plan and check the pinned Claude Code",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/229",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/229",
       "project_key": "G02",
       "completion_owner": "task",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/72"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/72"
     },
     "pr-73": {
       "title": "[History PR #73] Add the tmux terminal adapter with a record of created panes",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/230",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/230",
       "project_key": "G02",
       "completion_owner": "task",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/73"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/73"
     },
     "pr-74": {
       "title": "[History PR #74] Add session-start recovery, subagent-stop log and input_wait hooks",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/231",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/231",
       "project_key": "G02",
       "completion_owner": "task",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/74"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/74"
     },
     "pr-75": {
       "title": "[History PR #75] Add the pre-bash guard that blocks lane bypasses",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/232",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/232",
       "project_key": "G02",
       "completion_owner": "task",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/75"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/75"
     },
     "pr-76": {
       "title": "[History PR #76] Open and close run log panels from orch watch",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/233",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/233",
       "project_key": "G02",
       "completion_owner": "task",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/76"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/76"
     },
     "pr-77": {
       "title": "[History PR #77] Add orch open and orch watch --panels",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/234",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/234",
       "project_key": "G02",
       "completion_owner": "task",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/77"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/77"
     },
     "pr-78": {
       "title": "[History PR #78] Make the pre-bash guard rules independent of option positions",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/235",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/235",
       "project_key": "G02",
       "completion_owner": "task",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/78"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/78"
     },
     "pr-79": {
       "title": "[History PR #79] Treat substitutions inside single quotes as text in the pre-bash guard",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/236",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/236",
       "project_key": "G02",
       "completion_owner": "task",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/79"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/79"
     },
     "pr-80": {
       "title": "[History PR #80] Block pre-bash on every hook failure",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/237",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/237",
       "project_key": "G02",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/80"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/80"
     },
     "pr-81": {
       "title": "[History PR #81] Wire the Claude Code hooks to orch hook",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/238",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/238",
       "project_key": "G02",
       "completion_owner": "task",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/81"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/81"
     },
     "pr-82": {
       "title": "[History PR #82] Move the hook runner into hooks.py and deny a missing tool name",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/239",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/239",
       "project_key": "G02",
       "completion_owner": "task",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/82"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/82"
     },
     "pr-83": {
       "title": "[History PR #83] Bump to 0.5.0",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/240",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/240",
       "project_key": "G02",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/83"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/83"
     },
     "pr-84": {
       "title": "[History PR #84] Start the main session with orch open",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/241",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/241",
       "project_key": "G02",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/84"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/84"
     },
     "pr-85": {
       "title": "[History PR #85] Design the pre-PR gate skip and require measured facts in specs",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/242",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/242",
       "project_key": "G02",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/85"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/85"
     },
     "pr-86": {
       "title": "[History PR #86] Skip the pre-PR gate on a commit that already passed G2",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/243",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/243",
       "project_key": "G02",
       "completion_owner": "task",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/86"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/86"
     },
     "pr-87": {
       "title": "[History PR #87] Add a guard false-positive regression check",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/244",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/244",
       "project_key": "G02",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/87"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/87"
     },
     "pr-88": {
       "title": "[History PR #88] Bump to 0.6.0",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/245",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/245",
       "project_key": "G02",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/88"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/88"
     },
     "pr-89": {
       "title": "[History PR #89] Run Codex cross-reviews and isolate Codex from user hooks and plugins",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/246",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/246",
       "project_key": "G02",
       "completion_owner": "task",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/89"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/89"
     },
     "pr-90": {
       "title": "[History PR #90] Design orch kill, Codex review runs and Codex isolation",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/247",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/247",
       "project_key": "G02",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/90"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/90"
     },
     "pr-91": {
       "title": "[History PR #91] Add task kill with an abort request and close merged PRs in conflict",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/248",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/248",
       "project_key": "G02",
       "completion_owner": "task",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/91"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/91"
     },
     "pr-92": {
       "title": "[History PR #92] Bump version to 0.7.0",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/249",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/249",
       "project_key": "G02",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/92"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/92"
     },
     "pr-93": {
       "title": "[History PR #93] Add orch kill to the command line",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/250",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/250",
       "project_key": "G02",
       "completion_owner": "task",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/93"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/93"
     },
     "pr-94": {
       "title": "[History PR #94] Ask the user before orch kill in the pre-bash guard",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/251",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/251",
       "project_key": "G02",
       "completion_owner": "task",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/94"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/94"
     },
     "pr-95": {
       "title": "[History PR #95] Add orch review --by codex to the command line",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/252",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/252",
       "project_key": "G02",
       "completion_owner": "task",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/95"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/95"
     },
     "pr-96": {
       "title": "[History PR #96] Document Codex cross-reviews and the orch kill ask",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/253",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/253",
       "project_key": "G02",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/96"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/96"
     },
     "pr-97": {
       "title": "[History PR #97] Bump version to 0.8.0",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/254",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/254",
       "project_key": "G02",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/97"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/97"
     },
     "pr-98": {
       "title": "[History PR #98] Show more flagged commands in guard_regress --show",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/255",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/255",
       "project_key": "G02",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/98"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/98"
     },
     "pr-99": {
       "title": "[History PR #99] Design M15 doctor, gc and service and the G2/G3 sandbox",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/256",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/256",
       "project_key": "G02",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/99"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/99"
     },
     "pr-100": {
       "title": "[History PR #100] Isolate recovery errors per task in the session-start hook",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/257",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/257",
       "project_key": "G02",
       "completion_owner": "task",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/100"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/100"
     },
     "pr-101": {
       "title": "[History PR #101] Add schema v5 with dispatch pauses and doctor check levels",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/258",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/258",
       "project_key": "G02",
       "completion_owner": "task",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/101"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/101"
     },
     "pr-102": {
       "title": "[History PR #102] Report whether the recorded main pane is alive and runs Claude",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/259",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/259",
       "project_key": "G02",
       "completion_owner": "task",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/102"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/102"
     },
     "pr-103": {
       "title": "[History PR #103] Add gc for expired task files and finished worktrees",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/260",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/260",
       "project_key": "G02",
       "completion_owner": "task",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/103"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/103"
     },
     "pr-104": {
       "title": "[History PR #104] Add launchd agent install, uninstall and session restore",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/261",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/261",
       "project_key": "G02",
       "completion_owner": "task",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/104"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/104"
     },
     "pr-105": {
       "title": "[History PR #105] Add doctor checks, dispatch pauses and stuck task kills",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/262",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/262",
       "project_key": "G02",
       "completion_owner": "task",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/105"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/105"
     },
     "pr-106": {
       "title": "[History PR #106] Wire doctor, gc and service commands and pause reporting",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/263",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/263",
       "project_key": "G02",
       "completion_owner": "task",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/106"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/106"
     },
     "pr-107": {
       "title": "[History PR #107] Add the task id and check level to the doctor dedup key",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/264",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/264",
       "project_key": "G02",
       "completion_owner": "task",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/107"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/107"
     },
     "pr-108": {
       "title": "[History PR #108] Record the M15 decisions and measurements in the design documents",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/265",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/265",
       "project_key": "G02",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/108"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/108"
     },
     "pr-109": {
       "title": "[History PR #109] Bump version to 0.9.0",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/266",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/266",
       "project_key": "G02",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/109"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/109"
     },
     "pr-110": {
       "title": "[History PR #110] Clean up after the pre-PR gate and label an open PR on a new override",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/267",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/267",
       "project_key": "G02",
       "completion_owner": "task",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/110"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/110"
     },
     "pr-111": {
       "title": "[History PR #111] Record pre-PR cleanup and labels on a new override in the design",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/268",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/268",
       "project_key": "G02",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/111"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/111"
     },
     "pr-112": {
       "title": "[History PR #112] Bump version to 0.10.0 and raise the gate command limit to 30 minutes",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/269",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/269",
       "project_key": "G02",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/112"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/112"
     },
     "pr-113": {
       "title": "[History PR #113] Read the gate command time limit from [gate] timeout_min",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/270",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/270",
       "project_key": "G02",
       "completion_owner": "task",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/113"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/113"
     },
     "pr-114": {
       "title": "[History PR #114] Record the [gate] timeout_min setting in the design",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/271",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/271",
       "project_key": "G02",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/114"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/114"
     },
     "pr-115": {
       "title": "[History PR #115] Run gate commands under a sandbox-exec profile",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/272",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/272",
       "project_key": "G03",
       "completion_owner": "task",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/115"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/115"
     },
     "pr-116": {
       "title": "[History PR #116] Record the gate sandbox design and its first measurement",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/273",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/273",
       "project_key": "G03",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/116"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/116"
     },
     "pr-117": {
       "title": "[History PR #117] Bump version to 0.11.0",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/274",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/274",
       "project_key": "G03",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/117"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/117"
     },
     "pr-118": {
       "title": "[History PR #118] Extend the gate sandbox profile against spawning and credential reads",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/275",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/275",
       "project_key": "G03",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/118"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/118"
     },
     "pr-119": {
       "title": "[History PR #119] Fail the gates when the worktree changes while they run",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/276",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/276",
       "project_key": "G03",
       "completion_owner": "task",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/119"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/119"
     },
     "pr-120": {
       "title": "[History PR #120] Record the gate snapshot design and the target ignore rule",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/277",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/277",
       "project_key": "G03",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/120"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/120"
     },
     "pr-121": {
       "title": "[History PR #121] Add orch sandbox run for the main agent's checks",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/278",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/278",
       "project_key": "G03",
       "completion_owner": "task",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/121"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/121"
     },
     "pr-122": {
       "title": "[History PR #122] Bump the version to 0.12.0",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/279",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/279",
       "project_key": "G03",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/122"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/122"
     },
     "pr-123": {
       "title": "[History PR #123] Run the main agent's checks under the gate profile",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/280",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/280",
       "project_key": "G03",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/123"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/123"
     },
     "pr-124": {
       "title": "[History PR #124] Record the M16 injection measurements and add config copies",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/281",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/281",
       "project_key": "G03",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/124"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/124"
     },
     "pr-125": {
       "title": "[History PR #125] Add the hub sub-agent rules and result schema to the lane prompt",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/282",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/282",
       "project_key": "G03",
       "completion_owner": "task",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/125"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/125"
     },
     "pr-126": {
       "title": "[History PR #126] Inject the hub main rules and agent definitions in orch open",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/283",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/283",
       "project_key": "G03",
       "completion_owner": "task",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/126"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/126"
     },
     "pr-127": {
       "title": "[History PR #127] Bump the version to 0.13.0",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/284",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/284",
       "project_key": "G03",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/127"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/127"
     },
     "pr-128": {
       "title": "[History PR #128] Switch the hub to injected main rules and agent definitions",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/285",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/285",
       "project_key": "G03",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/128"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/128"
     },
     "pr-129": {
       "title": "[History PR #129] Record Phase 3 completion and the Phase 4 plan",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/286",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/286",
       "project_key": "G04",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/129"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/129"
     },
     "pr-130": {
       "title": "[History PR #130] Register the orch-sample target",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/287",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/287",
       "project_key": "G04",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/130"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/130"
     },
     "pr-131": {
       "title": "[History PR #131] Drop the Glob and Write deny rules that never match",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/288",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/288",
       "project_key": "G04",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/131"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/131"
     },
     "pr-132": {
       "title": "[History PR #132] List only the session target's tasks as newly orphaned in the summary",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/289",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/289",
       "project_key": "G04",
       "completion_owner": "task",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/132"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/132"
     },
     "pr-133": {
       "title": "[History PR #133] Bump the version to 0.14.0",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/290",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/290",
       "project_key": "G04",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/133"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/133"
     },
     "pr-134": {
       "title": "[History PR #134] Record the Phase 4 results and unregister the sample target",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/291",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/291",
       "project_key": "G04",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/134"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/134"
     },
     "pr-135": {
       "title": "[History PR #135] Formalize the workspace design and Codex-first allocation",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/292",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/292",
       "project_key": "G05",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/135"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/135"
     },
     "pr-136": {
       "title": "[History PR #136] Add the security design, decision records and the Phase 5 split",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/293",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/293",
       "project_key": "G05",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/136"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/136"
     },
     "pr-137": {
       "title": "[History PR #137] Add pinned agent versions, CLI output schemas and jsonschema for tests",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/294",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/294",
       "project_key": "G05",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/137"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/137"
     },
     "pr-138": {
       "title": "[History PR #138] Record the Phase 5 measurements and the decisions they forced",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/295",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/295",
       "project_key": "G05",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/138"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/138"
     },
     "pr-139": {
       "title": "[History PR #139] Record S-M2b, route Codex through an allowlist proxy and pin tmux and macOS",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/296",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/296",
       "project_key": "G05",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/139"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/139"
     },
     "pr-140": {
       "title": "[History PR #140] Switch agent versions only by user approval after signed, blocking selfchecks",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/297",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/297",
       "project_key": "G05",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/140"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/140"
     },
     "pr-141": {
       "title": "[History PR #141] Move review and merge to label-triggered scheduled tasks",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/298",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/298",
       "project_key": "G05",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/141"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/141"
     },
     "pr-142": {
       "title": "[History PR #142] add workflows",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/299",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/299",
       "project_key": "G05",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/142"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/142"
     },
     "pr-143": {
       "title": "[History PR #143] Read review labels and required checks and guard user-approved",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/300",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/300",
       "project_key": "G05",
       "completion_owner": "task",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/143"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/143"
     },
     "pr-144": {
       "title": "[History PR #144] Put a fixed-format review packet at the top of the pull request body",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/301",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/301",
       "project_key": "G05",
       "completion_owner": "task",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/144"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/144"
     },
     "pr-145": {
       "title": "[History PR #145] Add workspace tiling, fullscreen, pin, blur and wallpaper design",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/302",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/302",
       "project_key": "G06",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/145"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/145"
     },
     "pr-146": {
       "title": "[History PR #146] Bring a behind pull request branch up to date in orch update",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/303",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/303",
       "project_key": "G05",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/146"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/146"
     },
     "pr-147": {
       "title": "[History PR #147] Let the deep review merge alone and keep user-approved for refusals",
       "kind": "history",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/304",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/304",
       "project_key": "G05",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/147"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/147"
     },
     "existing-148": {
       "title": "[Codex utilization] Establish a reviewed preparation and bounded execution workflow",
       "kind": "existing",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/148",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/148",
       "project_key": "G07",
       "completion_owner": "manual"
     },
     "existing-149": {
       "title": "[CU0] Define Codex delegation policy and evaluation baseline",
       "kind": "existing",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/149",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/149",
       "project_key": "G07",
       "completion_owner": "manual"
     },
     "existing-150": {
       "title": "[CU1] Prioritize safe Codex exploration with bounded evidence output",
       "kind": "existing",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/150",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/150",
       "project_key": "G07",
       "completion_owner": "manual"
     },
     "existing-151": {
       "title": "[CU2] Add reviewed task drafts and evidence-based failure investigation",
       "kind": "existing",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/151",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/151",
       "project_key": "G07",
       "completion_owner": "manual"
     },
     "existing-152": {
       "title": "[CU3] Pilot Claude-approved Codex test drafts for eligible L1 and L2 tasks",
       "kind": "existing",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/152",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/152",
       "project_key": "G07",
       "completion_owner": "manual"
     },
     "existing-153": {
       "title": "[CU4] Create an immutable approved work bank using existing scheduler contracts",
       "kind": "existing",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/153",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/153",
       "project_key": "G07",
       "completion_owner": "manual"
     },
     "existing-154": {
       "title": "[CU5] Implement bounded drain execution through G1 to G3",
       "kind": "existing",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/154",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/154",
       "project_key": "G07",
       "completion_owner": "manual"
     },
     "existing-155": {
       "title": "[CU6] Validate Codex delegation with workspace measurements and a two-week pilot",
       "kind": "existing",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/155",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/155",
       "project_key": "G07",
       "completion_owner": "manual"
     },
     "existing-156": {
       "title": "[Codex utilization] Milestone index and orch kickoff instructions",
       "kind": "existing",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/156",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/156",
       "project_key": "G07",
       "completion_owner": "manual"
     },
     "existing-157": {
       "title": "[Codex utilization] Define task-level model and reasoning allocation",
       "kind": "existing",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/157",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/157",
       "project_key": "G07",
       "completion_owner": "manual"
     },
     "roadmap-01": {
       "title": "[FL] m-guard-wrapper",
       "kind": "task",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/305",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/305",
       "project_key": "G05",
       "completion_owner": "manual"
     },
     "roadmap-02": {
       "title": "[FL] m-selfcheck",
       "kind": "task",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/306",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/306",
       "project_key": "G05",
       "completion_owner": "manual"
     },
     "roadmap-03": {
       "title": "[FL] orch selfcheck --apply·--rollback, 원자적 링크 전환, 직전 버전 보존, binary/pins digest 재검증",
       "kind": "task",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/307",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/307",
       "project_key": "G05",
       "completion_owner": "manual"
     },
     "roadmap-04": {
       "title": "[FL] orch 전용 mise 격리, agents.json, open/doctor 불일치 시 agent_unverified pause",
       "kind": "task",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/308",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/308",
       "project_key": "G05",
       "completion_owner": "manual"
     },
     "roadmap-05": {
       "title": "[FL] 릴리스·승인 설치 후 Claude 첫 전환과 Code Mode 설정",
       "kind": "task",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/309",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/309",
       "project_key": "G05",
       "completion_owner": "manual"
     },
     "roadmap-06": {
       "title": "[M17] m-p5-schema6",
       "kind": "task",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/310",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/310",
       "project_key": "G05",
       "completion_owner": "manual"
     },
     "roadmap-07": {
       "title": "[M17] m-p5-events",
       "kind": "task",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/311",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/311",
       "project_key": "G05",
       "completion_owner": "manual"
     },
     "roadmap-08": {
       "title": "[M17] m-p5-show",
       "kind": "task",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/312",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/312",
       "project_key": "G05",
       "completion_owner": "manual"
     },
     "roadmap-09": {
       "title": "[M17] m-p5-contract",
       "kind": "task",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/313",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/313",
       "project_key": "G05",
       "completion_owner": "manual"
     },
     "roadmap-10": {
       "title": "[M17] 버전 PR·태그·승인 설치",
       "kind": "task",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/314",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/314",
       "project_key": "G05",
       "completion_owner": "manual"
     },
     "roadmap-11": {
       "title": "[M18] h-tests-split",
       "kind": "harness",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/315",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/315",
       "project_key": "G05",
       "completion_owner": "harness",
       "branch": "task/h-tests-split",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/563"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/563"
     },
     "roadmap-12": {
       "title": "[M18] m-p5-test-select",
       "kind": "task",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/316",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/316",
       "project_key": "G05",
       "completion_owner": "manual"
     },
     "roadmap-13": {
       "title": "[M18] m-p5-safety-review",
       "kind": "task",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/317",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/317",
       "project_key": "G05",
       "completion_owner": "manual"
     },
     "roadmap-14": {
       "title": "[M18] m-p5-fulltest",
       "kind": "task",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/318",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/318",
       "project_key": "G05",
       "completion_owner": "manual"
     },
     "roadmap-15": {
       "title": "[M18] m-p5-lane-b3",
       "kind": "task",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/319",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/319",
       "project_key": "G05",
       "completion_owner": "manual"
     },
     "roadmap-16": {
       "title": "[M19] m-p5-versions",
       "kind": "task",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/320",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/320",
       "project_key": "G05",
       "completion_owner": "task"
     },
     "roadmap-17": {
       "title": "[M19] m-p5-input-wait",
       "kind": "task",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/321",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/321",
       "project_key": "G05",
       "completion_owner": "task"
     },
     "roadmap-18": {
       "title": "[M19] h-roadmap-hub",
       "kind": "harness",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/322",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/322",
       "project_key": "G05",
       "completion_owner": "harness",
       "branch": "task/h-roadmap-hub",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/598"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/598"
     },
     "roadmap-19": {
       "title": "[M19] m-p5-roadmap",
       "kind": "task",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/323",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/323",
       "project_key": "G05",
       "completion_owner": "task"
     },
     "explore-contract": {
       "title": "[M19] Implement the existing orch explore contract",
       "kind": "task",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/324",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/324",
       "project_key": "G05",
       "completion_owner": "task"
     },
     "roadmap-21": {
       "title": "[M19] schemas/explore.json 준비 하네스 PR",
       "kind": "harness",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/325",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/325",
       "project_key": "G05",
       "completion_owner": "harness",
       "branch": "task/h-docs-explore",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/587"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/587"
     },
     "roadmap-22": {
       "title": "[M19] m-p5-codex-sandbox",
       "kind": "task",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/326",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/326",
       "project_key": "G05",
       "completion_owner": "aggregate"
     },
     "roadmap-23": {
       "title": "[M19] 프록시 모듈 safety_paths 등록, exact host 검사·IP literal 거부, 프록시 시작/실행 중 실패 시 fail closed, 직접 연결/DNS 차단, 실행 이벤트 없는 거짓 성공 차단",
       "kind": "task",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/327",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/327",
       "project_key": "G05",
       "completion_owner": "aggregate"
     },
     "roadmap-24": {
       "title": "[5a] M17~M19 설치 뒤 실제 1주 무인 운용, 장애·조치 기록·미처리 장애 없음 확인",
       "kind": "task",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/328",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/328",
       "project_key": "G05",
       "completion_owner": "manual"
     },
     "roadmap-25": {
       "title": "[5a] 기기 분실 런북을 운용에 적용할 준비 확인",
       "kind": "task",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/329",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/329",
       "project_key": "G05",
       "completion_owner": "manual"
     },
     "roadmap-26": {
       "title": "[M20] W-M6/W-M7 및 선택 스택 S-M3 재측정 뒤 서버/클라이언트 기술 스택 결정",
       "kind": "task",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/330",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/330",
       "project_key": "G06",
       "completion_owner": "manual"
     },
     "roadmap-27": {
       "title": "[M20] h-docs-workspace-stack",
       "kind": "task",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/331",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/331",
       "project_key": "G06",
       "completion_owner": "manual"
     },
     "roadmap-28": {
       "title": "[M20] h-workspace-base",
       "kind": "task",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/332",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/332",
       "project_key": "G06",
       "completion_owner": "manual"
     },
     "roadmap-29": {
       "title": "[M20] 서버 골격",
       "kind": "task",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/333",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/333",
       "project_key": "G06",
       "completion_owner": "manual"
     },
     "roadmap-30": {
       "title": "[M20] pty/tmux 터미널 연결, 전용 소켓·셸 생성 키 제거·비셸 default-command, 종료 후 읽기 전용",
       "kind": "task",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/334",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/334",
       "project_key": "G06",
       "completion_owner": "manual"
     },
     "roadmap-31": {
       "title": "[M20] 기기별 보기/입력 권한·소유권·동시 입력 거부·입력 감사·lock/unlock 영속화",
       "kind": "task",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/335",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/335",
       "project_key": "G06",
       "completion_owner": "manual"
     },
     "roadmap-32": {
       "title": "[M20] 계약 어댑터·버전 불일치 시 해당 화면 비활성화, 서버 공유 상태·메시지 스키마·별도 저장소",
       "kind": "task",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/336",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/336",
       "project_key": "G06",
       "completion_owner": "manual"
     },
     "roadmap-33": {
       "title": "[M21] 타일/dwindle/master, 분할·탭·플로팅·가상 화면·스크래치패드·공유 포커스·이 기기만 보기",
       "kind": "task",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/337",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/337",
       "project_key": "G06",
       "completion_owner": "manual"
     },
     "roadmap-34": {
       "title": "[M21] 키보드/터치·명령 팔레트·리더 설정·보조 키 줄·iPad 키보드·좁은 화면",
       "kind": "task",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/338",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/338",
       "project_key": "G06",
       "completion_owner": "manual"
     },
     "roadmap-35": {
       "title": "[M21] v1 패널",
       "kind": "task",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/339",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/339",
       "project_key": "G06",
       "completion_owner": "manual"
     },
     "roadmap-36": {
       "title": "[M21] 에이전트 세션 로그 파서·회차 연결·토큰 집계·한도/리셋 시각·버전/selfcheck 화면",
       "kind": "task",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/340",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/340",
       "project_key": "G06",
       "completion_owner": "manual"
     },
     "roadmap-37": {
       "title": "[M21] 로그/diff redact·클라이언트 영구 캐시 금지·출력 마크업 비실행·허용 필드 파서·자원 상한/보존 테스트",
       "kind": "task",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/341",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/341",
       "project_key": "G06",
       "completion_owner": "manual"
     },
     "roadmap-38": {
       "title": "[M21] Windows/iPhone/iPad에서 v1 인수 시나리오 1~11 전부 통과",
       "kind": "task",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/342",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/342",
       "project_key": "G06",
       "completion_owner": "manual"
     },
     "roadmap-39": {
       "title": "[#145 추가안] 동적 재배치 상세·최대화/전체화면·pin·그림자/블러/배경화면·효과 수준·호스트 wallpaper CLI",
       "kind": "task",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/343",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/343",
       "project_key": "G06",
       "completion_owner": "manual"
     },
     "roadmap-40": {
       "title": "[Phase 6] 실제 외부 대상 등록·상시 운영 확대",
       "kind": "task",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/344",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/344",
       "project_key": "G08",
       "completion_owner": "manual"
     },
     "m-pr-fix-3": {
       "title": "[LR] Complete open-PR fixes and clean-merge pushes",
       "kind": "task",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/345",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/345",
       "project_key": "G05",
       "completion_owner": "task",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/484"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/484"
     },
     "m-wait-review": {
       "title": "[LR] Implement review-aware waiting and behind handling",
       "kind": "task",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/346",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/346",
       "project_key": "G05",
       "completion_owner": "task",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/486"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/486"
     },
     "lr-release": {
       "title": "[LR] Release the review workflow and update the main procedure",
       "kind": "task",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/347",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/347",
       "project_key": "G05",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/488"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/488"
     },
     "scheduled-policy": {
       "title": "[LR] Verify scheduled review tasks match ADR 0022",
       "kind": "task",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/348",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/348",
       "project_key": "G05",
       "completion_owner": "manual"
     },
     "visual-decisions": {
       "title": "[Workspace] Confirm the proposed visual and shared-state decisions",
       "kind": "task",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/349",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/349",
       "project_key": "G06",
       "completion_owner": "manual"
     },
     "terminal-dimensions": {
       "title": "[Workspace] Define terminal rows and columns across devices",
       "kind": "task",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/350",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/350",
       "project_key": "G06",
       "completion_owner": "manual"
     },
     "workspace-tabs": {
       "title": "[Workspace] Specify the tabs interaction required by WS-5",
       "kind": "task",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/351",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/351",
       "project_key": "G06",
       "completion_owner": "manual"
     },
     "workspace-lock-table": {
       "title": "[Workspace] Add lock and unlock to the execution command design",
       "kind": "task",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/352",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/352",
       "project_key": "G06",
       "completion_owner": "manual"
     },
     "B03": {
       "title": "[Backlog B03] redact Windows 이중 역슬래시·슬래시 경로 지원. Windows 실행 계획 없음",
       "kind": "backlog",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/353",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/353",
       "project_key": "G01",
       "completion_owner": "manual"
     },
     "B04": {
       "title": "[Backlog B04] src/home/page.py 같은 상대 경로 과차단. 실제 대상에서 문제 발생 시 재검토",
       "kind": "backlog",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/354",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/354",
       "project_key": "G01",
       "completion_owner": "manual"
     },
     "B05": {
       "title": "[Backlog B05] encoded home의 점·밑줄 등 비영숫자→하이픈 변환 미지원",
       "kind": "backlog",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/355",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/355",
       "project_key": "G01",
       "completion_owner": "task"
     },
     "B06": {
       "title": "[Backlog B06] home 밖 orch_home의 encoded 형태 검사 누락",
       "kind": "backlog",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/356",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/356",
       "project_key": "G01",
       "completion_owner": "manual"
     },
     "B07": {
       "title": "[Backlog B07] test_redact의 runtime path 검사에서 /root 형태 커버리지 확인/보강",
       "kind": "backlog",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/357",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/357",
       "project_key": "G01",
       "completion_owner": "manual"
     },
     "B08": {
       "title": "[Backlog B08] ghapp.py 토큰 발급·credential helper 내장화. 현재 외부 스크립트 사용, 마일스톤 미지정",
       "kind": "backlog",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/358",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/358",
       "project_key": "G01",
       "completion_owner": "manual"
     },
     "B12": {
       "title": "[Backlog B12] 게이트 결과 재기록 시 rowid 순서가 뒤로 가는 동작 테스트",
       "kind": "backlog",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/359",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/359",
       "project_key": "G01",
       "completion_owner": "manual"
     },
     "B13": {
       "title": "[Backlog B13] scheduler timezone 없는 expiry 및 빈 glob·슬래시뿐인 glob 경계 테스트",
       "kind": "backlog",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/360",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/360",
       "project_key": "G01",
       "completion_owner": "manual"
     },
     "B15": {
       "title": "[Backlog B15] 리더 회수 후 killpg의 PID 재사용 위험은 유지. G3 skip 범위 재검사/run_command 예외 테스트는 #30에서 추가",
       "kind": "backlog",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/361",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/361",
       "project_key": "G02",
       "completion_owner": "harness",
       "branch": "task/h-docs-g02",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/743"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/743"
     },
     "B17": {
       "title": "[Backlog B17] runner.stop_process의 오래된 자손 PID 목록에 SIGKILL. 시작 시각 재검증 등 검토",
       "kind": "backlog",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/362",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/362",
       "project_key": "G02",
       "completion_owner": "task"
     },
     "B20": {
       "title": "[Backlog B20] stop_process 내부 실패의 ABORTED 분류, finish_run DB 오류 뒤 재시도 시 ABORTED 덮어쓰기·테스트",
       "kind": "backlog",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/363",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/363",
       "project_key": "G02",
       "completion_owner": "task"
     },
     "B21": {
       "title": "[Backlog B21] 샌드박스 판별 skip과 실제 sandbox 테스트 외부 재실행 절차는 도입. 임의 skip의 G2 기계적 실패 처리는 남은 정책/구현 검토. m-pr-fix-2도 ps 권한으로 2 skipped 보고",
       "kind": "backlog",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/364",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/364",
       "project_key": "G02",
       "completion_owner": "harness",
       "branch": "task/h-docs-g02",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/743"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/743"
     },
     "B23": {
       "title": "[Backlog B23] load_targets가 직접 편집한 절대 경로를 허용. 등록 명령의 ~/ 강제와 차이",
       "kind": "backlog",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/365",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/365",
       "project_key": "G01",
       "completion_owner": "manual"
     },
     "B24": {
       "title": "[Backlog B24] add_target의 저장 상대 디렉터리명 redact 및 민감 이름/github 개인 경로 테스트",
       "kind": "backlog",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/366",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/366",
       "project_key": "G01",
       "completion_owner": "manual"
     },
     "B26": {
       "title": "[Backlog B26] triage path의 redact/backtick/newline 검증을 push 전에 수행할지",
       "kind": "backlog",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/367",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/367",
       "project_key": "G01",
       "completion_owner": "manual"
     },
     "B27": {
       "title": "[Backlog B27] github.create_pull_request(labels)에 str 하나가 오면 문자 순회. 현재 tuple 호출",
       "kind": "backlog",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/368",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/368",
       "project_key": "G01",
       "completion_owner": "manual"
     },
     "B28": {
       "title": "[Backlog B28] lifecycle cleanup의 except/pass를 suppress로 정리",
       "kind": "backlog",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/369",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/369",
       "project_key": "G01",
       "completion_owner": "manual"
     },
     "B29": {
       "title": "[Backlog B29] 출력 print/OSError/broken pipe·fallback JSON 재실패 테스트",
       "kind": "backlog",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/370",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/370",
       "project_key": "G01",
       "completion_owner": "manual"
     },
     "B30": {
       "title": "[Backlog B30] cli._redact의 token repr escaping 지원. 실제 토큰은 영숫자",
       "kind": "backlog",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/371",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/371",
       "project_key": "G01",
       "completion_owner": "manual"
     },
     "B31": {
       "title": "[Backlog B31] stale approval 유지/봇 키로 승인된 PR 머지 가능. ADR 0020/0022의 필수 CI·최신 head 판정과 사용자 계정 검증으로 다룸. 자동으로 ruleset 변경할 작업 아님",
       "kind": "backlog",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/372",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/372",
       "project_key": "G02",
       "completion_owner": "manual"
     },
     "B32": {
       "title": "[Backlog B32] orch(env=...) 격리 재검사는 완료. GIT_ASKPASS/SSH_AUTH_SOCK/GH_HOST/GIT_CONFIG_COUNT 검사, clone/worktree 비도달 압축 객체 누출 검사는 후속",
       "kind": "backlog",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/373",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/373",
       "project_key": "G01",
       "completion_owner": "manual"
     },
     "B33": {
       "title": "[Backlog B33] 통합 테스트/전체 suite 성능. 73건·9분 등 과거 수치는 폐기하고 M18 측정 기반으로 관리",
       "kind": "harness",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/374",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/374",
       "project_key": "G02",
       "completion_owner": "harness",
       "branch": "task/h-test-time",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/572"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/572"
     },
     "B34": {
       "title": "[Backlog B34] fault fake agent 시작이 10초를 넘으면 불안정할 수 있음. 현실 문제 발생 시 동기화/대기 개선",
       "kind": "backlog",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/375",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/375",
       "project_key": "G02",
       "completion_owner": "manual"
     },
     "B36": {
       "title": "[Backlog B36] status elapsed/head, orch pr head, 동일 commit pre-PR skip은 완료. 남은 것은 pr 테스트 수 출력, full suite와 verify 중복, 통합 테스트 5회 반복의 기계 강제 여부. 버전 bump 후 uv sync 재실행은 운용 주의 사항",
       "kind": "backlog",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/376",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/376",
       "project_key": "G02",
       "completion_owner": "harness",
       "branch": "task/h-docs-g02",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/743"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/743"
     },
     "B37": {
       "title": "[Backlog B37] TODO.md mode 0600. 현재 적절한 기본값으로 결정, 변경 필요 없음",
       "kind": "backlog",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/377",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/377",
       "project_key": "G02",
       "completion_owner": "manual"
     },
     "B38": {
       "title": "[Backlog B38] wait poll마다 GitHub 설치 token 발급 대신 만료 직전 재발급·재사용",
       "kind": "backlog",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/378",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/378",
       "project_key": "G02",
       "completion_owner": "task"
     },
     "B39": {
       "title": "[Backlog B39] notifications disabled 테스트에서 notify.send 비호출/결과를 직접 검사",
       "kind": "backlog",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/379",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/379",
       "project_key": "G02",
       "completion_owner": "manual"
     },
     "B41": {
       "title": "[Backlog B41] watch tick+frame 동시 실패 출력, save_panel_map 실패 시 기존 파일 보존/temp 삭제 테스트",
       "kind": "backlog",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/380",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/380",
       "project_key": "G02",
       "completion_owner": "harness",
       "branch": "task/h-test-g02",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/743"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/743"
     },
     "B43": {
       "title": "[Backlog B43] Codex review stale-output의 항상 참 단언, timeout/정상 종료 후 그룹·자식 정리 테스트",
       "kind": "backlog",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/381",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/381",
       "project_key": "G02",
       "completion_owner": "harness",
       "branch": "task/h-test-g02",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/743"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/743"
     },
     "B44": {
       "title": "[Backlog B44] 분류 중 BEGIN IMMEDIATE로 kill 지연; kill 직접 기록 실패 rollback·결과/거부 파일 부작용 테스트",
       "kind": "backlog",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/382",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/382",
       "project_key": "G02",
       "completion_owner": "harness",
       "branch": "task/h-test-g02",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/743"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/743"
     },
     "B45": {
       "title": "[Backlog B45] 서버에서 취소된 인증은 report_missing 유지. 실제 발생 시 auth regex→BLOCKED+pause 확장 검토",
       "kind": "backlog",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/383",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/383",
       "project_key": "G02",
       "completion_owner": "manual"
     },
     "B46": {
       "title": "[Backlog B46] doctor_checks가 30분 이상 오래되면 status/세션 시작 요약에 'doctor 미실행' 표시",
       "kind": "backlog",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/384",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/384",
       "project_key": "G02",
       "completion_owner": "task"
     },
     "B47": {
       "title": "[Backlog B47] doctor 판정 후 send/저장 실패 시 checks와 errors에 중복 노출되는 동작 결정/고정",
       "kind": "backlog",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/385",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/385",
       "project_key": "G02",
       "completion_owner": "harness",
       "branch": "task/h-test-g02",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/743"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/743"
     },
     "B48": {
       "title": "[Backlog B48] doctor list_tasks/list_pauses DB 오류가 전체 pass를 끝내는 경로의 격리 범위",
       "kind": "backlog",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/386",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/386",
       "project_key": "G02",
       "completion_owner": "task"
     },
     "B49": {
       "title": "[Backlog B49] FakeTerminal.probe_session 예외 분기 미사용 테스트/fixture 정리",
       "kind": "backlog",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/387",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/387",
       "project_key": "G02",
       "completion_owner": "manual"
     },
     "B51": {
       "title": "[Backlog B51] prepare setup은 gate timeout_min과 무관하게 30분 유지한다는 회귀 테스트",
       "kind": "backlog",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/388",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/388",
       "project_key": "G03",
       "completion_owner": "harness",
       "branch": "task/h-test-gate-followups",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/738"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/738"
     },
     "B53": {
       "title": "[Backlog B53] guard_regress 두 테스트가 긴 TMPDIR에서 실패하는 경로 길이 의존성",
       "kind": "backlog",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/389",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/389",
       "project_key": "G03",
       "completion_owner": "harness",
       "branch": "task/h-test-gate-followups",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/738"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/738"
     },
     "B54": {
       "title": "[Backlog B54] gate TMPDIR shutil.rmtree 오류가 원래 exit/SandboxError를 가리는 문제",
       "kind": "backlog",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/390",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/390",
       "project_key": "G03",
       "completion_owner": "task"
     },
     "B55": {
       "title": "[Backlog B55] sandbox timeout에서 손자까지 실제 프로세스 그룹 종료 테스트",
       "kind": "backlog",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/391",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/391",
       "project_key": "G03",
       "completion_owner": "harness",
       "branch": "task/h-test-gate-followups",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/738"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/738"
     },
     "B56": {
       "title": "[Backlog B56] 임시 index snapshot이 실제 git object store에 미참조 blob 남김. 임시 GIT_OBJECT_DIRECTORY 검토",
       "kind": "backlog",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/392",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/392",
       "project_key": "G03",
       "completion_owner": "harness",
       "branch": "task/h-docs-g03",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/743"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/743"
     },
     "B57": {
       "title": "[Backlog B57] git 복원 테스트 marker 단언이 복원 타이밍을 직접 보장하지 않음. byte 비교는 존재",
       "kind": "backlog",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/393",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/393",
       "project_key": "G03",
       "completion_owner": "harness",
       "branch": "task/h-test-gate-followups",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/738"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/738"
     },
     "B58": {
       "title": "[Backlog B58] sandbox run의 non-SandboxError에서도 finally/.git 복원 실행 테스트",
       "kind": "backlog",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/394",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/394",
       "project_key": "G03",
       "completion_owner": "harness",
       "branch": "task/h-test-gate-followups",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/738"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/738"
     },
     "B59": {
       "title": "[Backlog B59] guard_regress가 미머지 branch guard를 sandbox 밖에서 실행하는 운용 범위",
       "kind": "backlog",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/395",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/395",
       "project_key": "G03",
       "completion_owner": "harness",
       "branch": "task/h-docs-g03",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/743"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/743"
     },
     "B60": {
       "title": "[Backlog B60] runner 테스트 마지막 조건부 assert 가독성",
       "kind": "backlog",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/396",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/396",
       "project_key": "G03",
       "completion_owner": "manual"
     },
     "B61": {
       "title": "[Backlog B61] secrets 경로를 단순 언급한 문서/heredoc도 guard가 접근으로 오판",
       "kind": "backlog",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/397",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/397",
       "project_key": "G03",
       "completion_owner": "harness",
       "branch": "task/h-docs-g03",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/743"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/743"
     },
     "B62": {
       "title": "[Backlog B62] orphaned 복구 뒤 run ended_at/outcome이 열린 채 남음. Phase 4 이월과 같은 작업",
       "kind": "backlog",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/398",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/398",
       "project_key": "G04",
       "completion_owner": "task"
     },
     "B63": {
       "title": "[Backlog B63] 긴 Python heredoc의 guard unparsable 오탐. 차단 후 재작성 우회 금지, 사전 파일 작성 절차와 구분",
       "kind": "backlog",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/399",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/399",
       "project_key": "G02",
       "completion_owner": "harness",
       "branch": "task/h-docs-g02",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/743"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/743"
     },
     "B64": {
       "title": "[Backlog B64] kill CI flake: fake agent SIGTERM handler readiness 동기화",
       "kind": "backlog",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/400",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/400",
       "project_key": "G02",
       "completion_owner": "manual"
     },
     "measure-01": {
       "title": "[Decision / Measurement] 동시 실행 적정성",
       "kind": "measurement",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/401",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/401",
       "project_key": "G02",
       "completion_owner": "manual"
     },
     "measure-02": {
       "title": "[Decision / Measurement] 소비자 구독 운용",
       "kind": "measurement",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/402",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/402",
       "project_key": "G02",
       "completion_owner": "manual"
     },
     "measure-03": {
       "title": "[Decision / Measurement] Herdr",
       "kind": "measurement",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/403",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/403",
       "project_key": "G08",
       "completion_owner": "manual"
     },
     "measure-04": {
       "title": "[Decision / Measurement] 실제 대상 조기 등록",
       "kind": "measurement",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/404",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/404",
       "project_key": "G08",
       "completion_owner": "manual"
     },
     "measure-05": {
       "title": "[Decision / Measurement] 로컬 LLM 레인",
       "kind": "measurement",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/405",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/405",
       "project_key": "G08",
       "completion_owner": "manual"
     },
     "measure-06": {
       "title": "[Decision / Measurement] W-M1",
       "kind": "measurement",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/406",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/406",
       "project_key": "G06",
       "completion_owner": "manual"
     },
     "measure-07": {
       "title": "[Decision / Measurement] W-M2",
       "kind": "measurement",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/407",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/407",
       "project_key": "G06",
       "completion_owner": "manual"
     },
     "measure-08": {
       "title": "[Decision / Measurement] W-M3",
       "kind": "measurement",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/408",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/408",
       "project_key": "G06",
       "completion_owner": "manual"
     },
     "measure-09": {
       "title": "[Decision / Measurement] W-M6",
       "kind": "measurement",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/409",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/409",
       "project_key": "G06",
       "completion_owner": "manual"
     },
     "measure-10": {
       "title": "[Decision / Measurement] W-M7",
       "kind": "measurement",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/410",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/410",
       "project_key": "G06",
       "completion_owner": "manual"
     },
     "measure-11": {
       "title": "[Decision / Measurement] S-M3 재측정",
       "kind": "measurement",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/411",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/411",
       "project_key": "G06",
       "completion_owner": "manual"
     },
     "measure-12": {
       "title": "[Decision / Measurement] 토큰 갱신 host",
       "kind": "measurement",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/412",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/412",
       "project_key": "G05",
       "completion_owner": "manual"
     },
     "measure-13": {
       "title": "[Decision / Measurement] 자원 예산",
       "kind": "measurement",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/413",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/413",
       "project_key": "G06",
       "completion_owner": "manual"
     },
     "measure-14": {
       "title": "[Decision / Measurement] C 레인 lint",
       "kind": "measurement",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/414",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/414",
       "project_key": "G04",
       "completion_owner": "manual"
     },
     "measure-16": {
       "title": "[Decision / Measurement] PID 재사용 실환경 증거",
       "kind": "measurement",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/415",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/415",
       "project_key": "G04",
       "completion_owner": "manual"
     },
     "measure-17": {
       "title": "[Decision / Measurement] PR #145 세부 측정",
       "kind": "measurement",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/416",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/416",
       "project_key": "G06",
       "completion_owner": "manual"
     },
     "review-extra-01": {
       "title": "[Review follow-up] github review_state의 commits.nodes[0].commit.oid와 headRefOid 일치 검사",
       "kind": "review",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/417",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/417",
       "project_key": "G05",
       "completion_owner": "manual"
     },
     "review-extra-02": {
       "title": "[Review follow-up] GitHub labels/timelineItems/contexts 100개 제한과 pagination",
       "kind": "review",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/418",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/418",
       "project_key": "G05",
       "completion_owner": "manual"
     },
     "review-extra-03": {
       "title": "[Review follow-up] wait 기본 sleep/clock 테스트가 첫 poll에서 끝남",
       "kind": "review",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/419",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/419",
       "project_key": "G02",
       "completion_owner": "manual"
     },
     "review-extra-04": {
       "title": "[Review follow-up] redact의 orch_home==home·입력 예외 메시지 비밀 미노출 테스트",
       "kind": "review",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/420",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/420",
       "project_key": "G01",
       "completion_owner": "manual"
     },
     "review-extra-05": {
       "title": "[Review follow-up] runner 환경 격리 테스트가 변수 두 개만 검사",
       "kind": "review",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/421",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/421",
       "project_key": "G02",
       "completion_owner": "manual"
     },
     "review-extra-06": {
       "title": "[Review follow-up] lifecycle discard 중간 실패 뒤 재호출·resume try_reserve 실패 상태 보존",
       "kind": "review",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/422",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/422",
       "project_key": "G01",
       "completion_owner": "manual"
     },
     "review-extra-07": {
       "title": "[Review follow-up] 통합 BLOCK 거부 사유의 짧은 부분 문자열 단언·discarded follow-up 메시지",
       "kind": "review",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/423",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/423",
       "project_key": "G01",
       "completion_owner": "manual"
     },
     "review-extra-08": {
       "title": "[Review follow-up] orch open JSON flush가 execvp보다 먼저임을 직접 확인",
       "kind": "review",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/424",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/424",
       "project_key": "G02",
       "completion_owner": "harness",
       "branch": "task/h-test-g02",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/743"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/743"
     },
     "review-extra-09": {
       "title": "[Review follow-up] orch open attach 실패 메시지의 splitlines/join 가독성",
       "kind": "review",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/425",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/425",
       "project_key": "G02",
       "completion_owner": "harness",
       "branch": "task/h-docs-g02",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/743"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/743"
     },
     "review-extra-10": {
       "title": "[Review follow-up] launcher 테스트의 shell=False 단언이 인자 미지정에도 통과",
       "kind": "review",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/426",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/426",
       "project_key": "G02",
       "completion_owner": "manual"
     },
     "review-extra-11": {
       "title": "[Review follow-up] pre-bash의 'config/state 안 읽음' 테스트가 일부 함수만 막음",
       "kind": "review",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/427",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/427",
       "project_key": "G02",
       "completion_owner": "harness",
       "branch": "task/h-test-g02",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/743"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/743"
     },
     "review-extra-12": {
       "title": "[Review follow-up] sudo orch kill ask 전파 테스트",
       "kind": "review",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/428",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/428",
       "project_key": "G02",
       "completion_owner": "harness",
       "branch": "task/h-test-g02",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/743"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/743"
     },
     "future-01": {
       "title": "[작업공간 v2] OR-5 orch next/wait 및 kill/resume/discard 확인 흐름",
       "kind": "task",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/429",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/429",
       "project_key": "G08",
       "completion_owner": "manual"
     },
     "future-02": {
       "title": "[작업공간 v2] BL-6 runs/게이트 실행 기록 필터, PG-3 시간축",
       "kind": "task",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/430",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/430",
       "project_key": "G08",
       "completion_owner": "manual"
     },
     "future-03": {
       "title": "[작업공간 v2] EX-1~3 ACP 세션·에이전트 등록부·권한 요청·산출물 파이프라인 재제출·외부 에이전트 프로필",
       "kind": "task",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/431",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/431",
       "project_key": "G08",
       "completion_owner": "manual"
     },
     "future-04": {
       "title": "[작업공간 v2] MC-1/MC-2 OTLP 도구 호출 메타데이터, 선택적 본문 수집/redact",
       "kind": "task",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/432",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/432",
       "project_key": "G08",
       "completion_owner": "manual"
     },
     "future-05": {
       "title": "[측정 W-M4] Claude/Codex OpenTelemetry 활성화·도구 필드·MCP 이름 구분",
       "kind": "task",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/433",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/433",
       "project_key": "G08",
       "completion_owner": "manual"
     },
     "future-06": {
       "title": "[측정 W-M5] Claude/Codex/무료 에이전트 ACP 어댑터 세션·승인·종료",
       "kind": "task",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/434",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/434",
       "project_key": "G08",
       "completion_owner": "manual"
     },
     "future-07": {
       "title": "[작업공간 v3] MC-3 선택적 MCP gateway/중계",
       "kind": "task",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/435",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/435",
       "project_key": "G08",
       "completion_owner": "manual"
     },
     "future-ops-0": {
       "title": "[Conditional] Consider mosh only if SSH reconnections become a problem",
       "kind": "task",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/436",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/436",
       "project_key": "G08",
       "completion_owner": "manual"
     },
     "future-ops-1": {
       "title": "[Conditional] Consider external host health monitoring",
       "kind": "task",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/437",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/437",
       "project_key": "G08",
       "completion_owner": "manual"
     },
     "phase0-0": {
       "title": "[Phase 0 completed] 맥에 git, uv, Python 3.14(uv로 설치), tmux, `gh`, Tailscale 설치",
       "kind": "operation",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/438",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/438",
       "project_key": "G01",
       "completion_owner": "manual"
     },
     "phase0-1": {
       "title": "[Phase 0 completed] Claude Code 설치와 버전 고정, Pro 로그인, `/model`에서 Opus 5.5 선택 확인",
       "kind": "operation",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/439",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/439",
       "project_key": "G01",
       "completion_owner": "manual"
     },
     "phase0-2": {
       "title": "[Phase 0 completed] Codex CLI 0.159.1 이상 설치와 버전 고정, ChatGPT Plus 로그인, `codex exec -m gpt-6.1-sol \"Say hi in one word\"` 성공",
       "kind": "operation",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/440",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/440",
       "project_key": "G01",
       "completion_owner": "manual"
     },
     "phase0-3": {
       "title": "[Phase 0 completed] 맥에서 개인 GitHub 자격 증명 제거, `2muni-labs` 조직에 GitHub App 생성·설치, 토큰 스크립트와 git 자격 증명 도우미, 봇 커밋 신원 설정 (실행 설계 6장 \"GitHub 인증 구성\")",
       "kind": "operation",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/441",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/441",
       "project_key": "G01",
       "completion_owner": "manual"
     },
     "phase0-4": {
       "title": "[Phase 0 completed] Windows에서 Tailscale 경유 SSH 접속 → tmux 세션 생성 → 접속을 끊었다 다시 붙어도 세션 유지 확인",
       "kind": "operation",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/442",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/442",
       "project_key": "G01",
       "completion_owner": "manual"
     },
     "phase0-5": {
       "title": "[Phase 0 completed] 맥 잠자기 비활성화 (개발 중 세션 유지용)",
       "kind": "operation",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/443",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/443",
       "project_key": "G01",
       "completion_owner": "manual"
     },
     "phase0-6": {
       "title": "[Phase 0 completed] GitHub에 공개 허브 저장소 `orchestrator` 생성, 봇 토큰으로 클론 성공",
       "kind": "operation",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/444",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/444",
       "project_key": "G01",
       "completion_owner": "manual"
     },
     "phase0-7": {
       "title": "[Phase 0 completed] main 규칙 세트 적용과 실제 차단 확인 (PR 필수, 승인 1건, force push·삭제 금지). 저장소를 공개로 전환해 무료 조직에서 적용",
       "kind": "operation",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/445",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/445",
       "project_key": "G01",
       "completion_owner": "manual"
     },
     "phase0-8": {
       "title": "[Phase 0 completed] 맥에 저장소 복제 (예: `~/work/orchestrator`), 런타임 디렉터리 `~/.orch/orchestrator/{tasks,results,reviews,logs,worktrees}` 생성",
       "kind": "operation",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/446",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/446",
       "project_key": "G01",
       "completion_owner": "manual"
     },
     "p4-0": {
       "title": "[P4-0 completed] Real-environment acceptance record",
       "kind": "operation",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/447",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/447",
       "project_key": "G04",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/134"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/134"
     },
     "p4-1": {
       "title": "[P4-1 completed] Real-environment acceptance record",
       "kind": "operation",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/448",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/448",
       "project_key": "G04",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/134"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/134"
     },
     "p4-2": {
       "title": "[P4-2 completed] Real-environment acceptance record",
       "kind": "operation",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/449",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/449",
       "project_key": "G04",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/134"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/134"
     },
     "p4-3": {
       "title": "[P4-3 completed] Real-environment acceptance record",
       "kind": "operation",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/450",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/450",
       "project_key": "G04",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/134"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/134"
     },
     "p4-4": {
       "title": "[P4-4 completed] Real-environment acceptance record",
       "kind": "operation",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/451",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/451",
       "project_key": "G04",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/134"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/134"
     },
     "p4-5": {
       "title": "[P4-5 completed] Real-environment acceptance record",
       "kind": "operation",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/452",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/452",
       "project_key": "G04",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/134"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/134"
     },
     "p4-6": {
       "title": "[P4-6 completed] Real-environment acceptance record",
       "kind": "operation",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/453",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/453",
       "project_key": "G04",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/134"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/134"
     },
     "p4-7": {
       "title": "[P4-7 completed] Real-environment acceptance record",
       "kind": "operation",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/454",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/454",
       "project_key": "G04",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/134"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/134"
     },
     "measured-T-M1": {
       "title": "[Measurement completed] T-M1",
       "kind": "measurement",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/455",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/455",
       "project_key": "G05",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/138"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/138"
     },
     "measured-P5-M3": {
       "title": "[Measurement completed] P5-M3",
       "kind": "measurement",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/456",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/456",
       "project_key": "G05",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/138"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/138"
     },
     "measured-P5-M4": {
       "title": "[Measurement completed] P5-M4",
       "kind": "measurement",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/457",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/457",
       "project_key": "G05",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/138"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/138"
     },
     "measured-P5-M5": {
       "title": "[Measurement completed] P5-M5",
       "kind": "measurement",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/458",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/458",
       "project_key": "G05",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/138"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/138"
     },
     "measured-S-M1": {
       "title": "[Measurement completed] S-M1",
       "kind": "measurement",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/459",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/459",
       "project_key": "G05",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/138"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/138"
     },
     "measured-S-M2": {
       "title": "[Measurement completed] S-M2",
       "kind": "measurement",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/460",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/460",
       "project_key": "G05",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/138"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/138"
     },
     "measured-S-M3": {
       "title": "[Measurement completed] S-M3",
       "kind": "measurement",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/461",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/461",
       "project_key": "G05",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/138"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/138"
     },
     "measured-S-M2b": {
       "title": "[Measurement completed] S-M2b",
       "kind": "measurement",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/462",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/462",
       "project_key": "G05",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/139"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/139"
     },
     "measured-FL-M1": {
       "title": "[Measurement completed] FL-M1",
       "kind": "measurement",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/463",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/463",
       "project_key": "G05",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/140"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/140"
     },
     "measured-FL-M2": {
       "title": "[Measurement completed] FL-M2",
       "kind": "measurement",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/464",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/464",
       "project_key": "G05",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/140"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/140"
     },
     "measured-FL-M3": {
       "title": "[Measurement completed] FL-M3",
       "kind": "measurement",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/465",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/465",
       "project_key": "G05",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/140"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/140"
     },
     "measured-FL-M4": {
       "title": "[Measurement completed] FL-M4",
       "kind": "measurement",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/466",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/466",
       "project_key": "G05",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/140"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/140"
     },
     "measured-FL-M5": {
       "title": "[Measurement completed] FL-M5",
       "kind": "measurement",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/467",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/467",
       "project_key": "G05",
       "completion_owner": "manual",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/140"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/140"
     },
     "inventory-doc-sync": {
       "title": "[Docs] Reconcile stale completion checkboxes and Claude backlog references",
       "kind": "docs",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/468",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/468",
       "project_key": "G05",
       "completion_owner": "harness",
       "branch": "task/h-docs-stale",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/732"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/732"
     },
     "discarded-m-gate-sandbox": {
       "title": "[Discarded m-gate-sandbox] Run gate commands under a sandbox-exec profile",
       "kind": "discarded",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/469",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/469",
       "project_key": "G03",
       "completion_owner": "task"
     },
     "discarded-m-gate-snapshot": {
       "title": "[Discarded m-gate-snapshot] Fail the gates when the worktree changes while they run",
       "kind": "discarded",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/470",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/470",
       "project_key": "G03",
       "completion_owner": "task"
     },
     "discarded-m-gate-timeout": {
       "title": "[Discarded m-gate-timeout] Read the gate command time limit from [gate] timeout_min",
       "kind": "discarded",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/471",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/471",
       "project_key": "G02",
       "completion_owner": "task"
     },
     "discarded-m-gh-review": {
       "title": "[Discarded m-gh-review] Read review labels and required checks and guard user-approved",
       "kind": "discarded",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/472",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/472",
       "project_key": "G05",
       "completion_owner": "task"
     },
     "discarded-m-kill-cli": {
       "title": "[Discarded m-kill-cli] Add orch kill to the command line",
       "kind": "discarded",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/473",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/473",
       "project_key": "G02",
       "completion_owner": "task"
     },
     "discarded-m-kill-core": {
       "title": "[Discarded m-kill-core] Add task kill with an abort request and close merged PRs in conflict",
       "kind": "discarded",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/474",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/474",
       "project_key": "G02",
       "completion_owner": "task"
     },
     "discarded-m-notify-cli": {
       "title": "[Discarded m-notify-cli] Send notifications from orch run and orch pr and add orch notify test",
       "kind": "discarded",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/475",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/475",
       "project_key": "G02",
       "completion_owner": "task"
     },
     "discarded-m-pr-fix": {
       "title": "[Discarded m-pr-fix] Push review fixes and clean merges to an open pull request",
       "kind": "discarded",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/476",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/476",
       "project_key": "G05",
       "completion_owner": "task"
     },
     "discarded-m-pr-fix-2": {
       "title": "[Discarded m-pr-fix-2] Push review fixes and clean merges to an open pull request",
       "kind": "discarded",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/477",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/477",
       "project_key": "G05",
       "completion_owner": "task"
     },
     "discarded-m11-cli": {
       "title": "[Discarded m11-cli] Connect render and orch watch to the command line",
       "kind": "discarded",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/478",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/478",
       "project_key": "G02",
       "completion_owner": "task"
     },
     "discarded-m14-cli": {
       "title": "[Discarded m14-cli] Wire the Claude Code hooks to orch hook",
       "kind": "discarded",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/479",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/479",
       "project_key": "G02",
       "completion_owner": "task"
     },
     "discarded-m14-guard-2": {
       "title": "[Discarded m14-guard-2] Make the pre-bash guard rules independent of option positions",
       "kind": "discarded",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/480",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/480",
       "project_key": "G02",
       "completion_owner": "task"
     },
     "discarded-m15-doctor": {
       "title": "[Discarded m15-doctor] Add doctor checks, dispatch pauses and stuck task kills",
       "kind": "discarded",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/481",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/481",
       "project_key": "G02",
       "completion_owner": "task"
     },
     "discarded-m15-pause": {
       "title": "[Discarded m15-pause] Add schema v5 with dispatch pauses and doctor check levels",
       "kind": "discarded",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/482",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/482",
       "project_key": "G02",
       "completion_owner": "task"
     },
     "discarded-m16-launch": {
       "title": "[Discarded m16-launch] Inject the hub main rules and agent definitions in orch open",
       "kind": "discarded",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/483",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/483",
       "project_key": "G03",
       "completion_owner": "task"
     },
     "h-github-tracking-policy": {
       "title": "Connect GitHub issue and project tracking to the main-agent policy",
       "kind": "harness",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/485",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/485",
       "project_key": "G05",
       "completion_owner": "harness",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/490",
+      "pr_url": "https://github.com/2muni-labs/rota/pull/490",
       "branch": "task/h-github-tracking-2"
     },
     "meas-track-api": {
       "title": "[측정] GitHub 이슈·Projects API 동작과 App 권한 측정",
       "kind": "measurement",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/491",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/491",
       "project_key": "G05",
       "completion_owner": "manual"
     },
     "m-track-store": {
       "title": "[track] state.db 추적 테이블과 대응표 가져오기",
       "kind": "task",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/492",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/492",
       "project_key": "G05",
       "completion_owner": "task"
     },
     "m-track-api": {
       "title": "[track] github.py 이슈·Projects 함수",
       "kind": "task",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/493",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/493",
       "project_key": "G05",
       "completion_owner": "task"
     },
     "m-track-sync": {
       "title": "[track] tracksync.py 동기화 엔진",
       "kind": "task",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/494",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/494",
       "project_key": "G05",
       "completion_owner": "task"
     },
     "m-track-cli": {
       "title": "[track] orch track 명령줄 연결",
       "kind": "task",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/495",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/495",
       "project_key": "G05",
       "completion_owner": "task"
     },
     "m-track-service": {
       "title": "[track] launchd orch.track 서비스와 doctor 점검",
       "kind": "task",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/496",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/496",
       "project_key": "G05",
       "completion_owner": "task"
     },
     "h-version-0160": {
       "title": "[하네스] v0.16.0 버전 올림",
       "kind": "harness",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/497",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/497",
       "project_key": "G05",
       "completion_owner": "harness",
       "branch": "task/h-version-0160",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/514"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/514"
     },
     "h-track-switch": {
       "title": "[하네스] 추적 절차를 orch track으로 전환",
       "kind": "harness",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/498",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/498",
       "project_key": "G05",
       "completion_owner": "harness",
       "branch": "task/h-track-switch",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/515"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/515"
     },
     "p3-gitops-separator": {
       "title": "[백로그] gitops task_changed_paths의 git log에 -- 구분자 추가",
       "kind": "backlog",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/499",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/499",
       "project_key": "G05",
       "completion_owner": "task"
     },
     "p3-update-pr-db-after-push": {
       "title": "[백로그] update_pull_request push 성공 뒤 DB 갱신 실패 처리",
       "kind": "backlog",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/500",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/500",
       "project_key": "G05",
       "completion_owner": "task"
     },
     "p3-compare-base-dot": {
       "title": "[백로그] github.compare()가 점으로 끝나는 base를 허용",
       "kind": "backlog",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/501",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/501",
       "project_key": "G05",
       "completion_owner": "task"
     },
     "h-test-kill-flaky": {
       "title": "[하네스] kill 테스트의 간헐 실패 수정",
       "kind": "harness",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/502",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/502",
       "project_key": "G05",
       "completion_owner": "harness",
       "branch": "task/h-test-kill-flaky",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/489"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/489"
     },
     "m-track-sync-2": {
       "title": "[track] tracksync.py 동기화 엔진 (재배분)",
       "kind": "task",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/505",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/505",
       "project_key": "G05",
       "completion_owner": "task"
     },
     "m-track-service-2": {
       "title": "[track] launchd orch.track 서비스와 doctor 점검 (재배분)",
       "kind": "task",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/511",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/511",
       "project_key": "G05",
       "completion_owner": "task"
     },
     "h-docs-priority": {
       "title": "[하네스] 우선도·의존 기록 규칙과 계획 파일 설계, 한국어 README",
       "kind": "harness",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/509",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/509",
       "project_key": "G05",
       "completion_owner": "harness",
       "branch": "task/h-docs-priority",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/518"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/518"
     },
     "m-plan-render": {
       "title": "[plan] 프로젝트별 계획 파일을 state.db에서 생성",
       "kind": "task",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/516",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/516",
       "project_key": "G05",
       "completion_owner": "task"
     },
     "h-version-0170": {
       "title": "[하네스] v0.17.0 버전 올림과 계획 파일 규칙",
       "kind": "harness",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/517",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/517",
       "project_key": "G05",
       "completion_owner": "harness",
       "branch": "task/h-version-0170",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/520"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/520"
     },
     "h-docs-wait-pr": {
       "title": "[하네스] 작업 없는 PR의 orch wait 설계와 gh 대기 규칙",
       "kind": "harness",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/521",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/521",
       "project_key": "G05",
       "completion_owner": "harness",
       "branch": "task/h-docs-wait-pr",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/525"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/525"
     },
     "m-wait-pr": {
       "title": "[wait] 작업 없는 PR을 기다리는 orch wait --pr",
       "kind": "task",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/522",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/522",
       "project_key": "G05",
       "completion_owner": "task"
     },
     "h-version-0180": {
       "title": "[하네스] v0.18.0 버전 올림과 하네스 PR 대기 절차 전환",
       "kind": "harness",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/523",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/523",
       "project_key": "G05",
       "completion_owner": "harness",
       "branch": "task/h-version-0180",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/528"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/528"
     },
     "h-docs-cu0": {
       "title": "[하네스] CU0 Codex 위임 정책 ADR과 설계 반영",
       "kind": "harness",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/524",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/524",
       "project_key": "G07",
       "completion_owner": "harness",
       "branch": "task/h-docs-cu0",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/527"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/527"
     },
     "h-cu0-baseline": {
       "title": "[하네스] CU0 기준선 기록과 측정 스크립트",
       "kind": "harness",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/529",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/529",
       "project_key": "G07",
       "completion_owner": "harness",
       "branch": "task/h-cu0-baseline",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/530"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/530"
     },
     "m-guard-wrapper": {
       "title": "[guard] mise exec 차단 누락과 감싸는 명령 오탐 수정, selfcheck 전환 확인",
       "kind": "task",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/531",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/531",
       "project_key": "G05",
       "completion_owner": "task"
     },
     "fl-m6": {
       "title": "[측정] FL-M6 Claude 차단 항목 자동 검사 방법과 사용량",
       "kind": "measurement",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/532",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/532",
       "project_key": "G05",
       "completion_owner": "manual"
     },
     "m-signature": {
       "title": "[selfcheck] OpenPGP 분리 서명 검증 signature.py",
       "kind": "task",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/533",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/533",
       "project_key": "G05",
       "completion_owner": "task"
     },
     "m-selfcheck-claude": {
       "title": "[selfcheck] Claude Code 후보 검증과 설치 준비",
       "kind": "task",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/534",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/534",
       "project_key": "G05",
       "completion_owner": "task"
     },
     "m-selfcheck-codex": {
       "title": "[selfcheck] Codex 전용 mise 설치 준비와 코드 서명 검증",
       "kind": "task",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/535",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/535",
       "project_key": "G05",
       "completion_owner": "task"
     },
     "m-selfcheck-cli": {
       "title": "[selfcheck] --apply·--rollback과 지금 버전 확인",
       "kind": "task",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/536",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/536",
       "project_key": "G05",
       "completion_owner": "task"
     },
     "h-version-0190": {
       "title": "[하네스] v0.19.0 버전 올림과 FL 묶음 문서 반영",
       "kind": "harness",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/537",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/537",
       "project_key": "G05",
       "completion_owner": "harness",
       "branch": "task/h-version-0190",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/544"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/544"
     },
     "fl-switch": {
       "title": "[운용] Claude Code 첫 selfcheck 전환과 Code Mode 설정",
       "kind": "manual",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/538",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/538",
       "project_key": "G05",
       "completion_owner": "manual"
     },
     "m-selfcheck-deny-edit": {
       "title": "[selfcheck] Edit 차단 검사가 실제 Edit 호출을 검사하도록 수정",
       "kind": "task",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/545",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/545",
       "project_key": "G05",
       "completion_owner": "task"
     },
     "h-version-0191": {
       "title": "[하네스] v0.19.1 버전 올림",
       "kind": "harness",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/546",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/546",
       "project_key": "G05",
       "completion_owner": "harness",
       "branch": "task/h-version-0191",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/548"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/548"
     },
     "fl-m7": {
       "title": "[측정] FL-M7 Codex 전용 mise 설치와 체크섬 검증 방법",
       "kind": "measurement",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/549",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/549",
       "project_key": "G05",
       "completion_owner": "manual"
     },
     "h-docs-agent-mise": {
       "title": "[하네스] orch 전용 mise 디렉터리 이름 변경과 FL-M7 반영",
       "kind": "harness",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/550",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/550",
       "project_key": "G05",
       "completion_owner": "harness",
       "branch": "task/h-docs-agent-mise",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/551"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/551"
     },
     "m-selfcheck-codex-cli": {
       "title": "Codex selfcheck를 명령, orch open, doctor에 연결",
       "kind": "task",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/553",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/553",
       "project_key": "G05",
       "completion_owner": "task"
     },
     "h-version-0200": {
       "title": "[하네스] v0.20.0 버전 올림과 Codex selfcheck 문서 반영",
       "kind": "harness",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/555",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/555",
       "project_key": "G05",
       "completion_owner": "harness",
       "branch": "task/h-version-0200",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/556"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/556"
     },
     "h-version-0210": {
       "title": "[하네스] v0.21.0 버전 올림과 M17 문서 반영",
       "kind": "harness",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/561",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/561",
       "project_key": "G05",
       "completion_owner": "harness",
       "branch": "task/h-version-0210",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/562"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/562"
     },
     "h-version-0220": {
       "title": "[하네스] v0.22.0 버전 올림과 M18 테스트 묶음 정의",
       "kind": "harness",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/569",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/569",
       "project_key": "G05",
       "completion_owner": "harness",
       "branch": "task/h-version-0220",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/570"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/570"
     },
     "h-test-fixture": {
       "title": "[하네스] 테스트 git 저장소 fixture 재사용으로 setup 시간 줄이기",
       "kind": "backlog",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/571",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/571",
       "project_key": "G02",
       "completion_owner": "manual"
     },
     "cx-measure": {
       "title": "[측정] Codex 프로필 안의 ~/.codex 쓰기 경로, 프록시 접속 호스트, 명령 실행 이벤트",
       "kind": "measurement",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/573",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/573",
       "project_key": "G05",
       "completion_owner": "manual"
     },
     "h-docs-codex-sandbox": {
       "title": "[하네스] Codex 프록시 모듈 안전 장치 경로 등록과 Codex 샌드박스 설계 반영",
       "kind": "harness",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/574",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/574",
       "project_key": "G05",
       "completion_owner": "harness",
       "branch": "task/h-docs-codex-sandbox",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/578"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/578"
     },
     "m-selfcheck-codex-checks": {
       "title": "Codex selfcheck에 S-M2·S-M2b 검사와 후보 검증 경로 추가",
       "kind": "task",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/575",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/575",
       "project_key": "G05",
       "completion_owner": "task"
     },
     "m-selfcheck-codex-switch": {
       "title": "Codex selfcheck 전환과 되돌리기(--apply/--rollback codex)",
       "kind": "task",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/576",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/576",
       "project_key": "G05",
       "completion_owner": "task"
     },
     "h-version-0230": {
       "title": "[하네스] v0.23.0 버전 올림과 Codex 전환 문서 반영",
       "kind": "harness",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/577",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/577",
       "project_key": "G05",
       "completion_owner": "harness",
       "branch": "task/h-version-0230",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/585"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/585"
     },
     "h-version-0240": {
       "title": "[하네스] v0.24.0 버전 올림과 orch explore 메인 규칙 반영",
       "kind": "harness",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/586",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/586",
       "project_key": "G05",
       "completion_owner": "harness",
       "branch": "task/h-version-0240",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/589"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/589"
     },
     "h-docs-m19": {
       "title": "[하네스] M19 나머지 결정 기록과 versions·roadmap·events 출력 스키마",
       "kind": "harness",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/590",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/590",
       "project_key": "G05",
       "completion_owner": "harness",
       "branch": "task/h-docs-m19",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/593"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/593"
     },
     "h-version-0250": {
       "title": "[하네스] v0.25.0 버전 올림과 M19 문서 반영",
       "kind": "harness",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/591",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/591",
       "project_key": "G05",
       "completion_owner": "harness",
       "branch": "task/h-version-0250",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/599"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/599"
     },
     "h-input-wait-hooks": {
       "title": "[하네스] 입력 대기 기록 훅 등록",
       "kind": "harness",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/592",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/592",
       "project_key": "G05",
       "completion_owner": "harness",
       "branch": "task/h-input-wait-hooks",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/600"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/600"
     },
     "h-docs-p5a-start": {
       "title": "[하네스] 5a 1주 무인 운용 시작 기록",
       "kind": "harness",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/601",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/601",
       "project_key": "G05",
       "completion_owner": "harness",
       "branch": "task/h-docs-p5a-start",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/603"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/603"
     },
     "h-docs-p5a-done": {
       "title": "[하네스] 5a 1주 무인 운용 결과 기록",
       "kind": "harness",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/602",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/602",
       "project_key": "G05",
       "completion_owner": "harness",
       "branch": "task/h-docs-p5a-done"
@@ -3022,654 +3022,654 @@
     "p2-explore-robust": {
       "title": "[백로그] orch explore 답 검사·슬롯 잠금 예외 처리",
       "kind": "backlog",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/604",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/604",
       "project_key": "G05",
       "completion_owner": "task"
     },
     "p2-latest-https": {
       "title": "[백로그] latest 최신 버전 조회의 리다이렉트·버전 형식·시간 상한",
       "kind": "backlog",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/605",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/605",
       "project_key": "G05",
       "completion_owner": "task"
     },
     "h-version-0251": {
       "title": "[하네스] v0.25.1 버전 올리기",
       "kind": "harness",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/610",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/610",
       "project_key": "G05",
       "completion_owner": "harness",
       "branch": "task/h-version-0251",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/614"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/614"
     },
     "p2-latest-read1": {
       "title": "[백로그] latest 조회 본문을 read1로 읽어 전체 시간 상한 보장",
       "kind": "backlog",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/611",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/611",
       "project_key": "G05",
       "completion_owner": "task"
     },
     "p3-explore-cleanup": {
       "title": "[백로그] orch explore 슬롯 정리 위치와 답 저장 fsync",
       "kind": "backlog",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/612",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/612",
       "project_key": "G05",
       "completion_owner": "task"
     },
     "h-docs-doctor-stale": {
       "title": "[하네스] doctor 미실행 표시 설계",
       "kind": "harness",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/613",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/613",
       "project_key": "G05",
       "completion_owner": "harness",
       "branch": "task/h-docs-doctor-stale",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/615"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/615"
     },
     "h-version-0252": {
       "title": "[하네스] v0.25.2 버전 PR",
       "kind": "harness",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/620",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/620",
       "project_key": "G05",
       "completion_owner": "harness",
       "branch": "task/h-version-0252",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/621"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/621"
     },
     "h-docs-agent-models": {
       "title": "[하네스] 에이전트 모델 최신 추종 설계 (ADR 0032)",
       "kind": "harness",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/622",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/622",
       "project_key": "G05",
       "completion_owner": "harness",
       "branch": "task/h-docs-agent-models",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/627"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/627"
     },
     "agent-codex-model": {
       "title": "Codex selfcheck에서 최우선 모델 선택·기록·롤백",
       "kind": "task",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/623",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/623",
       "project_key": "G05",
       "completion_owner": "task"
     },
     "agent-claude-alias": {
       "title": "Claude 등급 별칭과 해석된 모델 ID 기록",
       "kind": "task",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/624",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/624",
       "project_key": "G05",
       "completion_owner": "task"
     },
     "agent-model-use": {
       "title": "기록된 Codex 모델을 지시서 검사와 리뷰에 사용",
       "kind": "task",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/625",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/625",
       "project_key": "G05",
       "completion_owner": "task"
     },
     "h-version-0260": {
       "title": "[하네스] v0.26.0 버전 PR과 모델 전환",
       "kind": "harness",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/626",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/626",
       "project_key": "G05",
       "completion_owner": "harness",
       "branch": "task/h-version-0260",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/631"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/631"
     },
     "pr-setup-after-rebase": {
       "title": "[5a] orch pr·update가 rebase 뒤 setup을 다시 실행",
       "kind": "task",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/632",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/632",
       "project_key": "G05",
       "completion_owner": "task"
     },
     "pr-adopt": {
       "title": "[5a] orch pr이 5xx 중 만들어진 PR을 찾아 기록",
       "kind": "task",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/633",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/633",
       "project_key": "G05",
       "completion_owner": "task"
     },
     "h-version-0261": {
       "title": "[하네스] v0.26.1 버전 PR과 에이전트 버전 전환",
       "kind": "harness",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/634",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/634",
       "project_key": "G05",
       "completion_owner": "harness",
       "branch": "task/h-version-0261",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/637"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/637"
     },
     "runner-denial-trim": {
       "title": "[5a] 프록시 거부 메모가 결과 700자 한도를 넘지 않게",
       "kind": "task",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/638",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/638",
       "project_key": "G05",
       "completion_owner": "task"
     },
     "proxy-busy-503": {
       "title": "[5a] 프록시가 연결 한도 초과 시 바로 503 응답",
       "kind": "task",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/639",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/639",
       "project_key": "G05",
       "completion_owner": "task"
     },
     "h-test-adopt-label": {
       "title": "[하네스] PR 채택 중 라벨 실패 테스트 보강",
       "kind": "harness",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/640",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/640",
       "project_key": "G05",
       "completion_owner": "harness",
       "branch": "task/h-test-adopt-label",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/643"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/643"
     },
     "h-version-0262": {
       "title": "[하네스] v0.26.2 버전 PR",
       "kind": "harness",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/641",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/641",
       "project_key": "G05",
       "completion_owner": "harness",
       "branch": "task/h-version-0262",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/645"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/645"
     },
     "runner-lane-cause": {
       "title": "[백로그] runner lane B 준비 실패에서 LaneError 원인 보존",
       "kind": "backlog",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/646",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/646",
       "project_key": "G05",
       "completion_owner": "task"
     },
     "summary-doctor-robust": {
       "title": "[백로그] 세션 시작 요약의 doctor 줄 계산 격리",
       "kind": "backlog",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/647",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/647",
       "project_key": "G05",
       "completion_owner": "task"
     },
     "h-version-0263": {
       "title": "[하네스] v0.26.3 버전 PR",
       "kind": "harness",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/648",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/648",
       "project_key": "G05",
       "completion_owner": "harness",
       "branch": "task/h-version-0263",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/651"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/651"
     },
     "tracksync-record-error": {
       "title": "[백로그] tracksync 기록별 TrackingError 격리",
       "kind": "backlog",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/652",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/652",
       "project_key": "G05",
       "completion_owner": "task"
     },
     "fulltest-target-isolation": {
       "title": "[백로그] fulltest --all 대상별 예외 격리",
       "kind": "backlog",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/653",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/653",
       "project_key": "G05",
       "completion_owner": "task"
     },
     "versions-flake": {
       "title": "[하네스] versions CLI 테스트가 전체 스위트 동시 실행 중 실패",
       "kind": "backlog",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/654",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/654",
       "project_key": "G05",
       "completion_owner": "harness",
       "branch": "task/h-test-versions-flake",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/667"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/667"
     },
     "tracksync-harness-pr": {
       "title": "[백로그] 하네스 기록의 PR을 브랜치로 찾지 않음",
       "kind": "backlog",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/655",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/655",
       "project_key": "G05",
       "completion_owner": "task"
     },
     "selfcheck-switch-restore": {
       "title": "[백로그] selfcheck 전환의 링크 복원·정리 예외 처리와 Codex 초기화 회귀 테스트",
       "kind": "backlog",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/656",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/656",
       "project_key": "G05",
       "completion_owner": "task"
     },
     "guard-sudo-shell": {
       "title": "[백로그] guard가 sudo -s/-i의 셸 문자열을 다시 판정하지 않음",
       "kind": "backlog",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/657",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/657",
       "project_key": "G05",
       "completion_owner": "task"
     },
     "latest-total-timeout": {
       "title": "[백로그] latest 조회의 전체 시간 제한이 연결 단계에 적용되지 않음",
       "kind": "backlog",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/658",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/658",
       "project_key": "G05",
       "completion_owner": "task"
     },
     "codex-sandbox-test-gaps": {
       "title": "[백로그] 프록시·레인 B·Codex 프로필·Codex 리뷰 정리 테스트 공백",
       "kind": "backlog",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/659",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/659",
       "project_key": "G05",
       "completion_owner": "manual"
     },
     "review-p3-followups": {
       "title": "[백로그] 리뷰 후속 P3 묶음 (waiter, signature, doctor, pr adopt, testselect, explore)",
       "kind": "backlog",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/660",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/660",
       "project_key": "G05",
       "completion_owner": "harness",
       "branch": "task/h-test-p3-followups",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/734"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/734"
     },
     "runner-safety-path": {
       "title": "[결정] runner.py를 safety_paths에 넣을지와 orch-reviewer의 읽기 범위",
       "kind": "measurement",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/661",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/661",
       "project_key": "G05",
       "completion_owner": "harness",
       "branch": "task/h-runner-safety",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/678"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/678"
     },
     "h-docs-redact-encoded": {
       "title": "[하네스] redact 인코딩 경로 검사 범위 설계 반영",
       "kind": "backlog",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/662",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/662",
       "project_key": "G01",
       "completion_owner": "harness",
       "branch": "task/h-docs-redact-encoded",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/666"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/666"
     },
     "h-version-0264": {
       "title": "[하네스] v0.26.4 버전 PR",
       "kind": "harness",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/669",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/669",
       "project_key": "G05",
       "completion_owner": "harness",
       "branch": "task/h-version-0264",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/670"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/670"
     },
     "h-test-guard-sudo": {
       "title": "[하네스] guard sudo 셸 모드 테스트 보강",
       "kind": "harness",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/674",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/674",
       "project_key": "G05",
       "completion_owner": "harness",
       "branch": "task/h-test-guard-sudo",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/676"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/676"
     },
     "h-version-0265": {
       "title": "[하네스] v0.26.5 버전 PR",
       "kind": "harness",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/675",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/675",
       "project_key": "G05",
       "completion_owner": "harness",
       "branch": "task/h-version-0265",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/677"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/677"
     },
     "h-docs-autorelease": {
       "title": "[하네스] 릴리스·설치·세션 재개 자동화 설계 문서",
       "kind": "harness",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/679",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/679",
       "project_key": "G05",
       "completion_owner": "harness",
       "branch": "task/h-docs-autorelease",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/685"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/685"
     },
     "release-workflow": {
       "title": "[운영] release 워크플로와 v* 태그 ruleset 설정",
       "kind": "harness",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/680",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/680",
       "project_key": "G05",
       "completion_owner": "harness",
       "branch": "task/h-release-workflow",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/686"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/686"
     },
     "upgrade-command": {
       "title": "orch upgrade로 새 태그 자동 설치",
       "kind": "task",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/681",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/681",
       "project_key": "G05",
       "completion_owner": "task"
     },
     "upgrade-agent": {
       "title": "orch.upgrade launchd 에이전트로 유휴 시 자동 설치",
       "kind": "task",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/682",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/682",
       "project_key": "G05",
       "completion_owner": "task"
     },
     "open-resume": {
       "title": "handoff 인계 파일과 orch open --resume",
       "kind": "task",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/683",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/683",
       "project_key": "G05",
       "completion_owner": "task"
     },
     "h-version-0270": {
       "title": "[하네스] v0.27.0 버전 PR",
       "kind": "harness",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/684",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/684",
       "project_key": "G05",
       "completion_owner": "harness",
       "branch": "task/h-version-0270",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/692"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/692"
     },
     "h-upgrade-paths": {
       "title": "[하네스] upgrade.py를 안전 경로와 ops 시험 그룹에 추가",
       "kind": "harness",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/687",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/687",
       "project_key": "G05",
       "completion_owner": "harness",
       "branch": "task/h-upgrade-paths",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/688"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/688"
     },
     "h-docs-bundle-restart": {
       "title": "[하네스] 묶음 단위 세션 자동 재시작 설계와 ADR 0034",
       "kind": "harness",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/693",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/693",
       "project_key": "G05",
       "completion_owner": "harness",
       "branch": "task/h-docs-bundle-restart",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/698"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/698"
     },
     "resume-confirm": {
       "title": "재개된 메인 세션의 시작 차단 해소와 시작 확인",
       "kind": "task",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/694",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/694",
       "project_key": "G05",
       "completion_owner": "task"
     },
     "bundle-end": {
       "title": "묶음 종료 신호로 메인 세션 자동 재시작",
       "kind": "task",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/695",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/695",
       "project_key": "G05",
       "completion_owner": "task"
     },
     "h-version-0280": {
       "title": "[하네스] v0.28.0 버전 PR",
       "kind": "harness",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/696",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/696",
       "project_key": "G05",
       "completion_owner": "harness",
       "branch": "task/h-version-0280",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/702"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/702"
     },
     "bundle-restart-accept": {
       "title": "[운용] 묶음 종료 자동 재시작 수용 실측",
       "kind": "manual",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/697",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/697",
       "project_key": "G05",
       "completion_owner": "manual"
     },
     "pr-adopt-case": {
       "title": "orch pr adopt의 PR URL 저장소 비교가 대소문자를 구분함",
       "kind": "backlog",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/706",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/706",
       "project_key": "G05",
       "completion_owner": "task"
     },
     "open-resume-busy": {
       "title": "orch open --resume의 busy 거부를 에이전트 점검 앞으로",
       "kind": "backlog",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/707",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/707",
       "project_key": "G05",
       "completion_owner": "task"
     },
     "h-docs-backlog-1201": {
       "title": "[하네스] 백로그 정리 묶음 설계 문서",
       "kind": "harness",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/708",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/708",
       "project_key": "G05",
       "completion_owner": "harness",
       "branch": "task/h-docs-backlog-1201",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/709"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/709"
     },
     "review-followups-1201": {
       "title": "[백로그] 백로그 정리 묶음 리뷰 후속 테스트 공백",
       "kind": "backlog",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/714",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/714",
       "project_key": "G05",
       "completion_owner": "manual"
     },
     "h-version-0281": {
       "title": "[하네스] v0.28.1 버전 PR",
       "kind": "harness",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/715",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/715",
       "project_key": "G05",
       "completion_owner": "harness",
       "branch": "task/h-version-0281",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/716"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/716"
     },
     "h-test-backlog-1202": {
       "title": "[하네스] 백로그 테스트 보강(#714, B12)",
       "kind": "harness",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/717",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/717",
       "project_key": "G05",
       "completion_owner": "harness",
       "branch": "task/h-test-backlog-1202",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/718"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/718"
     },
     "handoff-done-message": {
       "title": "[백로그] orch handoff done 거부 출력에 이유(message)가 없음",
       "kind": "backlog",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/719",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/719",
       "project_key": "G05",
       "completion_owner": "task"
     },
     "h-docs-review-coverage": {
       "title": "[하네스] 리뷰 확인 범위 설계 문서(#703)",
       "kind": "harness",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/720",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/720",
       "project_key": "G05",
       "completion_owner": "harness",
       "branch": "task/h-docs-review-coverage",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/722"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/722"
     },
     "h-version-0290": {
       "title": "[하네스] v0.29.0 버전 PR",
       "kind": "harness",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/721",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/721",
       "project_key": "G05",
       "completion_owner": "harness",
       "branch": "task/h-version-0290",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/728"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/728"
     },
     "review-shallow-pass": {
       "title": "orch-reviewer가 안전 경로 diff에 얕은 PASS를 다시 냄",
       "kind": "backlog",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/703",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/703",
       "project_key": "G05",
       "completion_owner": "task"
     },
     "h-docs-ci-runner": {
       "title": "[하네스] 러너 미배정 취소의 대기 설계 문서",
       "kind": "harness",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/723",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/723",
       "project_key": "G05",
       "completion_owner": "harness",
       "branch": "task/h-docs-ci-runner",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/725"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/725"
     },
     "wait-runner-unacquired": {
       "title": "orch wait가 러너 미배정으로 취소된 체크를 실패로 끝냄",
       "kind": "backlog",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/724",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/724",
       "project_key": "G05",
       "completion_owner": "task"
     },
     "h-docs-p4-carryover": {
       "title": "[하네스] Phase 4에서 넘긴 항목의 결정 기록",
       "kind": "harness",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/729",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/729",
       "project_key": "G04",
       "completion_owner": "harness",
       "branch": "task/h-docs-p4-carryover",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/730"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/730"
     },
     "h-version-0291": {
       "title": "[하네스] v0.29.1 버전 PR",
       "kind": "harness",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/735",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/735",
       "project_key": "G05",
       "completion_owner": "harness",
       "branch": "task/h-version-0291",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/736"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/736"
     },
     "h-ci-ubuntu": {
       "title": "[하네스] 필수 ci를 우분투 러너로 이전",
       "kind": "harness",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/741",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/741",
       "project_key": "G02",
       "completion_owner": "manual"
     },
     "h-version-0292": {
       "title": "[하네스] v0.29.2 버전 PR",
       "kind": "harness",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/744",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/744",
       "project_key": "G02",
       "completion_owner": "harness",
       "branch": "task/h-version-0292",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/745"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/745"
     },
     "h-docs-cu-cut": {
       "title": "[하네스] CU3~CU6 취소를 설계 문서에 반영",
       "kind": "harness",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/746",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/746",
       "project_key": "G07",
       "completion_owner": "harness",
       "branch": "task/h-docs-cu-cut",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/747"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/747"
     },
     "h-test-linux": {
       "title": "[하네스] 리눅스에서 실패하는 테스트 수정",
       "kind": "harness",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/749",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/749",
       "project_key": "G02",
       "completion_owner": "harness",
       "branch": "task/h-test-linux",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/750"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/750"
     },
     "gap-cut-records": {
       "title": "닫은 '하지 않음' 이슈의 기록이 계획 파일에 열린 기록으로 남음",
       "kind": "new",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/752",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/752",
       "project_key": "G02",
       "completion_owner": "task"
     },
     "gap-user-pr-merge": {
       "title": "사용자 계정 PR의 머지 경로를 머지 정책과 orch wait에 반영",
       "kind": "new",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/753",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/753",
       "project_key": "G02",
       "completion_owner": "task"
     },
     "h-docs-g02-gaps": {
       "title": "[하네스] 기록 취소와 사용자 계정 PR 머지 경로를 설계 문서에 반영",
       "kind": "harness",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/755",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/755",
       "project_key": "G02",
       "completion_owner": "harness",
       "branch": "task/h-docs-g02-gaps",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/756"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/756"
     },
     "h-version-0300": {
       "title": "[하네스] orch 0.30.0 버전 올림",
       "kind": "harness",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/759",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/759",
       "project_key": "G02",
       "completion_owner": "harness",
       "branch": "task/h-version-0300",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/760"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/760"
     },
     "h-docs-cu2": {
       "title": "[하네스] CU2 초안·실패 조사 설계(ADR 0040)와 답 스키마",
       "kind": "harness",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/761",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/761",
       "project_key": "G07",
       "completion_owner": "harness",
       "branch": "task/h-docs-cu2",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/764"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/764"
     },
     "cu2-explore-forms": {
       "title": "orch explore --form으로 지시서 초안과 실패 조사 답 받기",
       "kind": "new",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/762",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/762",
       "project_key": "G07",
       "completion_owner": "task"
     },
     "h-version-0310": {
       "title": "[하네스] orch 0.31.0 버전 올림",
       "kind": "harness",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/763",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/763",
       "project_key": "G07",
       "completion_owner": "harness",
       "branch": "task/h-version-0310",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/766"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/766"
     },
     "h-test-explore-prompt": {
       "title": "[하네스] explore 기본 프롬프트 고정 문자열 테스트",
       "kind": "harness",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/767",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/767",
       "project_key": "G07",
       "completion_owner": "harness",
       "branch": "task/h-test-explore-prompt",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/768"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/768"
     },
     "dots-cycle": {
       "title": "[Dots] 접수·검토·보고 순환 연계",
       "kind": "aggregate",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/769",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/769",
       "project_key": "G09",
       "completion_owner": "aggregate"
     },
     "dots-measure": {
       "title": "[Dots] GitHub 연결 권한·행위자·알림 측정",
       "kind": "measurement",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/770",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/770",
       "project_key": "G09",
       "completion_owner": "manual"
     },
     "h-approve-app-actor": {
       "title": "[하네스] user-approved 라벨의 앱 경유 이벤트 거부",
       "kind": "harness",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/771",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/771",
       "project_key": "G09",
       "completion_owner": "harness",
       "branch": "task/h-approve-app-actor",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/776"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/776"
     },
     "h-docs-dots": {
       "title": "[하네스] Dots 접수 순환 문서·라벨·지시문",
       "kind": "harness",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/772",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/772",
       "project_key": "G09",
       "completion_owner": "harness",
       "branch": "task/h-docs-dots",
-      "pr_url": "https://github.com/2muni-labs/orchestrator/pull/778"
+      "pr_url": "https://github.com/2muni-labs/rota/pull/778"
     },
     "dots-review-task": {
       "title": "[Dots] 접수 검토 예약 작업 생성",
       "kind": "manual",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/773",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/773",
       "project_key": "G09",
       "completion_owner": "manual"
     },
     "dots-pilot": {
       "title": "[Dots] 접수 순환 시범 3회와 수락",
       "kind": "measurement",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/774",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/774",
       "project_key": "G09",
       "completion_owner": "manual"
     },
     "plan-rename-rota": {
       "title": "[계획] 프로젝트명 Rota로 단계적 개명",
       "kind": "manual",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/777",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/777",
       "project_key": "G08",
       "completion_owner": "manual"
     },
     "h-seed-g09": {
       "title": "[하네스] 작업 기록 seed에 G09와 최근 기록 반영",
       "kind": "harness",
-      "issue_url": "https://github.com/2muni-labs/orchestrator/issues/779",
+      "issue_url": "https://github.com/2muni-labs/rota/issues/779",
       "project_key": "G09",
       "completion_owner": "harness",
       "branch": "task/h-seed-g09"

@@ -1,4 +1,4 @@
-"""G2_PRE_PR and orch update run the selected test groups (m-p5-test-select-gate)."""
+"""G2_PRE_PR and rota update run the selected test groups (m-p5-test-select-gate)."""
 # ruff: noqa: F811 - fixtures imported from test_prflow are used as parameters
 
 import sqlite3
@@ -6,10 +6,10 @@ from pathlib import Path
 
 import pytest
 
-from orch import store
-from orch.config import SelectConfig, SelectGroup, Target
-from orch.models import Gate, Grade, TaskState
-from orch.results import write_review
+from rota import store
+from rota.config import SelectConfig, SelectGroup, Target
+from rota.models import Gate, Grade, TaskState
+from rota.results import write_review
 from test_prflow import (  # noqa: F401 - fixtures used by name
     TASK,
     FakeGitHub,

@@ -2,21 +2,21 @@
 
 # Hub rules for the main agent
 
-`orch open` injects the main agent rules for every target from `config/main.md`. This
+`rota open` injects the main agent rules for every target from `config/main.md`. This
 file adds only the rules for a session whose target is the hub itself. A rule that
 applies to every target goes in `config/main.md`, not here. `R` below stands for
-`~/.orch/orchestrator`.
+`~/.rota/rota`.
 
 ## Escape hatch session
 
-- An escape hatch session is `claude` started in the hub without `orch open`. It gets
+- An escape hatch session is `claude` started in the hub without `rota open`. It gets
   no hooks, no injected main rules and no injected agent definitions. Use one only to
-  repair broken hooks or a broken `orch open`, and only when the user says this is
-  one. It skips the `orch open` check at session start.
-- `.claude/settings.local.json` in the hub clone, ignored by git, sets `ORCH_HUB` and
-  `ORCH_TARGET` only so that an escape hatch session can still run `orch`. The user
+  repair broken hooks or a broken `rota open`, and only when the user says this is
+  one. It skips the `rota open` check at session start.
+- `.claude/settings.local.json` in the hub clone, ignored by git, sets `ROTA_HUB` and
+  `ROTA_TARGET` only so that an escape hatch session can still run `rota`. The user
   settings (`~/.claude/settings.json`) set `permissions.additionalDirectories` to
-  `["~/.orch/orchestrator"]`, so it can also read `R`.
+  `["~/.rota/rota"]`, so it can also read `R`.
 
 ## Merge policy
 
@@ -32,25 +32,25 @@ what is specific to the hub.
   on macOS and fails on any skip. It is not a required check, because a macOS
   runner can go unassigned: a `ci-macos` failure does not block a merge, but read
   its log and fix it, after the merge if need be. When a task pull request changes
-  `src/orch/sandbox.py` or `src/orch/gate.py`, also run step 4 of the sandboxed
+  `src/rota/sandbox.py` or `src/rota/gate.py`, also run step 4 of the sandboxed
   checks below on its worktree and report the result.
 - The bot has no `workflows` permission, so every workflow change is a pull request
   the user opened. The Merge policy of `config/main.md` covers it: the user merges
   it personally and its `Merge by` is `user` (ADR 0039).
 - A harness pull request has no task, so it gets no `user_check` and no
   `needs_review` notification. Its label is always `verify-deep`: after it is open,
-  run `orch wait --pr <number> --merged` in a background shell, which adds the label
-  once the `ci` check passes (ADR 0026, orch v0.18.0 and later). Check its changed
+  run `rota wait --pr <number> --merged` in a background shell, which adds the label
+  once the `ci` check passes (ADR 0026, rota v0.18.0 and later). Check its changed
   files against the hub target's `safety_paths` in `targets.toml` and mark them in
   the table. The list includes `targets.toml` itself.
 
 ## Harness pull requests
 
-- `orch` refuses a `modify` that reaches a shared file, so a pull request changing one
-  is a harness pull request you write yourself, outside `orch`: create the worktree
+- `rota` refuses a `modify` that reaches a shared file, so a pull request changing one
+  is a harness pull request you write yourself, outside `rota`: create the worktree
   with `git worktree add R/worktrees/<id> -b task/<id> origin/main`, run
   `uv sync --frozen`, push with `git push -u origin task/<id>`, and open it with `gh`.
-  Wait for it with `orch wait --pr <number> --merged` and act on its `outcome`:
+  Wait for it with `rota wait --pr <number> --merged` and act on its `outcome`:
   `merged` ends the wait; `closed` is reported; for `checks_failed` and
   `changes_requested`, fix in the worktree, push and wait again; for `behind`, merge
   `origin/main` into the branch, push normally and wait again. After the merge,
@@ -66,7 +66,7 @@ The sandboxed checks in `config/main.md` take this form in the hub:
 
 1. Run `uv sync --frozen` in the worktree first, outside the sandbox. The profile
    denies writes under `.venv`.
-2. `orch sandbox run --dir <worktree> -- .venv/bin/python -m pytest -rs`, then the
+2. `rota sandbox run --dir <worktree> -- .venv/bin/python -m pytest -rs`, then the
    same with `.venv/bin/python -m ruff check .` and
    `.venv/bin/python -m ruff format --check .`. Each must print `ok` true.
 3. Read the pytest log at `log_path`. Every `SKIPPED` line must name
@@ -88,7 +88,7 @@ outside the sandbox, before that code merges.
   bindings were seeded from `docs/github-tracking.json`, which records the existing
   eight groups and their issues, and imported into `state.db` on the first sync
   (2026-11-18). Projects #3 (oldest group) and #2 (Codex work) are reused.
-- A harness pull request has a tracking issue even though it has no orch task. Its
+- A harness pull request has a tracking issue even though it has no rota task. Its
   record names the `task/<id>` branch, and once the pull request is open, its
   `pr_url`, so the sync can close the issue when the pull request merges.
 - Update the reviewed seed only through a pull request, when recovery data or group
@@ -98,8 +98,8 @@ outside the sandbox, before that code merges.
 ## Dots intake
 
 Requests from the user's ChatGPT Dots arrive as issues in the private intake
-repository `2muni-labs/rota-inbox` (ADR 0042). It is not an orch target: it is not
-in `targets.toml`, and `orch track sync` never writes to it.
+repository `2muni-labs/rota-inbox` (ADR 0042). It is not an rota target: it is not
+in `targets.toml`, and `rota track sync` never writes to it.
 
 - Dots's GitHub App (`chatgpt-codex-connector`) is installed on `rota-inbox` only.
   If it is ever found installed on this repository, report it to the user and stop
@@ -122,9 +122,9 @@ in `targets.toml`, and `orch track sync` never writes to it.
 - Use the App bot with `-R 2muni-labs/rota-inbox` for every call, and write
   comment bodies as scratchpad files, as in GitHub authentication.
 
-## Releases and the installed orch
+## Releases and the installed rota
 
-- After step 9, update the hub clone's `main` to `origin/main`. `orch open` reads the
+- After step 9, update the hub clone's `main` to `origin/main`. `rota open` reads the
   main rules and agent definitions from the hub clone.
 - Changed code runs only after a merge, a new tag and an install (ADR 0033).
 - Tags: from the v0.27.0 version pull request on, the `release` workflow creates
@@ -132,15 +132,15 @@ in `targets.toml`, and `orch track sync` never writes to it.
   delete a tag, and never ask the user for one. The `release tags` ruleset refuses
   moving and deleting a tag; it cannot refuse creating one, so this rule is what
   keeps the bot from it. If the workflow fails, report it with the run link.
-- Install: from v0.27.0 on, `orch.upgrade` runs `orch upgrade --auto` every 10
-  minutes; read its result in `~/.orch/upgrade.json` and `~/.orch/service/orch.upgrade.log`.
+- Install: from v0.27.0 on, `rota.upgrade` runs `rota upgrade --auto` every 10
+  minutes; read its result in `~/.rota/upgrade.json` and `~/.rota/service/rota.upgrade.log`.
   Never run `uv tool install` yourself. The one exception is the v0.27.0 bootstrap,
-  which has no `orch upgrade` yet: confirm that `orch status` shows no running task,
-  back up `~/.orch/state.db` with `sqlite3 ~/.orch/state.db ".backup <file>"`, run
-  `uv tool install --reinstall "orch @ git+file://$ORCH_HUB@v0.27.0"` (the `@<tag>`
-  form; uv 0.13.4 ignores `?rev=`), then `orch service install`. A plain `cp` misses
+  which has no `rota upgrade` yet: confirm that `rota status` shows no running task,
+  back up `~/.rota/state.db` with `sqlite3 ~/.rota/state.db ".backup <file>"`, run
+  `uv tool install --reinstall "rota @ git+file://$ROTA_HUB@v0.27.0"` (the `@<tag>`
+  form; uv 0.13.4 ignores `?rev=`), then `rota service install`. A plain `cp` misses
   the write-ahead log and leaves a stale copy.
-- `orch run` runs the agents by the absolute paths in `~/.orch/config`, not through
+- `rota run` runs the agents by the absolute paths in `~/.rota/config`, not through
   `PATH` or a mise shim, because a shim follows the current directory's mise
   settings. The usage limit check reads only the current run's log.
 
@@ -157,10 +157,10 @@ in `targets.toml`, and `orch track sync` never writes to it.
   `pyproject.toml`, because test modules import each other by bare name, and into
   `targets.toml` as a test group and an `import_roots` entry, so that G2 can select
   it. A new module goes into its group's `sources`.
-- The `orch` fixture in `tests/cli/test_cli.py` writes back what it reads from
+- The `rota` fixture in `tests/cli/test_cli.py` writes back what it reads from
   `capsys` (`sys.stderr.write(captured.err)`), so a test can still assert on the
   capture (m-notify-cli).
-- Call state-changing `orch` commands in tests through the `orch` fixture in
+- Call state-changing `rota` commands in tests through the `rota` fixture in
   `tests/cli/test_cli.py` or the integration `Sandbox`. Both check the transition
   with `models.can_transition` before the call (`tests/transitions.py`). Mark a call
   that expects a refusal, or whose command is replaced with a fake,
@@ -177,7 +177,7 @@ in `targets.toml`, and `orch track sync` never writes to it.
 
 - `scripts/guard_regress.py` checks guard for false positives against your local
   transcripts. Run a branch's guard with the worktree's `.venv/bin/python`, and the
-  installed guard with the installed orch tool's Python from the hub clone.
+  installed guard with the installed rota tool's Python from the hub clone.
 - Only the number summary (total, unique, allow, deny, ask, false positives, deny
   count per reason) leaves this machine. Never put `--show` output in a commit
   message, pull request body or report.

@@ -1,4 +1,4 @@
-"""config/settings.json: the hooks and deny rules that orch open injects.
+"""config/settings.json: the hooks and deny rules that rota open injects.
 
 Claude Code 2.1.319 blocks a PreToolUse tool call only on exit code 2, or on
 exit code 0 with a deny decision. Any other exit code, a crash, a missing
@@ -31,11 +31,11 @@ def commands(event: str) -> list[str]:
     ]
 
 
-def test_the_hooks_call_orch_hook() -> None:
-    assert commands("SessionStart") == ["orch hook session-start"]
-    assert commands("PreToolUse") == ["orch hook pre-bash || exit 2"]
-    assert commands("SubagentStop") == ["orch hook subagent-stop"]
-    assert commands("Notification") == ["orch hook notification"]
+def test_the_hooks_call_rota_hook() -> None:
+    assert commands("SessionStart") == ["rota hook session-start"]
+    assert commands("PreToolUse") == ["rota hook pre-bash || exit 2"]
+    assert commands("SubagentStop") == ["rota hook subagent-stop"]
+    assert commands("Notification") == ["rota hook notification"]
 
 
 WAIT_HOOKS = {
@@ -59,7 +59,7 @@ def test_the_input_wait_hooks_are_registered() -> None:
         *WAIT_HOOKS,
     }
     for event, name in WAIT_HOOKS.items():
-        assert commands(event) == [f"orch hook {name}"]
+        assert commands(event) == [f"rota hook {name}"]
         assert all("matcher" not in group for group in SETTINGS["hooks"][event])
 
 
@@ -69,12 +69,12 @@ def test_notification_matches_permission_and_idle_prompts() -> None:
     ]
 
 
-def test_every_registered_hook_name_exists_in_orch() -> None:
+def test_every_registered_hook_name_exists_in_rota() -> None:
     # A name the CLI rejects would fail on every event it is registered for.
-    from orch import cli
+    from rota import cli
 
     names = {
-        command.removeprefix("orch hook ").removesuffix(" || exit 2")
+        command.removeprefix("rota hook ").removesuffix(" || exit 2")
         for event in SETTINGS["hooks"]
         for command in commands(event)
     }
@@ -87,18 +87,18 @@ def test_pre_bash_matches_only_bash() -> None:
 
 def test_secrets_are_denied_to_the_file_tools() -> None:
     assert SETTINGS["permissions"]["deny"] == [
-        f"{tool}(~/.orch/secrets/**)" for tool in ("Read", "Grep", "Edit")
+        f"{tool}(~/.rota/secrets/**)" for tool in ("Read", "Grep", "Edit")
     ]
 
 
 def run_pre_bash(
     tmp_path: Path, script: str | None
 ) -> subprocess.CompletedProcess[str]:
-    """Run the pre-bash command through sh with a fake orch, or with none."""
+    """Run the pre-bash command through sh with a fake rota, or with none."""
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
     if script is not None:
-        fake = bin_dir / "orch"
+        fake = bin_dir / "rota"
         fake.write_text(f"#!/bin/sh\n{script}\n", encoding="utf-8")
         fake.chmod(fake.stat().st_mode | stat.S_IXUSR)
     (command,) = commands("PreToolUse")
@@ -115,7 +115,7 @@ def run_pre_bash(
 @pytest.mark.parametrize(
     "script",
     [
-        None,  # orch is not on PATH: 127
+        None,  # rota is not on PATH: 127
         "exit 1",  # a Python crash before the hook runs
         "exit 70",
         "kill -9 $$",

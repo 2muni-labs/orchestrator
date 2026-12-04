@@ -13,8 +13,8 @@ from pathlib import Path
 import pytest
 
 import test_selfcheck_switch as switches
-from orch import selfcheck
-from orch.selfcheck import (
+from rota import selfcheck
+from rota.selfcheck import (
     ALIAS_PROMPT,
     ALIASES,
     SESSION_MODEL,
@@ -23,7 +23,7 @@ from orch.selfcheck import (
     alias_argv,
     resolve_aliases,
 )
-from orch.taskfile import TaskFileError, parse_task
+from rota.taskfile import TaskFileError, parse_task
 from selfcheck_support import RESOLVED, FakeClaude, alias_stream, make_hub
 from test_selfcheck import World
 
@@ -42,9 +42,9 @@ def no_network(monkeypatch: pytest.MonkeyPatch) -> None:
 @pytest.fixture
 def world(tmp_path: Path) -> World:
     home = tmp_path / "home"
-    orch_home = home / ".orch"
-    orch_home.mkdir(parents=True)
-    return World(tmp_path, make_hub(tmp_path), home, orch_home)
+    rota_home = home / ".rota"
+    rota_home.mkdir(parents=True)
+    return World(tmp_path, make_hub(tmp_path), home, rota_home)
 
 
 # Constants and argv
@@ -241,7 +241,7 @@ def test_a_record_without_models_is_filled_before_the_latest_check(
     binary = world.versions / "2.1.319"
     for _, argv, cwd, env, _ in world.claude.calls:
         assert argv[0] == str(binary)
-        assert cwd.name.startswith("orch-selfcheck-")
+        assert cwd.name.startswith("rota-selfcheck-")
         assert not cwd.exists()
         assert "GH_TOKEN" not in env
         assert env["DISABLE_AUTOUPDATER"] == "1"
@@ -392,14 +392,14 @@ def test_a_rollback_to_a_record_without_models_has_none(world: World) -> None:
 SPEC = """+++
 id = "t-alias"
 title = "Alias"
-target = "orchestrator"
+target = "rota"
 grade = "{grade}"
 lane = "{lane}"
 model = "{model}"
 effort = "{effort}"
 timeout_min = 30
-modify = ["src/orch/x.py"]
-read = ["src/orch/**"]
+modify = ["src/rota/x.py"]
+read = ["src/rota/**"]
 verify = ".venv/bin/python -m pytest tests/core"
 depends_on = []
 +++

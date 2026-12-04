@@ -1,20 +1,20 @@
 +++
 id = "<task-id>"
 title = "<English commit and pull request title>"  # printable ASCII, one line, max 72
-target = "orchestrator"
+target = "rota"
 grade = "L2"                  # L1 | L2 | L3 | L3R (risk area)
 lane = "B"                    # B (Codex) | C (Claude) | D (interactive)
 model = "gpt-6.1-sol"
 effort = "medium"             # low | medium | high | xhigh
 timeout_min = 45
-modify = ["src/orch/<module>.py"]
-read = ["src/orch/**", "tests/**", "docs/design/**"]
+modify = ["src/rota/<module>.py"]
+read = ["src/rota/**", "tests/**", "docs/design/**"]
 verify = ".venv/bin/python -m pytest tests/<group>/test_<module>.py"  # no network, no writes outside the worktree
 depends_on = []
 # tests = "none"              # L1 only: dispatch without a test commit
 # review = true               # risk area: adds a review; L3 and L3R always get one
-# milestone = "M17"           # roadmap milestone id; accepted from orch 0.21.0 (schema v7)
-# replaces = "<old-task-id>"  # the discarded task this one replaces, once; from orch 0.21.0
+# milestone = "M17"           # roadmap milestone id; accepted from rota 0.21.0 (schema v7)
+# replaces = "<old-task-id>"  # the discarded task this one replaces, once; from rota 0.21.0
 +++
 
 <!-- Write the body in Korean. Keep identifiers and paths in English. -->
@@ -41,13 +41,13 @@ depends_on = []
 # Planning
 
 <!-- Main-owned; no new TOML fields. Keep the priority line format exactly:
-     orch reads it for R/plans/<group>.md (ADR 0025). Task dependencies go in
+     rota reads it for R/plans/<group>.md (ADR 0025). Task dependencies go in
      depends_on only. -->
 
 - 작업 우선도: P2
 - 우선도 이유: <영향, 기한 또는 풀리는 작업>
 - 그 밖의 선행 조건: <설치, 측정, 결정, 수락과 그 근거, 또는 없음>
-<!-- - 초안: explore/<n>.json   (only when an orch explore --form task draft was used; once; ADR 0040) -->
+<!-- - 초안: explore/<n>.json   (only when an rota explore --form task draft was used; once; ADR 0040) -->
 
 # Interface
 
@@ -87,7 +87,7 @@ background.
 
 # Result report
 
-Before you finish, write `.orch-result.json` in the worktree root, conforming to
+Before you finish, write `.rota-result.json` in the worktree root, conforming to
 `schemas/result.json`, with `task_id` set to this task's `id` and `log_path` set to
-`~/.orch/orchestrator/logs/<task-id>.log`; the runner replaces it with this run's log.
+`~/.rota/rota/logs/<task-id>.log`; the runner replaces it with this run's log.
 Leave your changes uncommitted.

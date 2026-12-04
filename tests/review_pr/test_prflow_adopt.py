@@ -1,4 +1,4 @@
-"""orch pr adopts an open pull request it created without recording it (m-pr-adopt)."""
+"""rota pr adopts an open pull request it created without recording it (m-pr-adopt)."""
 # ruff: noqa: F811 - fixtures imported from test_prflow are used as parameters
 
 import sqlite3
@@ -6,9 +6,9 @@ from pathlib import Path
 
 import pytest
 
-from orch.github import GitHubError
-from orch.models import Grade, TaskState
-from orch.store import connect
+from rota.github import GitHubError
+from rota.models import Grade, TaskState
+from rota.store import connect
 from test_prflow import (  # noqa: F401 - fixtures used by name
     BRANCH,
     REDACT,
@@ -85,7 +85,7 @@ def test_open_adopts_the_open_pull_request_instead_of_creating(
     assert edit["url"] == OTHER
     assert edit["token"] == TOKEN
     assert edit["home"] == REDACT["home"]
-    assert edit["orch_home"] == REDACT["orch_home"]
+    assert edit["rota_home"] == REDACT["rota_home"]
     body = str(edit["body"])
     assert "- `src/app.py`" in body
     assert "- G2_PRE_PR: passed" in body

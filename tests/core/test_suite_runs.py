@@ -8,9 +8,9 @@ from pathlib import Path
 
 import pytest
 
-from orch import store
-from orch.models import Gate
-from orch.store import SuiteRecord, clear_suite_runs, record_suite_run, suite_run
+from rota import store
+from rota.models import Gate
+from rota.store import SuiteRecord, clear_suite_runs, record_suite_run, suite_run
 
 
 @pytest.fixture

@@ -41,11 +41,11 @@ def triage_file(sandbox: Sandbox, text: str) -> str:
 
 
 def review_path(sandbox: Sandbox, task_id: str = TASK) -> Path:
-    return sandbox.orch_home / TARGET / "reviews" / f"{task_id}.json"
+    return sandbox.rota_home / TARGET / "reviews" / f"{task_id}.json"
 
 
 def triage_path(sandbox: Sandbox, task_id: str = TASK) -> Path:
-    return sandbox.orch_home / TARGET / "reviews" / f"{task_id}.triage.md"
+    return sandbox.rota_home / TARGET / "reviews" / f"{task_id}.triage.md"
 
 
 def assert_refused(result: object, word: str | None = None) -> None:
@@ -76,8 +76,8 @@ def test_a_blocked_implementation_retries_and_reaches_a_pull_request(
     assert json.loads(review_path(sandbox).read_text())["verdict"] == "BLOCK"
 
     # A standing BLOCK stops the gate and the pull request.
-    assert_refused(sandbox.orch("gate", TASK), "Blocking review")
-    assert_refused(sandbox.orch("pr", TASK, unchecked=True), "Task must be ready")
+    assert_refused(sandbox.rota("gate", TASK), "Blocking review")
+    assert_refused(sandbox.rota("pr", TASK, unchecked=True), "Task must be ready")
     assert sandbox.remote_sha(f"task/{TASK}") is None
     assert sandbox.gh_calls() == []
 
@@ -87,10 +87,10 @@ def test_a_blocked_implementation_retries_and_reaches_a_pull_request(
     assert sandbox.status(TASK)["attempt"] == 2
     assert sandbox.head(worktree) == test_sha
     assert not (worktree / CHANGED).exists()
-    spec = (sandbox.orch_home / TARGET / "tasks" / f"{TASK}.md").read_text()
+    spec = (sandbox.rota_home / TARGET / "tasks" / f"{TASK}.md").read_text()
     assert "# Previous failure (attempt 1)" in spec
     assert f"P1 {CHANGED}: 가짜 리뷰 지적" in spec
-    archived = sandbox.orch_home / TARGET / "reviews" / "attempts" / f"{TASK}.1.json"
+    archived = sandbox.rota_home / TARGET / "reviews" / "attempts" / f"{TASK}.1.json"
     assert json.loads(archived.read_text())["verdict"] == "BLOCK"
     assert not review_path(sandbox).exists()
 
@@ -132,7 +132,7 @@ def test_a_second_block_refuses_retry_and_ends_in_discard(sandbox: Sandbox) -> N
     assert sandbox.ok("gate", TASK)["state"] == "reviewing"
     assert sandbox.save_review(TASK, DEFECT).data["state"] == "judging"
 
-    assert_refused(sandbox.orch("retry", TASK), "attempt 1")
+    assert_refused(sandbox.rota("retry", TASK), "attempt 1")
     assert sandbox.state(TASK) == "judging"
     assert sandbox.status(TASK)["attempt"] == 2
 
@@ -185,7 +185,7 @@ def test_a_wrong_finding_overrides_the_block_with_the_label_and_section(
 ) -> None:
     worktree = sandbox.reviewing(TASK)
     triage = triage_file(sandbox, triage_text(("P1", CHANGED, "wrong_finding")))
-    result = sandbox.orch_review(TASK, DEFECT + [("P3", "src/x.py")], triage)
+    result = sandbox.rota_review(TASK, DEFECT + [("P3", "src/x.py")], triage)
     assert (result.code, result.data["state"]) == (0, "ready")
     assert triage_path(sandbox).read_text() == triage_text(
         ("P1", CHANGED, "wrong_finding")
@@ -227,7 +227,7 @@ def test_insufficient_tests_override_names_the_follow_up(sandbox: Sandbox) -> No
         sandbox,
         triage_text(("P1", TEST_SCRIPT, "insufficient_tests"), follow_up=FOLLOW_UP),
     )
-    result = sandbox.orch_review(TASK, TEST_FINDING, triage)
+    result = sandbox.rota_review(TASK, TEST_FINDING, triage)
     assert (result.code, result.data["state"]) == (0, "ready")
 
     data = sandbox.ok("pr", TASK)
@@ -298,7 +298,7 @@ def test_a_bad_triage_is_refused_and_nothing_is_saved(
     sandbox: Sandbox, findings: list[tuple[str, str]], text: str, reason: str
 ) -> None:
     sandbox.reviewing(TASK)
-    result = sandbox.orch_review(TASK, findings, triage_file(sandbox, text))
+    result = sandbox.rota_review(TASK, findings, triage_file(sandbox, text))
     assert result.code == 64, result
     assert result.data["ok"] is False
     assert reason in result.data["message"], result
@@ -312,7 +312,7 @@ def test_a_discarded_follow_up_is_refused(sandbox: Sandbox) -> None:
     sandbox.prepare(FOLLOW_UP, modify="lib/**")
     assert sandbox.ok("discard", FOLLOW_UP)["state"] == "discarded"
     text = triage_text(("P1", TEST_SCRIPT, "insufficient_tests"), follow_up=FOLLOW_UP)
-    result = sandbox.orch_review(TASK, TEST_FINDING, triage_file(sandbox, text))
+    result = sandbox.rota_review(TASK, TEST_FINDING, triage_file(sandbox, text))
     assert result.code == 64, result
     assert "Invalid follow-up task" in result.data["message"], result
     assert sandbox.state(TASK) == "reviewing"
@@ -324,7 +324,7 @@ def test_a_personal_path_in_a_triage_is_refused(sandbox: Sandbox) -> None:
     text = triage_text(("P1", CHANGED, "wrong_finding")).replace(
         WRONG, f"See {sandbox.home}/notes for why."
     )
-    result = sandbox.orch_review(TASK, DEFECT, triage_file(sandbox, text))
+    result = sandbox.rota_review(TASK, DEFECT, triage_file(sandbox, text))
     assert result.code == 64, result
     assert "personal path" in result.data["message"]
     assert sandbox.state(TASK) == "reviewing"
@@ -335,17 +335,17 @@ def test_a_missing_label_stops_before_any_push(sandbox: Sandbox) -> None:
     worktree = sandbox.reviewing(TASK)
     head = sandbox.head(worktree)
     triage = triage_file(sandbox, triage_text(("P1", CHANGED, "wrong_finding")))
-    assert sandbox.orch_review(TASK, DEFECT, triage).data["state"] == "ready"
+    assert sandbox.rota_review(TASK, DEFECT, triage).data["state"] == "ready"
 
     state = sandbox.gh_state()
     state["labels"] = []
     sandbox.write_gh_state(state)
-    assert_refused(sandbox.orch("pr", TASK), LABEL)
+    assert_refused(sandbox.rota("pr", TASK), LABEL)
     assert sandbox.state(TASK) == "ready"
     assert sandbox.remote_sha(f"task/{TASK}") is None
     assert create_calls(sandbox) == []
     assert sandbox.head(worktree) == head
-    assert sandbox.gh_state()["labels"] == []  # orch never creates the label
+    assert sandbox.gh_state()["labels"] == []  # rota never creates the label
 
     # With the label back, the same task goes through.
     state["labels"] = [LABEL]
@@ -356,9 +356,9 @@ def test_a_missing_label_stops_before_any_push(sandbox: Sandbox) -> None:
 def test_a_triage_that_went_missing_stops_the_pull_request(sandbox: Sandbox) -> None:
     sandbox.reviewing(TASK)
     triage = triage_file(sandbox, triage_text(("P1", CHANGED, "wrong_finding")))
-    assert sandbox.orch_review(TASK, DEFECT, triage).data["state"] == "ready"
+    assert sandbox.rota_review(TASK, DEFECT, triage).data["state"] == "ready"
     triage_path(sandbox).unlink()
-    assert_refused(sandbox.orch("pr", TASK), "triage")
+    assert_refused(sandbox.rota("pr", TASK), "triage")
     assert sandbox.remote_sha(f"task/{TASK}") is None
     assert sandbox.gh_calls() == []
 
@@ -376,12 +376,12 @@ def test_minor_findings_do_not_block(sandbox: Sandbox) -> None:
 # The environment of each call
 
 
-def test_an_orch_call_with_a_token_in_its_environment_never_runs(
+def test_an_rota_call_with_a_token_in_its_environment_never_runs(
     sandbox: Sandbox,
 ) -> None:
     with pytest.raises(pytest.fail.Exception, match="GH_TOKEN is set"):
-        sandbox.orch("status", env={"GH_TOKEN": "real-token"})
+        sandbox.rota("status", env={"GH_TOKEN": "real-token"})
     with pytest.raises(pytest.fail.Exception, match="GIT_CONFIG_NOSYSTEM"):
-        sandbox.orch("status", unset=("GIT_CONFIG_NOSYSTEM",))
+        sandbox.rota("status", unset=("GIT_CONFIG_NOSYSTEM",))
     with pytest.raises(pytest.fail.Exception, match="not the fake gh"):
-        sandbox.orch("status", env={"PATH": "/usr/bin:/bin"})
+        sandbox.rota("status", env={"PATH": "/usr/bin:/bin"})

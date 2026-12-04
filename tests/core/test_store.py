@@ -11,8 +11,8 @@ from types import MappingProxyType
 
 import pytest
 
-from orch import models, store
-from orch.models import (
+from rota import models, store
+from rota.models import (
     CheckLevel,
     DoctorCheck,
     Effort,
@@ -28,7 +28,7 @@ from orch.models import (
     Task,
     TaskState,
 )
-from orch.store import (
+from rota.store import (
     IllegalTransitionError,
     RunNotFoundError,
     SchemaTooNewError,
@@ -173,7 +173,7 @@ def conn(db_path: Path) -> sqlite3.Connection:
 def make_task(task_id: str = "feat-x", state: TaskState = TaskState.PREPARED) -> Task:
     return Task(
         id=task_id,
-        target="orchestrator",
+        target="rota",
         title="Feature X",
         grade=Grade.L2,
         lane=Lane.B,
@@ -208,7 +208,7 @@ def events(conn: sqlite3.Connection, task_id: str) -> list[tuple[object, ...]]:
 
 def add_lock(conn: sqlite3.Connection, task_id: str, glob: str = "src/**") -> None:
     conn.execute(
-        "INSERT INTO locks (target, path_glob, task_id) VALUES ('orchestrator', ?, ?)",
+        "INSERT INTO locks (target, path_glob, task_id) VALUES ('rota', ?, ?)",
         (glob, task_id),
     )
 
@@ -386,7 +386,7 @@ def test_nested_transaction_joins_the_outer_one(conn: sqlite3.Connection) -> Non
 def test_task_round_trip_with_all_fields(conn: sqlite3.Connection) -> None:
     task = Task(
         id="it's; DROP TABLE tasks",
-        target="orchestrator",
+        target="rota",
         title='Title "한글"',
         grade=Grade.L3R,
         lane=Lane.C,
@@ -674,7 +674,7 @@ def test_v3_migration_is_the_gated_sha_column_only() -> None:
 
 def test_pr_open_can_move_to_conflict(conn: sqlite3.Connection) -> None:
     insert_task(conn, make_task(state=TaskState.PR_OPEN))
-    transition(conn, "feat-x", TaskState.PR_OPEN, TaskState.CONFLICT, actor="orch")
+    transition(conn, "feat-x", TaskState.PR_OPEN, TaskState.CONFLICT, actor="rota")
     loaded = get_task(conn, "feat-x")
     assert loaded is not None
     assert loaded.state is TaskState.CONFLICT
@@ -873,7 +873,7 @@ def add_task(
     task_id: str,
     state: TaskState = TaskState.QUEUED,
     created_at: str = "2026-11-03T00:00:00+00:00",
-    target: str = "orchestrator",
+    target: str = "rota",
 ) -> None:
     task = dataclasses.replace(
         make_task(task_id, state), created_at=created_at, target=target
@@ -895,7 +895,7 @@ def test_list_tasks_filters_by_state_and_target(conn: sqlite3.Connection) -> Non
     add_task(conn, "elsewhere", TaskState.RUNNING, target="other")
     active = list_tasks(conn, states=[TaskState.QUEUED, TaskState.RUNNING])
     assert {task.id for task in active} == {"queued", "running", "elsewhere"}
-    here = list_tasks(conn, states=[TaskState.RUNNING], target="orchestrator")
+    here = list_tasks(conn, states=[TaskState.RUNNING], target="rota")
     assert [task.id for task in here] == ["running"]
     assert isinstance(active, tuple)
     assert isinstance(active[0], Task)
@@ -912,26 +912,26 @@ def test_list_tasks_with_no_states_returns_nothing(conn: sqlite3.Connection) -> 
 def test_locks_are_listed_per_target(conn: sqlite3.Connection) -> None:
     add_task(conn, "a")
     add_task(conn, "b", target="other")
-    add_locks(conn, "orchestrator", "a", ["src/b/**", "src/a/**"])
+    add_locks(conn, "rota", "a", ["src/b/**", "src/a/**"])
     add_locks(conn, "other", "b", ["src/**"])
-    assert list_locks(conn, "orchestrator") == (
-        Lock(target="orchestrator", path_glob="src/a/**", task_id="a"),
-        Lock(target="orchestrator", path_glob="src/b/**", task_id="a"),
+    assert list_locks(conn, "rota") == (
+        Lock(target="rota", path_glob="src/a/**", task_id="a"),
+        Lock(target="rota", path_glob="src/b/**", task_id="a"),
     )
 
 
 def test_add_locks_is_idempotent(conn: sqlite3.Connection) -> None:
     add_task(conn, "a")
-    add_locks(conn, "orchestrator", "a", ["src/**"])
-    add_locks(conn, "orchestrator", "a", ["src/**"])
-    assert len(list_locks(conn, "orchestrator")) == 1
+    add_locks(conn, "rota", "a", ["src/**"])
+    add_locks(conn, "rota", "a", ["src/**"])
+    assert len(list_locks(conn, "rota")) == 1
 
 
 def test_add_locks_for_a_missing_task_adds_none(conn: sqlite3.Connection) -> None:
     add_task(conn, "a")
     with pytest.raises(sqlite3.IntegrityError):
-        add_locks(conn, "orchestrator", "nope", ["src/**", "docs/**"])
-    assert list_locks(conn, "orchestrator") == ()
+        add_locks(conn, "rota", "nope", ["src/**", "docs/**"])
+    assert list_locks(conn, "rota") == ()
 
 
 def test_add_locks_is_all_or_nothing_in_its_own_transaction(
@@ -939,17 +939,17 @@ def test_add_locks_is_all_or_nothing_in_its_own_transaction(
 ) -> None:
     add_task(conn, "a")
     with pytest.raises(sqlite3.Error):
-        add_locks(conn, "orchestrator", "a", ["src/**", None])  # type: ignore[list-item]
-    assert list_locks(conn, "orchestrator") == ()
+        add_locks(conn, "rota", "a", ["src/**", None])  # type: ignore[list-item]
+    assert list_locks(conn, "rota") == ()
 
 
 def test_terminal_transition_clears_locks_from_add_locks(
     conn: sqlite3.Connection,
 ) -> None:
     add_task(conn, "a", TaskState.PR_OPEN)
-    add_locks(conn, "orchestrator", "a", ["src/**"])
-    transition(conn, "a", TaskState.PR_OPEN, TaskState.CLOSED, actor="orch")
-    assert list_locks(conn, "orchestrator") == ()
+    add_locks(conn, "rota", "a", ["src/**"])
+    transition(conn, "a", TaskState.PR_OPEN, TaskState.CLOSED, actor="rota")
+    assert list_locks(conn, "rota") == ()
 
 
 # Runs
@@ -1198,7 +1198,7 @@ def test_gate_result_defaults_to_the_current_utc_time(conn: sqlite3.Connection) 
 # Conventions
 
 
-def test_module_imports_only_the_standard_library_and_orch() -> None:
+def test_module_imports_only_the_standard_library_and_rota() -> None:
     tree = ast.parse(inspect.getsource(store))
     imported: set[str] = set()
     for node in ast.walk(tree):
@@ -1207,7 +1207,7 @@ def test_module_imports_only_the_standard_library_and_orch() -> None:
         elif isinstance(node, ast.ImportFrom):
             assert node.level == 0 and node.module is not None
             imported.add(node.module.split(".")[0])
-    assert imported - {"orch"} <= sys.stdlib_module_names
+    assert imported - {"rota"} <= sys.stdlib_module_names
 
 
 def test_module_keeps_no_copy_of_the_transition_rules() -> None:
@@ -1497,14 +1497,14 @@ def test_the_v6_foreign_keys_hold(conn: sqlite3.Connection) -> None:
         )
 
 
-def test_tracking_tasks_do_not_reference_orch_tasks(conn: sqlite3.Connection) -> None:
+def test_tracking_tasks_do_not_reference_rota_tasks(conn: sqlite3.Connection) -> None:
     conn.execute("INSERT INTO tracking_targets VALUES ('t', 'o/r', 'at')")
     conn.execute("INSERT INTO tracking_projects VALUES ('t', 'G01', 'x', 'u')")
     conn.execute(
         """INSERT INTO tracking_records (target, record_id, title, kind,
         completion_owner, project_key) VALUES ('t', 'r', 'x', 'task', 'task', 'G01')"""
     )
-    conn.execute("INSERT INTO tracking_tasks VALUES ('t', 'not-an-orch-task', 'r')")
+    conn.execute("INSERT INTO tracking_tasks VALUES ('t', 'not-an-rota-task', 'r')")
 
 
 def test_a_v5_database_gains_the_v6_tables_and_keeps_its_data(db_path: Path) -> None:
@@ -1643,7 +1643,7 @@ def test_find_replacing_takes_the_oldest_then_the_smallest_id(
     assert store.find_replacing(conn, "old") == "a-early"
 
 
-# list_runs (orch show)
+# list_runs (rota show)
 
 
 def test_list_runs_returns_every_run_of_the_task_in_run_id_order(
@@ -1688,7 +1688,7 @@ def test_a_v8_database_keeps_its_events_as_transitions(db_path: Path) -> None:
     old.execute("PRAGMA user_version = 8")
     old.execute(
         """INSERT INTO events (task_id, from_state, to_state, actor, note, at)
-        VALUES ('kept', 'prepared', 'queued', 'orch', NULL, 'a')"""
+        VALUES ('kept', 'prepared', 'queued', 'rota', NULL, 'a')"""
     )
     old.close()
     conn = connect(db_path)
@@ -1702,7 +1702,7 @@ def test_a_v8_database_keeps_its_events_as_transitions(db_path: Path) -> None:
 def test_a_transition_leaves_the_wait_columns_null(conn: sqlite3.Connection) -> None:
     insert_task(conn, make_task())
     store.transition(
-        conn, "feat-x", TaskState.PREPARED, TaskState.QUEUED, actor="orch", at="t"
+        conn, "feat-x", TaskState.PREPARED, TaskState.QUEUED, actor="rota", at="t"
     )
     assert conn.execute("SELECT kind, session_id, target FROM events").fetchall() == [
         (None, None, None)
@@ -1718,7 +1718,7 @@ def test_record_wait_inserts_a_wait_row_and_returns_its_id(
 ) -> None:
     insert_task(conn, make_task())
     store.transition(
-        conn, "feat-x", TaskState.PREPARED, TaskState.QUEUED, actor="orch", at="t"
+        conn, "feat-x", TaskState.PREPARED, TaskState.QUEUED, actor="rota", at="t"
     )
     first = store.record_wait(
         conn,

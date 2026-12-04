@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from orch.signature import PublicKey, SignatureError, load_public_key, verify_detached
+from rota.signature import PublicKey, SignatureError, load_public_key, verify_detached
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "tests" / "data" / "claude-manifests"
@@ -381,7 +381,7 @@ def test_every_truncated_body_with_a_fixed_header_raises_only_signature_error(
 
 
 def test_error_messages_do_not_repeat_the_input(key: PublicKey) -> None:
-    marker = "orch-marker-7f3a"
+    marker = "rota-marker-7f3a"
     text = f"-----BEGIN PGP SIGNATURE-----\n{marker}\n\n{marker}\n"
     with pytest.raises(SignatureError) as caught:
         verify_detached(manifest("2.1.319"), text, key)
@@ -390,11 +390,11 @@ def test_error_messages_do_not_repeat_the_input(key: PublicKey) -> None:
 
 
 def test_the_module_uses_no_process_or_network_modules() -> None:
-    tree = ast.parse((ROOT / "src" / "orch" / "signature.py").read_text())
+    tree = ast.parse((ROOT / "src" / "rota" / "signature.py").read_text())
     names: set[str] = set()
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
             names.update(alias.name.split(".")[0] for alias in node.names)
         elif isinstance(node, ast.ImportFrom) and node.module:
             names.add(node.module.split(".")[0])
-    assert not names & {"subprocess", "socket", "urllib", "http", "os", "orch"}
+    assert not names & {"subprocess", "socket", "urllib", "http", "os", "rota"}

@@ -1,4 +1,4 @@
-"""m-agent-model-use: the recorded Codex model and the models in orch versions.
+"""m-agent-model-use: the recorded Codex model and the models in rota versions.
 
 ADR 0032. The CLI cases (prepare, review, explore, versions) are in
 tests/cli/test_cli.py; these cover the helpers and parse_task.
@@ -9,10 +9,10 @@ from pathlib import Path
 
 import pytest
 
-from orch import selfcheck, versions
-from orch.selfcheck import SelfcheckError
-from orch.selfcheck_codex import recorded_model
-from orch.taskfile import Effort, TaskFileError, parse_task
+from rota import selfcheck, versions
+from rota.selfcheck import SelfcheckError
+from rota.selfcheck_codex import recorded_model
+from rota.taskfile import Effort, TaskFileError, parse_task
 
 REPO = Path(__file__).resolve().parents[2]
 DEFAULT = "gpt-6.1-sol"
@@ -43,20 +43,20 @@ def entry(version: str, **extra: object) -> dict[str, object]:
     }
 
 
-def write_codex(orch_home: Path, current: dict[str, object] | None) -> None:
-    orch_home.mkdir(parents=True, exist_ok=True)
+def write_codex(rota_home: Path, current: dict[str, object] | None) -> None:
+    rota_home.mkdir(parents=True, exist_ok=True)
     state = {
         "format": 1,
         "agents": {"codex": {"current": current, "previous": None, "candidate": None}},
     }
-    selfcheck.agents_state_path(orch_home).write_text(json.dumps(state))
+    selfcheck.agents_state_path(rota_home).write_text(json.dumps(state))
 
 
 # recorded_model
 
 
 def test_the_recorded_model(tmp_path: Path) -> None:
-    hub, home = make_hub(tmp_path), tmp_path / "orch"
+    hub, home = make_hub(tmp_path), tmp_path / "rota"
     write_codex(home, entry("0.171.0", model="gpt-6.2-sol"))
     assert recorded_model(hub, home) == ("gpt-6.2-sol", "record")
 
@@ -67,20 +67,20 @@ def test_the_recorded_model(tmp_path: Path) -> None:
 def test_without_a_recorded_model_the_pins_default(
     tmp_path: Path, current: dict[str, object] | None
 ) -> None:
-    hub, home = make_hub(tmp_path), tmp_path / "orch"
+    hub, home = make_hub(tmp_path), tmp_path / "rota"
     write_codex(home, current)
     assert recorded_model(hub, home) == (DEFAULT, "default")
 
 
 def test_without_an_agents_file_the_pins_default(tmp_path: Path) -> None:
-    assert recorded_model(make_hub(tmp_path), tmp_path / "orch") == (
+    assert recorded_model(make_hub(tmp_path), tmp_path / "rota") == (
         DEFAULT,
         "default",
     )
 
 
 def test_an_unreadable_record_raises(tmp_path: Path) -> None:
-    hub, home = make_hub(tmp_path), tmp_path / "orch"
+    hub, home = make_hub(tmp_path), tmp_path / "rota"
     home.mkdir()
     selfcheck.agents_state_path(home).write_text("{not json")
     with pytest.raises(SelfcheckError):
@@ -91,7 +91,7 @@ def test_unreadable_pins_raise(tmp_path: Path) -> None:
     hub = tmp_path / "hub"
     (hub / "config").mkdir(parents=True)
     with pytest.raises(SelfcheckError):
-        recorded_model(hub, tmp_path / "orch")
+        recorded_model(hub, tmp_path / "rota")
 
 
 # parse_task: any well-formed Codex model; prepare compares it with the record
@@ -100,14 +100,14 @@ def test_unreadable_pins_raise(tmp_path: Path) -> None:
 SPEC = """+++
 id = "t-model"
 title = "Model"
-target = "orchestrator"
+target = "rota"
 grade = "{grade}"
 lane = "{lane}"
 model = "{model}"
 effort = "{effort}"
 timeout_min = 30
-modify = ["src/orch/x.py"]
-read = ["src/orch/**"]
+modify = ["src/rota/x.py"]
+read = ["src/rota/**"]
 verify = ".venv/bin/python -m pytest tests/core"
 depends_on = []
 +++
@@ -208,19 +208,19 @@ def test_claude_models_are_null_without_a_record(
 
 
 def test_build_report_passes_the_pins_default(tmp_path: Path) -> None:
-    hub, home = make_hub(tmp_path), tmp_path / "orch"
+    hub, home = make_hub(tmp_path), tmp_path / "rota"
     home.mkdir()
 
     def run(argv: object, timeout: float) -> object:
         raise OSError("not run")
 
     result = versions.build_report(
-        orch_home=home,
+        rota_home=home,
         hub=hub,
         claude_path=None,
         codex_path=None,
         tmux_path=None,
-        orch_version="0.26.0",
+        rota_version="0.26.0",
         run=run,  # type: ignore[arg-type]
     )
     assert result["agents"]["codex"]["models"] == {  # type: ignore[index]

@@ -1,4 +1,4 @@
-# Hub roadmap read by `orch roadmap` (technical design 4.13, decision D4).
+# Hub roadmap read by `rota roadmap` (technical design 4.13, decision D4).
 # Copied from docs/design/구축 절차.md; that document stays the source of truth.
 # Change both in the same pull request.
 
@@ -66,15 +66,15 @@ exit = ["가짜 에이전트로 prepare → run → gate → pr → close 통합
 id = "P3"
 title = "자기 적용"
 status = "done"
-exit = ["허브 저장소 자체를 orch로 개발해 PR 3건 이상 생성"]
+exit = ["허브 저장소 자체를 rota로 개발해 PR 3건 이상 생성"]
 
   [[phase.milestone]]
   id = "M11"
-  title = "render, orch watch"
+  title = "render, rota watch"
 
   [[phase.milestone]]
   id = "M12"
-  title = "orch review"
+  title = "rota review"
 
   [[phase.milestone]]
   id = "M13"

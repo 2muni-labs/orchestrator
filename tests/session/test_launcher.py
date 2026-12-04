@@ -6,9 +6,9 @@ from pathlib import Path
 
 import pytest
 
-from orch import launcher, versions
-from orch.config import Target
-from orch.launcher import (
+from rota import launcher, versions
+from rota.config import Target
+from rota.launcher import (
     AGENT_KEYS,
     BAD_HANDOFF_WARNING,
     HANDOFF_MAX_BYTES,
@@ -35,7 +35,7 @@ from orch.launcher import (
     session_settings,
     write_session_settings,
 )
-from orch.selfcheck import CurrentCheck
+from rota.selfcheck import CurrentCheck
 
 
 def test_pinned_values() -> None:
@@ -82,7 +82,7 @@ NO_RECORD = (
 def ready_warning(version: str) -> str:
     return (
         f"Claude Code {version} 후보가 검증을 통과했습니다. "
-        "전환하려면 사용자가 orch selfcheck --apply를 실행하세요."
+        "전환하려면 사용자가 rota selfcheck --apply를 실행하세요."
     )
 
 
@@ -132,7 +132,7 @@ def test_the_ready_warning_follows_the_pause_warning() -> None:
 # selfcheck_warnings for Codex (m-selfcheck-codex-cli)
 
 CODEX_PATH_HINT = (
-    "~/.orch/config의 [agents] codex가 ~/.orch/bin/codex를 가리키는지 확인하세요."
+    "~/.rota/config의 [agents] codex가 ~/.rota/bin/codex를 가리키는지 확인하세요."
 )
 
 
@@ -219,16 +219,16 @@ def layout(tmp_path: Path) -> dict[str, Path]:
     return {
         "hub": hub,
         "repo": repo,
-        "orch_home": tmp_path / "home" / ".orch",
+        "rota_home": tmp_path / "home" / ".rota",
         "claude": tmp_path / "bin" / "claude",
     }
 
 
 def target(path: Path) -> Target:
     return Target(
-        name="orchestrator",
+        name="rota",
         path=path,
-        github="owner/orchestrator",
+        github="owner/rota",
         default_branch="main",
         setup_command="uv sync --frozen",
         test_command="pytest",
@@ -240,8 +240,8 @@ def plan(layout: dict[str, Path], **overrides: object) -> launcher.LaunchPlan:
     values: dict[str, object] = {
         "target": target(layout["repo"]),
         "hub": layout["hub"],
-        "orch_home": layout["orch_home"],
-        "default_orch_home": layout["orch_home"],
+        "rota_home": layout["rota_home"],
+        "default_rota_home": layout["rota_home"],
         "claude": layout["claude"],
         "selfcheck_warnings": [],
         "dirty": False,
@@ -257,7 +257,7 @@ def test_plan_argv_cwd_env(layout: dict[str, Path]) -> None:
         "--model",
         "opus",
         "--settings",
-        str(layout["orch_home"] / "orchestrator" / "claude-settings.json"),
+        str(layout["rota_home"] / "rota" / "claude-settings.json"),
         "--append-system-prompt-file",
         str(layout["hub"] / "config" / "main.md"),
         "--agents",
@@ -267,8 +267,8 @@ def test_plan_argv_cwd_env(layout: dict[str, Path]) -> None:
     assert json.loads(result.argv[result.argv.index("--agents") + 1]) == PROBE_JSON
     assert result.cwd == layout["repo"]
     assert dict(result.env) == {
-        "ORCH_TARGET": "orchestrator",
-        "ORCH_HUB": str(layout["hub"]),
+        "ROTA_TARGET": "rota",
+        "ROTA_HUB": str(layout["hub"]),
     }
     assert result.warnings == ()
 
@@ -282,18 +282,18 @@ def test_plan_never_replaces_the_system_prompt(layout: dict[str, Path]) -> None:
     assert argv.count("--agents") == 1
 
 
-def test_plan_sets_orch_home_only_when_not_default(
+def test_plan_sets_rota_home_only_when_not_default(
     layout: dict[str, Path], tmp_path: Path
 ) -> None:
-    other = tmp_path / "sandbox" / "orch"
-    result = plan(layout, orch_home=other)
+    other = tmp_path / "sandbox" / "rota"
+    result = plan(layout, rota_home=other)
     assert dict(result.env) == {
-        "ORCH_TARGET": "orchestrator",
-        "ORCH_HUB": str(layout["hub"]),
-        "ORCH_HOME": str(other),
+        "ROTA_TARGET": "rota",
+        "ROTA_HUB": str(layout["hub"]),
+        "ROTA_HOME": str(other),
     }
     assert result.argv[result.argv.index("--settings") + 1] == str(
-        other / "orchestrator" / "claude-settings.json"
+        other / "rota" / "claude-settings.json"
     )
 
 
@@ -346,7 +346,7 @@ def test_plan_writes_nothing(layout: dict[str, Path], tmp_path: Path) -> None:
     before = sorted(p for p in tmp_path.rglob("*"))
     plan(layout, selfcheck_warnings=[NO_RECORD], dirty=True)
     assert sorted(p for p in tmp_path.rglob("*")) == before
-    assert not layout["orch_home"].exists()
+    assert not layout["rota_home"].exists()
 
 
 def test_the_real_hub_settings_file_exists() -> None:
@@ -551,17 +551,17 @@ def test_agents_json_is_sorted_and_keeps_non_ascii() -> None:
 def test_the_real_hub_agents_convert() -> None:
     hub = Path(__file__).resolve().parents[2]
     agents = load_agents(hub / "config" / "agents")
-    assert sorted(agents) == ["orch-explorer", "orch-reviewer"]
+    assert sorted(agents) == ["rota-explorer", "rota-reviewer"]
     for definition in agents.values():
         assert definition["tools"] == ["Read", "Grep", "Glob"]
         assert isinstance(definition["prompt"], str)
         assert definition["prompt"]
-    assert agents["orch-explorer"]["model"] == "haiku"
-    assert agents["orch-reviewer"]["model"] == "sonnet"
+    assert agents["rota-explorer"]["model"] == "haiku"
+    assert agents["rota-reviewer"]["model"] == "sonnet"
     assert (hub / "config" / "main.md").read_text().strip()
 
 
-# orch open --resume (ADR 0033)
+# rota open --resume (ADR 0033)
 
 
 def test_resume_constants_match_the_design() -> None:
@@ -570,7 +570,7 @@ def test_resume_constants_match_the_design() -> None:
     assert HUB_FETCH_TIMEOUT_SEC == 30
     assert RESUME_PROMPT.format(path="/x/handoff.md") == (
         "새 세션입니다. /x/handoff.md를 읽고, "
-        "orch status로 확인한 뒤 작업을 재개하세요."
+        "rota status로 확인한 뒤 작업을 재개하세요."
     )
     assert MEMORY_PROMPT == "새 세션입니다. 메모리에 저장된 작업을 재개하세요."
 
@@ -770,19 +770,19 @@ def test_a_failed_fetch_skips_the_comparison(tmp_path: Path) -> None:
         (
             HubCheck(head_matches=True, latest="0.27.0"),
             "0.26.5",
-            ("설치된 orch 0.26.5가 최신 태그 v0.27.0보다 낮습니다.",),
+            ("설치된 rota 0.26.5가 최신 태그 v0.27.0보다 낮습니다.",),
         ),
         (
             HubCheck(head_matches=True, latest="0.26.10"),
             "0.26.9",
-            ("설치된 orch 0.26.9가 최신 태그 v0.26.10보다 낮습니다.",),
+            ("설치된 rota 0.26.9가 최신 태그 v0.26.10보다 낮습니다.",),
         ),
         (HubCheck(head_matches=False, latest=None), "0.26.5", (HUB_STALE_WARNING,)),
         (HubCheck(head_matches=None, latest=None), "0.26.5", (HUB_UNCHECKED_WARNING,)),
         (
             HubCheck(head_matches=False, latest="1.0.0"),
             "0.26.5",
-            (HUB_STALE_WARNING, "설치된 orch 0.26.5가 최신 태그 v1.0.0보다 낮습니다."),
+            (HUB_STALE_WARNING, "설치된 rota 0.26.5가 최신 태그 v1.0.0보다 낮습니다."),
         ),
         (HubCheck(head_matches=True, latest="1.0.0"), "0.27.0.dev1", ()),
     ],
@@ -813,13 +813,13 @@ def test_plan_passes_the_target_settings_file_and_no_add_dir(
     assert "--add-dir" not in argv
     assert argv.count("--settings") == 1
     assert argv[argv.index("--settings") + 1] == str(
-        layout["orch_home"] / "orchestrator" / SESSION_SETTINGS_NAME
+        layout["rota_home"] / "rota" / SESSION_SETTINGS_NAME
     )
 
 
 def test_plan_writes_no_file(layout: dict[str, Path]) -> None:
     plan(layout)
-    assert not (layout["orch_home"] / "orchestrator" / SESSION_SETTINGS_NAME).exists()
+    assert not (layout["rota_home"] / "rota" / SESSION_SETTINGS_NAME).exists()
 
 
 def test_session_settings_adds_the_directory_to_an_empty_object(
@@ -835,14 +835,14 @@ def test_session_settings_adds_the_directory_to_an_empty_object(
 def test_session_settings_keeps_every_other_key_in_order(tmp_path: Path) -> None:
     hub = {
         "hooks": {"SessionStart": [{"hooks": [{"type": "command", "command": "x"}]}]},
-        "permissions": {"deny": ["Read(~/.orch/secrets/**)"], "allow": []},
+        "permissions": {"deny": ["Read(~/.rota/secrets/**)"], "allow": []},
         "환경": "값",
     }
     text = session_settings(json.dumps(hub), tmp_path)
     expected = {
         "hooks": hub["hooks"],
         "permissions": {
-            "deny": ["Read(~/.orch/secrets/**)"],
+            "deny": ["Read(~/.rota/secrets/**)"],
             "allow": [],
             "additionalDirectories": [str(tmp_path)],
         },
@@ -894,7 +894,7 @@ def test_write_session_settings_writes_a_private_file(
     layout: dict[str, Path],
 ) -> None:
     (layout["hub"] / "config" / "settings.json").write_text('{"hooks": {}}\n')
-    target_root = layout["orch_home"] / "orchestrator"
+    target_root = layout["rota_home"] / "rota"
     target_root.mkdir(parents=True)
     path = write_session_settings(layout["hub"], target_root)
     assert path == target_root / SESSION_SETTINGS_NAME
@@ -908,7 +908,7 @@ def test_write_session_settings_writes_a_private_file(
 def test_write_session_settings_replaces_an_old_file(
     layout: dict[str, Path],
 ) -> None:
-    target_root = layout["orch_home"] / "orchestrator"
+    target_root = layout["rota_home"] / "rota"
     target_root.mkdir(parents=True)
     (target_root / SESSION_SETTINGS_NAME).write_text("old")
     write_session_settings(layout["hub"], target_root)
@@ -920,7 +920,7 @@ def test_write_session_settings_replaces_an_old_file(
 def test_write_session_settings_refuses_a_bad_hub_file_and_keeps_the_old_one(
     layout: dict[str, Path],
 ) -> None:
-    target_root = layout["orch_home"] / "orchestrator"
+    target_root = layout["rota_home"] / "rota"
     target_root.mkdir(parents=True)
     (target_root / SESSION_SETTINGS_NAME).write_text("old")
     (layout["hub"] / "config" / "settings.json").write_text("[]")
@@ -937,4 +937,4 @@ def test_write_session_settings_refuses_a_missing_directory(
     layout: dict[str, Path],
 ) -> None:
     with pytest.raises(LaunchError):
-        write_session_settings(layout["hub"], layout["orch_home"] / "missing")
+        write_session_settings(layout["hub"], layout["rota_home"] / "missing")

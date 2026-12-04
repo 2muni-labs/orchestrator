@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from orch import events, store
-from orch.models import Effort, Grade, Lane, Task, TaskState
+from rota import events, store
+from rota.models import Effort, Grade, Lane, Task, TaskState
 
 TARGET = "sample"
 OTHER = "other"
@@ -63,7 +63,7 @@ def move(
     note: str | None = None,
     at: str = "2026-11-22T01:00:00+00:00",
 ) -> None:
-    store.transition(conn, task_id, expected, new, actor="orch", note=note, at=at)
+    store.transition(conn, task_id, expected, new, actor="rota", note=note, at=at)
 
 
 def ids(lines: list[str]) -> list[int]:
@@ -90,7 +90,7 @@ def test_an_event_has_every_field_in_the_contract_order(
         "session_id": None,
         "from_state": "prepared",
         "to_state": "reserved",
-        "actor": "orch",
+        "actor": "rota",
         "note": "예약",
         "at": "2026-11-22T01:00:00+00:00",
     }
@@ -144,7 +144,7 @@ def test_an_event_without_a_task_row_is_left_out(conn: sqlite3.Connection) -> No
     add_task(conn, "feat-a")
     conn.execute(
         "INSERT INTO events (task_id, from_state, to_state, actor, note, at)"
-        " VALUES ('ghost', 'prepared', 'queued', 'orch', NULL, 'x')"
+        " VALUES ('ghost', 'prepared', 'queued', 'rota', NULL, 'x')"
     )
     move(conn, "feat-a", TaskState.PREPARED, TaskState.RESERVED)
     found = events.read_events(conn, since=0, target=None)
@@ -218,7 +218,7 @@ def test_a_wait_row_needs_no_task_row(conn: sqlite3.Connection) -> None:
     wait(conn, "wait_start")
     conn.execute(
         "INSERT INTO events (task_id, from_state, to_state, actor, note, at)"
-        " VALUES ('ghost', 'prepared', 'queued', 'orch', NULL, 'x')"
+        " VALUES ('ghost', 'prepared', 'queued', 'rota', NULL, 'x')"
     )
     found = events.read_events(conn, since=0, target=None)
     assert [(e["id"], e["kind"]) for e in found] == [(1, "wait_start")]
@@ -451,7 +451,7 @@ def test_follow_leaves_no_transaction_open_while_sleeping(
     assert seen == [False, False]
 
 
-# Main session events stay out of orch events v2 (ADR 0034)
+# Main session events stay out of rota events v2 (ADR 0034)
 
 
 @pytest.mark.parametrize("kind", list(store.MAIN_EVENT_KINDS))

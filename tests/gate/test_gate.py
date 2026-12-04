@@ -9,9 +9,9 @@ from pathlib import Path
 
 import pytest
 
-from orch import gate, gitops, sandbox, store
-from orch.config import Target
-from orch.gate import (
+from rota import gate, gitops, sandbox, store
+from rota.config import Target
+from rota.gate import (
     GateError,
     GateReport,
     GateStatus,
@@ -27,9 +27,9 @@ from orch.gate import (
     safety_path_changes,
     scope_violations,
 )
-from orch.gitops import GitError, create_worktree, fetch, temporary_merge
-from orch.models import Gate, Grade, Lane, Outcome, Run, Task, TaskState
-from orch.store import (
+from rota.gitops import GitError, create_worktree, fetch, temporary_merge
+from rota.models import Gate, Grade, Lane, Outcome, Run, Task, TaskState
+from rota.store import (
     connect,
     finish_run,
     gate_results,
@@ -39,12 +39,12 @@ from orch.store import (
     latest_run,
     update_task,
 )
-from orch.taskfile import TaskSpec
+from rota.taskfile import TaskSpec
 
 MAIN = "origin/main"
 BRANCH = "task/feat-x"
 FAKE_HOME = Path("/", "Users", "tester")
-REDACT = {"home": FAKE_HOME, "orch_home": FAKE_HOME / ".orch"}
+REDACT = {"home": FAKE_HOME, "rota_home": FAKE_HOME / ".rota"}
 
 
 # Matching paths
@@ -135,7 +135,7 @@ def test_a_shared_directory_does_not_cover_similar_names() -> None:
 
 
 def test_the_result_file_does_not_count() -> None:
-    assert violations([".orch-result.json"]) == ScopeViolations()
+    assert violations([".rota-result.json"]) == ScopeViolations()
 
 
 def test_one_path_can_break_several_rules() -> None:
@@ -184,7 +184,7 @@ def repo(tmp_path: Path) -> Path:
     subprocess.run(["git", "init", "-q", "--bare", str(remote)], check=True)
     path = tmp_path / "repo"
     subprocess.run(["git", "init", "-q", str(path)], check=True)
-    write(path / ".gitignore", ".orch-result.json\n__pycache__/\n.pytest_cache/\n")
+    write(path / ".gitignore", ".rota-result.json\n__pycache__/\n.pytest_cache/\n")
     add_commit(path, "base.txt")
     git(path, "add", ".gitignore")
     git(path, "commit", "-qm", "ignore")
@@ -280,7 +280,7 @@ def test_check_scope_catches_test_and_shared_files(
 def test_check_scope_ignores_the_result_file_and_the_test_commit(
     worktree: Path, test_sha: str
 ) -> None:
-    write(worktree / ".orch-result.json", "{}\n")
+    write(worktree / ".rota-result.json", "{}\n")
     assert scope(worktree, test_sha) == ScopeViolations()
 
 
@@ -583,7 +583,7 @@ def test_the_review_flag_is_keyword_only() -> None:
         review_required(Grade.L2, True)  # type: ignore[misc]
 
 
-# The orch gate flow
+# The rota gate flow
 
 
 @pytest.fixture
@@ -664,7 +664,7 @@ def test_passing_l2_task_is_committed_and_ready(
 ) -> None:
     add_judged_task(conn, worktree, test_sha)
     write(worktree / "src" / "new.py")
-    write(worktree / ".orch-result.json", "{}\n")
+    write(worktree / ".rota-result.json", "{}\n")
     report = run_flow(conn, log_path)
     assert report.passed is True
     assert state_of(conn) is TaskState.READY
@@ -1168,7 +1168,7 @@ def test_an_in_scope_file_made_during_a_gate_fails_it_without_a_commit(
         conn,
         log_path,
         make_target(
-            test_command="echo x > src/generated.py; echo x > .orch-result.json"
+            test_command="echo x > src/generated.py; echo x > .rota-result.json"
         ),
     )
     assert report.passed is False
@@ -1257,7 +1257,7 @@ def test_module_runs_git_only_through_gitops() -> None:
             imported.add(node.module.split(".")[0])
         elif isinstance(node, ast.Constant) and node.value == "git":
             pytest.fail("gate.py must not name the git command")
-    assert imported - {"orch"} <= sys.stdlib_module_names
+    assert imported - {"rota"} <= sys.stdlib_module_names
 
 
 # The configured time limit
@@ -1537,7 +1537,7 @@ def test_ignored_files_written_by_the_commands_do_not_count(
 ) -> None:
     command = (
         "mkdir -p .pytest_cache src/__pycache__ && touch .pytest_cache/v "
-        "src/__pycache__/m.pyc .orch-result.json"
+        "src/__pycache__/m.pyc .rota-result.json"
     )
     target = make_target(test_command=command)
     assert run_tests(make_spec(), target, worktree, log_path) is None
@@ -1585,7 +1585,7 @@ def test_a_long_list_of_changed_paths_is_limited(
 def test_a_tampered_git_file_is_restored_before_run_tests_returns(
     worktree: Path, log_path: Path, tmp_path: Path
 ) -> None:
-    """orch pr runs git right after run_tests, so .git must be back by then."""
+    """rota pr runs git right after run_tests, so .git must be back by then."""
     original = (worktree / ".git").read_bytes()
     planted, marker = planted_git_file(tmp_path)
     target = make_target(test_command=f"printf '%s\\n' '{planted}' > .git")
@@ -1656,7 +1656,7 @@ def test_gates_that_change_nothing_still_pass(
 ) -> None:
     write(worktree / "src" / "ok.py")
     target = make_target(
-        test_command="cat src/ok.py > /dev/null", lint_command="touch .orch-result.json"
+        test_command="cat src/ok.py > /dev/null", lint_command="touch .rota-result.json"
     )
     report = gates_on(worktree, test_sha, log_path, make_spec(), target)
     assert report.passed is True
@@ -1683,7 +1683,7 @@ def test_gate_task_never_commits_a_change_made_during_the_gates(
 @pytest.mark.parametrize(
     ("changed", "safety", "expected"),
     [
-        (["src/orch/gate.py"], ["src/orch/gate.py"], ("src/orch/gate.py",)),
+        (["src/rota/gate.py"], ["src/rota/gate.py"], ("src/rota/gate.py",)),
         (
             ["scripts/a.sh", "scripts/x/b.sh"],
             ["scripts/**"],
@@ -1691,9 +1691,9 @@ def test_gate_task_never_commits_a_change_made_during_the_gates(
         ),
         (["config/main.md"], ["config/"], ("config/main.md",)),
         (["config/agents/r.md"], ["config"], ("config/agents/r.md",)),
-        (["src/orch/gate.py"], ["src/orch/*.py"], ("src/orch/gate.py",)),
-        (["src/orch/lanes/base.py"], ["src/orch/*.py"], ()),
-        (["src/orch/gates.py", "src/orch/gate.pyc"], ["src/orch/gate.py"], ()),
+        (["src/rota/gate.py"], ["src/rota/*.py"], ("src/rota/gate.py",)),
+        (["src/rota/lanes/base.py"], ["src/rota/*.py"], ()),
+        (["src/rota/gates.py", "src/rota/gate.pyc"], ["src/rota/gate.py"], ()),
         (["docs/x.md"], [], ()),
         ([], ["scripts/**"], ()),
     ],
@@ -1705,8 +1705,8 @@ def test_safety_path_changes_follows_the_user_check_rule(
 
 
 def test_safety_path_changes_is_sorted_and_unique_and_skips_the_result_file() -> None:
-    changed = ["z.md", "CLAUDE.md", ".orch-result.json", "z.md", "a/b.py"]
-    safety = ["CLAUDE.md", "z.md", "a/**", ".orch-result.json"]
+    changed = ["z.md", "CLAUDE.md", ".rota-result.json", "z.md", "a/b.py"]
+    safety = ["CLAUDE.md", "z.md", "a/**", ".rota-result.json"]
     assert safety_path_changes(changed, safety) == ("CLAUDE.md", "a/b.py", "z.md")
 
 

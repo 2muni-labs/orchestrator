@@ -2,13 +2,13 @@
 
 Usage: PYTHON scripts/guard_regress.py [--transcripts DIR ...] [--show]
 
-PYTHON decides which guard is checked, because the script imports orch.guard from
+PYTHON decides which guard is checked, because the script imports rota.guard from
 the interpreter's environment:
 
 - A branch's guard: run the worktree's script with the worktree's interpreter,
   `.venv/bin/python scripts/guard_regress.py`, from the worktree root.
 - The installed guard: run the hub clone's script with the interpreter of the
-  installed orch tool, `<uv tool dir>/orch/bin/python scripts/guard_regress.py`,
+  installed rota tool, `<uv tool dir>/rota/bin/python scripts/guard_regress.py`,
   from the hub clone root. `uv tool dir` prints the tool directory.
 
 Collects every Bash command the main agent ran (subagent sidechains excluded) from
@@ -23,8 +23,8 @@ such as /private/tmp/claude-<uid>/<project>/<session>, becomes <session-tmp>.
 A command that redact still refuses is printed only as the kind of cause (secret
 or residual path) and the names of the executables it runs.
 
-The default DIR is the transcript directory of the hub clone: $ORCH_HUB when it is
-set, as in a session that orch open started, otherwise the repository this script
+The default DIR is the transcript directory of the hub clone: $ROTA_HUB when it is
+set, as in a session that rota open started, otherwise the repository this script
 lives in. Exit codes: 0 done, 64 bad usage or no transcripts found.
 """
 
@@ -37,9 +37,9 @@ from collections import Counter
 from collections.abc import Iterable, Iterator, Sequence
 from pathlib import Path
 
-from orch import config
-from orch.guard import _commands, _executable_index, judge
-from orch.redact import RedactionError, SecretFoundError, redact
+from rota import config
+from rota.guard import _commands, _executable_index, judge
+from rota.redact import RedactionError, SecretFoundError, redact
 
 SHOW_LIMIT = 300
 WITHHELD = "[withheld by redact]"
@@ -92,10 +92,10 @@ def _commands_in(path: Path) -> Iterator[str]:
                     yield block["input"]["command"]
 
 
-def safe(text: str, *, home: Path, orch_home: Path) -> str:
+def safe(text: str, *, home: Path, rota_home: Path) -> str:
     """Return text through redact, or a placeholder if it must not be printed."""
     try:
-        return redact(text, home=home, orch_home=orch_home)
+        return redact(text, home=home, rota_home=rota_home)
     except RedactionError:
         return WITHHELD
 
@@ -127,20 +127,20 @@ def executables(command: str) -> list[str]:
     return names
 
 
-def show_command(command: str, *, home: Path, orch_home: Path) -> str:
+def show_command(command: str, *, home: Path, rota_home: Path) -> str:
     """Return one flagged command for --show, or its cause and executables."""
     text = replace_session_tmp(command)
     try:
-        shown = redact(text, home=home, orch_home=orch_home)
+        shown = redact(text, home=home, rota_home=rota_home)
     except RedactionError as exc:
         cause = "secret" if isinstance(exc, SecretFoundError) else "residual path"
         line = f"[withheld: {cause}] executables: " + ", ".join(executables(command))
-        return safe(line, home=home, orch_home=orch_home)
+        return safe(line, home=home, rota_home=rota_home)
     return shown if len(shown) <= SHOW_LIMIT else shown[:SHOW_LIMIT] + "…"
 
 
 def report(
-    commands: Sequence[str], *, home: Path, orch_home: Path, show: bool
+    commands: Sequence[str], *, home: Path, rota_home: Path, show: bool
 ) -> list[str]:
     """Judge the unique commands and return the summary lines."""
     unique = sorted(set(commands))
@@ -160,13 +160,13 @@ def report(
     ]
     for (decision, reason), count in sorted(reasons.items()):
         lines.append(f"  {decision} x{count}: {reason}")
-    lines = [safe(line, home=home, orch_home=orch_home) for line in lines]
+    lines = [safe(line, home=home, rota_home=rota_home) for line in lines]
     if show:
         for decision, reason, command in flagged:
             lines.append(
-                safe(f"--- {decision}: {reason}", home=home, orch_home=orch_home)
+                safe(f"--- {decision}: {reason}", home=home, rota_home=rota_home)
             )
-            lines.append(show_command(command, home=home, orch_home=orch_home))
+            lines.append(show_command(command, home=home, rota_home=rota_home))
     return lines
 
 
@@ -179,7 +179,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     except SystemExit as exc:
         return 0 if exc.code == 0 else 64
     home = Path.home()
-    hub = os.environ.get("ORCH_HUB")
+    hub = os.environ.get("ROTA_HUB")
     repo = Path(hub) if hub else REPO
     directories = args.transcripts or [transcript_dir(repo, home)]
     missing = [d for d in directories if not d.is_dir()]
@@ -190,8 +190,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     if not commands:
         print("no Bash commands found in the transcripts", file=sys.stderr)
         return 64
-    orch_home = config.orch_home(os.environ)
-    for line in report(commands, home=home, orch_home=orch_home, show=args.show):
+    rota_home = config.rota_home(os.environ)
+    for line in report(commands, home=home, rota_home=rota_home, show=args.show):
         print(line)
     return 0
 

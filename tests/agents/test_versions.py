@@ -1,4 +1,4 @@
-"""orch versions report (technical design 4.13, D2)."""
+"""rota versions report (technical design 4.13, D2)."""
 
 import shutil
 import subprocess
@@ -8,9 +8,9 @@ from pathlib import Path
 
 import pytest
 
-from orch import latest, selfcheck, versions
-from orch.latest import AgentLatest, LatestRecord
-from orch.versions import VersionsError
+from rota import latest, selfcheck, versions
+from rota.latest import AgentLatest, LatestRecord
+from rota.versions import VersionsError
 
 HUB_SOURCE = Path(__file__).resolve().parents[2]
 PINS = tomllib.loads((HUB_SOURCE / "config" / "pins.toml").read_text("utf-8"))
@@ -61,7 +61,7 @@ def hub(tmp_path: Path) -> Path:
 
 
 @pytest.fixture
-def orch_home(tmp_path: Path) -> Path:
+def rota_home(tmp_path: Path) -> Path:
     path = tmp_path / "runtime"
     path.mkdir()
     return path
@@ -93,15 +93,15 @@ def candidate(status: str = "ready") -> dict[str, object]:
     }
 
 
-def write_agents(orch_home: Path, agents: dict[str, object]) -> None:
+def write_agents(rota_home: Path, agents: dict[str, object]) -> None:
     selfcheck.save_agents_state(
-        selfcheck.agents_state_path(orch_home), {"format": 1, "agents": agents}
+        selfcheck.agents_state_path(rota_home), {"format": 1, "agents": agents}
     )
 
 
-def write_latest(orch_home: Path, claude: str | None, codex: str | None) -> None:
+def write_latest(rota_home: Path, claude: str | None, codex: str | None) -> None:
     latest.write_record(
-        latest.latest_path(orch_home),
+        latest.latest_path(rota_home),
         LatestRecord(
             "2026-11-25T00:00:00+00:00",
             {
@@ -222,14 +222,14 @@ def test_failures_and_unexpected_output_are_unknown(
     assert versions.installed_version(name, binary, run=run) is None
 
 
-# orch_latest
+# rota_latest
 
 
-def test_orch_latest_is_the_highest_release_tag(hub: Path) -> None:
+def test_rota_latest_is_the_highest_release_tag(hub: Path) -> None:
     run = FakeRun(
         {(versions.GIT, "-C"): done("v0.9.1\nv0.24.0\nv0.10.0\nvx\nv1.0.0-rc1\nv0.3\n")}
     )
-    assert versions.orch_latest(hub, run=run) == "0.24.0"
+    assert versions.rota_latest(hub, run=run) == "0.24.0"
     assert run.calls == [([versions.GIT, "-C", str(hub), "tag", "--list", "v*"], 10)]
 
 
@@ -238,13 +238,13 @@ def test_orch_latest_is_the_highest_release_tag(hub: Path) -> None:
     [done(""), done("vx\nrelease\n"), done("v0.1.0\n", code=128), OSError("no git")],
     ids=["none", "no-release", "failed", "oserror"],
 )
-def test_orch_latest_unknown(hub: Path, answer: object) -> None:
+def test_rota_latest_unknown(hub: Path, answer: object) -> None:
     assert (
-        versions.orch_latest(hub, run=FakeRun({(versions.GIT, "-C"): answer})) is None
+        versions.rota_latest(hub, run=FakeRun({(versions.GIT, "-C"): answer})) is None
     )
 
 
-def test_orch_latest_reads_a_real_clone(tmp_path: Path) -> None:
+def test_rota_latest_reads_a_real_clone(tmp_path: Path) -> None:
     repo = tmp_path / "clone"
     repo.mkdir()
     env = {"GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_NOSYSTEM": "1"}
@@ -271,7 +271,7 @@ def test_orch_latest_reads_a_real_clone(tmp_path: Path) -> None:
     )
     for tag in ("v0.9.0", "v0.10.0", "other"):
         git("tag", tag)
-    assert versions.orch_latest(repo) == "0.10.0"
+    assert versions.rota_latest(repo) == "0.10.0"
 
 
 # agent_report
@@ -331,8 +331,8 @@ def test_agent_report_with_everything_known() -> None:
         "models": None,
         "remeasure": {"blocking": ["FL-M3", "m14-cli"], "warn": ["FL-M1: by hand"]},
         "commands": {
-            "apply": "orch selfcheck --apply claude",
-            "rollback": "orch selfcheck --rollback claude",
+            "apply": "rota selfcheck --apply claude",
+            "rollback": "rota selfcheck --rollback claude",
         },
     }
 
@@ -419,8 +419,8 @@ def test_codex_commands_name_codex() -> None:
         record=None,
     )
     assert result["commands"] == {
-        "apply": "orch selfcheck --apply codex",
-        "rollback": "orch selfcheck --rollback codex",
+        "apply": "rota selfcheck --apply codex",
+        "rollback": "rota selfcheck --rollback codex",
     }
     assert result["remeasure"] == {"blocking": [], "warn": []}
 
@@ -428,7 +428,7 @@ def test_codex_commands_name_codex() -> None:
 # build_report
 
 
-def build(orch_home: Path, hub: Path, run: FakeRun, **paths: Path | None) -> dict:
+def build(rota_home: Path, hub: Path, run: FakeRun, **paths: Path | None) -> dict:
     values: dict[str, Path | None] = {
         "claude_path": CLAUDE,
         "codex_path": CODEX,
@@ -436,21 +436,21 @@ def build(orch_home: Path, hub: Path, run: FakeRun, **paths: Path | None) -> dic
     }
     values.update(paths)
     return versions.build_report(
-        orch_home=orch_home, hub=hub, orch_version="0.24.0", run=run, **values
+        rota_home=rota_home, hub=hub, rota_version="0.24.0", run=run, **values
     )
 
 
-def test_build_report_combines_every_source(orch_home: Path, hub: Path) -> None:
+def test_build_report_combines_every_source(rota_home: Path, hub: Path) -> None:
     write_agents(
-        orch_home,
+        rota_home,
         {
             "claude": {"current": entry("2.1.330"), "candidate": candidate()},
             "codex": {"current": entry("0.171.0"), "previous": entry("0.160.0")},
         },
     )
-    write_latest(orch_home, "2.1.331", None)
-    result = build(orch_home, hub, FakeRun(standard_answers(hub)))
-    assert list(result) == ["agents", "orch", "tools"]
+    write_latest(rota_home, "2.1.331", None)
+    result = build(rota_home, hub, FakeRun(standard_answers(hub)))
+    assert list(result) == ["agents", "rota", "tools"]
     claude, codex = result["agents"]["claude"], result["agents"]["codex"]
     assert claude["installed"] == "2.1.330"
     assert claude["baseline"] == PINS["claude"]["version"]
@@ -459,7 +459,7 @@ def test_build_report_combines_every_source(orch_home: Path, hub: Path) -> None:
         "blocking": [item["id"] for item in PINS["claude"]["blocking"]],
         "warn": PINS["claude"]["warn"],
     }
-    assert claude["commands"]["apply"] == "orch selfcheck --apply claude"
+    assert claude["commands"]["apply"] == "rota selfcheck --apply claude"
     assert codex["installed"] == "0.171.0"
     assert codex["baseline"] == PINS["codex"]["version"]
     assert (codex["latest"], codex["behind"]) == (None, None)
@@ -467,7 +467,7 @@ def test_build_report_combines_every_source(orch_home: Path, hub: Path) -> None:
     assert codex["remeasure"]["blocking"] == [
         item["id"] for item in PINS["codex"]["blocking"]
     ]
-    assert result["orch"] == {"installed": "0.24.0", "latest": "0.24.0"}
+    assert result["rota"] == {"installed": "0.24.0", "latest": "0.24.0"}
     tmux_baseline = PINS["tmux"]["version"]
     macos_baseline = PINS["macos"]["version"]
     assert result["tools"] == {
@@ -484,18 +484,18 @@ def test_build_report_combines_every_source(orch_home: Path, hub: Path) -> None:
     }
 
 
-def test_unknown_installed_tools_leave_differs_null(orch_home: Path, hub: Path) -> None:
-    result = build(orch_home, hub, FakeRun({}), tmux_path=None)
+def test_unknown_installed_tools_leave_differs_null(rota_home: Path, hub: Path) -> None:
+    result = build(rota_home, hub, FakeRun({}), tmux_path=None)
     assert result["tools"]["tmux"]["installed"] is None
     assert result["tools"]["tmux"]["differs"] is None
     assert result["tools"]["macos"]["differs"] is None
-    assert result["orch"]["latest"] is None
+    assert result["rota"]["latest"] is None
     assert result["agents"]["claude"]["installed"] is None
 
 
-def test_missing_paths_are_not_run(orch_home: Path, hub: Path) -> None:
+def test_missing_paths_are_not_run(rota_home: Path, hub: Path) -> None:
     run = FakeRun(standard_answers(hub))
-    build(orch_home, hub, run, claude_path=None, codex_path=None, tmux_path=None)
+    build(rota_home, hub, run, claude_path=None, codex_path=None, tmux_path=None)
     assert sorted(call[0][0] for call in run.calls) == [
         versions.GIT,
         versions.SW_VERS,
@@ -503,10 +503,10 @@ def test_missing_paths_are_not_run(orch_home: Path, hub: Path) -> None:
 
 
 def test_an_unreadable_agents_state_leaves_records_null(
-    orch_home: Path, hub: Path
+    rota_home: Path, hub: Path
 ) -> None:
-    selfcheck.agents_state_path(orch_home).write_text("{bad", encoding="utf-8")
-    result = build(orch_home, hub, FakeRun(standard_answers(hub)))
+    selfcheck.agents_state_path(rota_home).write_text("{bad", encoding="utf-8")
+    result = build(rota_home, hub, FakeRun(standard_answers(hub)))
     for agent in ("claude", "codex"):
         item = result["agents"][agent]
         assert (item["current"], item["previous"], item["candidate"]) == (
@@ -518,11 +518,11 @@ def test_an_unreadable_agents_state_leaves_records_null(
 
 
 def test_an_unreadable_latest_record_leaves_latest_null(
-    orch_home: Path, hub: Path
+    rota_home: Path, hub: Path
 ) -> None:
-    latest.latest_path(orch_home).write_text("[]", encoding="utf-8")
-    write_agents(orch_home, {"claude": {"current": entry("2.1.330")}})
-    result = build(orch_home, hub, FakeRun(standard_answers(hub)))
+    latest.latest_path(rota_home).write_text("[]", encoding="utf-8")
+    write_agents(rota_home, {"claude": {"current": entry("2.1.330")}})
+    result = build(rota_home, hub, FakeRun(standard_answers(hub)))
     claude = result["agents"]["claude"]
     assert (claude["latest"], claude["latest_checked_at"], claude["behind"]) == (
         None,
@@ -532,20 +532,20 @@ def test_an_unreadable_latest_record_leaves_latest_null(
 
 
 @pytest.mark.parametrize("table", ["claude", "codex", "tmux"])
-def test_bad_pins_raise_versions_error(orch_home: Path, hub: Path, table: str) -> None:
+def test_bad_pins_raise_versions_error(rota_home: Path, hub: Path, table: str) -> None:
     pins = hub / "config" / "pins.toml"
     pins.write_text(
         pins.read_text("utf-8").replace(f"[{table}]", f"[{table}_moved]"),
         encoding="utf-8",
     )
     with pytest.raises(VersionsError):
-        build(orch_home, hub, FakeRun(standard_answers(hub)))
+        build(rota_home, hub, FakeRun(standard_answers(hub)))
 
 
-def test_build_report_writes_nothing(orch_home: Path, hub: Path) -> None:
-    write_agents(orch_home, {"claude": {"current": entry("2.1.330")}})
-    write_latest(orch_home, "2.1.330", "0.171.0")
-    before = {p: p.read_bytes() for p in orch_home.rglob("*") if p.is_file()}
-    build(orch_home, hub, FakeRun(standard_answers(hub)))
-    after = {p: p.read_bytes() for p in orch_home.rglob("*") if p.is_file()}
+def test_build_report_writes_nothing(rota_home: Path, hub: Path) -> None:
+    write_agents(rota_home, {"claude": {"current": entry("2.1.330")}})
+    write_latest(rota_home, "2.1.330", "0.171.0")
+    before = {p: p.read_bytes() for p in rota_home.rglob("*") if p.is_file()}
+    build(rota_home, hub, FakeRun(standard_answers(hub)))
+    after = {p: p.read_bytes() for p in rota_home.rglob("*") if p.is_file()}
     assert after == before

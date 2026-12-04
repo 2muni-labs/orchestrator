@@ -1,4 +1,4 @@
-"""orch wait --merged through a real orch process and the fake gh.
+"""rota wait --merged through a real rota process and the fake gh.
 
 The fake gh applies review_states in order, one for each review query. The state
 changes at an exact check, so these tests have no race with the polling process. The
@@ -22,7 +22,7 @@ def label_edits(sandbox: Sandbox) -> list[list[str]]:
 
 
 def wait(sandbox: Sandbox, **options: object) -> object:
-    return sandbox.orch("wait", TASK, "--merged", "--interval", "1", **options)
+    return sandbox.rota("wait", TASK, "--merged", "--interval", "1", **options)
 
 
 def test_wait_labels_the_passing_head_and_ends_on_the_merge(sandbox: Sandbox) -> None:
@@ -159,7 +159,7 @@ def test_wait_needs_the_hub(sandbox: Sandbox) -> None:
     sandbox.open_pull_request(TASK)
     before = len(sandbox.gh_calls())
 
-    result = wait(sandbox, unset=("ORCH_HUB",))
+    result = wait(sandbox, unset=("ROTA_HUB",))
 
     assert result.code == 64, result
     assert result.data["error"] == "usage"
@@ -169,7 +169,7 @@ def test_wait_needs_the_hub(sandbox: Sandbox) -> None:
 def test_wait_refuses_a_task_without_a_pull_request(sandbox: Sandbox) -> None:
     sandbox.prepare(TASK)
 
-    result = sandbox.orch("wait", TASK, "--merged")
+    result = sandbox.rota("wait", TASK, "--merged")
 
     assert result.code == 64, result
     assert result.data["error"] == "refused"
@@ -180,7 +180,7 @@ def test_wait_refuses_a_task_without_a_pull_request(sandbox: Sandbox) -> None:
 def test_wait_needs_the_merged_flag(sandbox: Sandbox) -> None:
     sandbox.prepare(TASK)
 
-    result = sandbox.orch("wait", TASK)
+    result = sandbox.rota("wait", TASK)
 
     assert result.code == 64, result
     assert result.data["error"] == "usage"

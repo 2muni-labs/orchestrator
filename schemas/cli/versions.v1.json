@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/2muni-labs/orchestrator/schemas/cli/versions.v1.json",
-  "title": "orch versions output",
-  "description": "JSON output of orch versions: installed, baseline, current, previous and latest versions of the agents, orch, tmux and macOS, the selfcheck candidate and the items to measure again. Version 1. Fields may be added within this version and readers must ignore fields they do not know; removing, renaming or changing a field's meaning or format needs version 2 (technical design 4.13).",
+  "$id": "https://github.com/2muni-labs/rota/schemas/cli/versions.v1.json",
+  "title": "rota versions output",
+  "description": "JSON output of rota versions: installed, baseline, current, previous and latest versions of the agents, rota, tmux and macOS, the selfcheck candidate and the items to measure again. Version 1. Fields may be added within this version and readers must ignore fields they do not know; removing, renaming or changing a field's meaning or format needs version 2 (technical design 4.13).",
   "oneOf": [
     {
       "type": "object",
@@ -10,7 +10,7 @@
         "ok",
         "schema_version",
         "agents",
-        "orch",
+        "rota",
         "tools"
       ],
       "properties": {
@@ -402,7 +402,7 @@
             }
           }
         },
-        "orch": {
+        "rota": {
           "type": "object",
           "required": [
             "installed",

@@ -14,9 +14,9 @@ from pathlib import Path
 
 import pytest
 
-from orch import hooks, render, store
-from orch.hooks import handle_session_start, summary
-from orch.models import TaskState
+from rota import hooks, render, store
+from rota.hooks import handle_session_start, summary
+from rota.models import TaskState
 from test_hooks import (  # noqa: F401 - fixtures used by name
     NOW,
     add_task,
@@ -24,10 +24,10 @@ from test_hooks import (  # noqa: F401 - fixtures used by name
     dead,
     environ,
     no_network,
-    orch_home,
+    rota_home,
 )
 
-HEAD = "orch 복구 요약 (대상 orchestrator)"
+HEAD = "rota 복구 요약 (대상 rota)"
 UNREADABLE = "doctor 상태를 읽지 못함"
 
 # (level, at) pairs that a manual edit can store; each breaks the old summary.
@@ -59,9 +59,7 @@ def test_a_bad_row_keeps_the_tasks_and_reports_it(
     add_task(conn, "j", TaskState.JUDGING)
     insert_row(conn, level, at)
     seen: list[Exception] = []
-    text = summary(
-        conn, target="orchestrator", orphaned=[], now=NOW, on_error=seen.append
-    )
+    text = summary(conn, target="rota", orphaned=[], now=NOW, on_error=seen.append)
     assert text.splitlines() == [HEAD, "- j: judging", UNREADABLE]
     assert len(seen) == 1
     assert isinstance(seen[0], error)
@@ -72,7 +70,7 @@ def test_a_bad_row_alone_still_gives_a_summary(
     conn: sqlite3.Connection, level: object, at: object, error: type[Exception]
 ) -> None:
     insert_row(conn, level, at)
-    text = summary(conn, target="orchestrator", orphaned=[], now=NOW)
+    text = summary(conn, target="rota", orphaned=[], now=NOW)
     assert text.splitlines() == [HEAD, UNREADABLE]
 
 
@@ -81,7 +79,7 @@ def test_the_unreadable_line_comes_after_the_orphan_line(
 ) -> None:
     add_task(conn, "a", TaskState.ORPHANED)
     insert_row(conn, "bogus", NOW.isoformat())
-    text = summary(conn, target="orchestrator", orphaned=["a"], now=NOW)
+    text = summary(conn, target="rota", orphaned=["a"], now=NOW)
     assert text.splitlines() == [
         HEAD,
         "- a: orphaned",
@@ -111,9 +109,7 @@ def test_any_exception_in_the_doctor_line_is_contained(
     monkeypatch.setattr(module, name, broken)
     add_task(conn, "j", TaskState.JUDGING)
     seen: list[Exception] = []
-    text = summary(
-        conn, target="orchestrator", orphaned=[], now=NOW, on_error=seen.append
-    )
+    text = summary(conn, target="rota", orphaned=[], now=NOW, on_error=seen.append)
     assert text.splitlines() == [HEAD, "- j: judging", UNREADABLE]
     assert seen == [error]
 
@@ -125,7 +121,7 @@ def test_a_failing_error_callback_is_ignored(conn: sqlite3.Connection) -> None:
     def refuse(exc: Exception) -> None:
         raise RuntimeError("callback failed")
 
-    text = summary(conn, target="orchestrator", orphaned=[], now=NOW, on_error=refuse)
+    text = summary(conn, target="rota", orphaned=[], now=NOW, on_error=refuse)
     assert text.splitlines() == [HEAD, "- j: judging", UNREADABLE]
 
 
@@ -134,15 +130,13 @@ def test_readable_rows_do_not_call_the_error_callback(
 ) -> None:
     add_task(conn, "j", TaskState.JUDGING)
     seen: list[Exception] = []
-    text = summary(
-        conn, target="orchestrator", orphaned=[], now=NOW, on_error=seen.append
-    )
+    text = summary(conn, target="rota", orphaned=[], now=NOW, on_error=seen.append)
     assert text.splitlines() == [HEAD, "- j: judging"]
     assert seen == []
 
 
 def test_session_start_keeps_the_summary_and_logs_the_doctor_error(
-    conn: sqlite3.Connection, environ: dict[str, str], orch_home: Path
+    conn: sqlite3.Connection, environ: dict[str, str], rota_home: Path
 ) -> None:
     add_task(conn, "j", TaskState.JUDGING)
     insert_row(conn, "ok", NOW.isoformat().encode())
@@ -150,19 +144,19 @@ def test_session_start_keeps_the_summary_and_logs_the_doctor_error(
     assert json.loads(text)["hookSpecificOutput"]["additionalContext"] == "\n".join(
         [HEAD, "- j: judging", UNREADABLE]
     )
-    assert (orch_home / "hooks.log").read_text() == (
+    assert (rota_home / "hooks.log").read_text() == (
         f"{NOW.isoformat()} session-start doctor TypeError\n"
     )
 
 
 def test_session_start_reports_an_unknown_level_alone(
-    conn: sqlite3.Connection, environ: dict[str, str], orch_home: Path
+    conn: sqlite3.Connection, environ: dict[str, str], rota_home: Path
 ) -> None:
     insert_row(conn, "bogus", NOW.isoformat())
     text = handle_session_start("{}", environ, now=NOW, alive=dead)
     assert json.loads(text)["hookSpecificOutput"]["additionalContext"] == "\n".join(
         [HEAD, UNREADABLE]
     )
-    assert (orch_home / "hooks.log").read_text() == (
+    assert (rota_home / "hooks.log").read_text() == (
         f"{NOW.isoformat()} session-start doctor ValueError\n"
     )

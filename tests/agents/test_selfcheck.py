@@ -1,4 +1,4 @@
-"""orch selfcheck for Claude Code: pins, manifests, binaries, agents.json and the run.
+"""rota selfcheck for Claude Code: pins, manifests, binaries, agents.json and the run.
 
 The session checks themselves are in test_selfcheck_sessions.py.
 """
@@ -18,9 +18,9 @@ from pathlib import Path
 
 import pytest
 
-from orch import notify, selfcheck
-from orch.config import Config
-from orch.selfcheck import CheckResult, ClaudeReport, SelfcheckError
+from rota import notify, selfcheck
+from rota.config import Config
+from rota.selfcheck import CheckResult, ClaudeReport, SelfcheckError
 from selfcheck_support import (
     BASE,
     BUILD_DATES,
@@ -848,7 +848,7 @@ class World:
     root: Path
     hub: Path
     home: Path
-    orch_home: Path
+    rota_home: Path
     release: Release = field(default_factory=Release)
     commands: Commands = field(default_factory=Commands)
     claude: FakeClaude = field(default_factory=FakeClaude)
@@ -866,7 +866,7 @@ class World:
 
     @property
     def state_path(self) -> Path:
-        return self.orch_home / "agents.json"
+        return self.rota_home / "agents.json"
 
     def environ(self) -> dict[str, str]:
         return {
@@ -880,7 +880,7 @@ class World:
     def run(self) -> ClaudeReport:
         return selfcheck.run_claude(
             hub=self.hub,
-            orch_home=self.orch_home,
+            rota_home=self.rota_home,
             home=self.home,
             settings=self.settings,
             now=self.now,
@@ -938,9 +938,9 @@ class World:
 @pytest.fixture
 def world(tmp_path: Path) -> World:
     home = tmp_path / "home"
-    orch_home = home / ".orch"
-    orch_home.mkdir(parents=True)
-    return World(tmp_path, make_hub(tmp_path), home, orch_home)
+    rota_home = home / ".rota"
+    rota_home.mkdir(parents=True)
+    return World(tmp_path, make_hub(tmp_path), home, rota_home)
 
 
 def results(report: ClaudeReport) -> list[tuple[str, str, str]]:
@@ -1161,7 +1161,7 @@ def test_the_measured_releases_give_2_1_326_as_a_ready_candidate(
             "selfcheck_ready",
             {
                 "settings": world.settings,
-                "orch_home": world.orch_home,
+                "rota_home": world.rota_home,
                 "home": world.home,
                 "now": NOW,
                 "target": "claude@2.1.326",
@@ -1201,8 +1201,8 @@ def test_the_work_and_canary_directories_are_removed(world: World) -> None:
     world.run()
     project = seen[0]
     assert not project.parent.exists()
-    assert project.parent.name.startswith("orch-selfcheck-")
-    leftovers = [p.name for p in world.orch_home.iterdir()]
+    assert project.parent.name.startswith("rota-selfcheck-")
+    leftovers = [p.name for p in world.rota_home.iterdir()]
     assert not [name for name in leftovers if name.startswith("selfcheck-")]
 
 
@@ -1462,12 +1462,12 @@ def test_a_failed_candidate_is_checked_again(world: World) -> None:
 
 def test_a_blocking_id_without_a_check_is_not_automated(tmp_path: Path) -> None:
     home = tmp_path / "home"
-    (home / ".orch").mkdir(parents=True)
+    (home / ".rota").mkdir(parents=True)
     world = World(
         tmp_path,
         make_hub(tmp_path, blocking_extra=("new-check",)),
         home,
-        home / ".orch",
+        home / ".rota",
     )
     world.release.publish_measured()
     world.record_current()
@@ -1799,9 +1799,9 @@ def test_invalid_pins_are_an_error(world: World) -> None:
 
 def test_a_key_that_does_not_match_the_pins_is_an_error(tmp_path: Path) -> None:
     home = tmp_path / "home"
-    (home / ".orch").mkdir(parents=True)
+    (home / ".rota").mkdir(parents=True)
     world = World(
-        tmp_path, make_hub(tmp_path, fingerprint="1" * 40), home, home / ".orch"
+        tmp_path, make_hub(tmp_path, fingerprint="1" * 40), home, home / ".rota"
     )
     world.release.publish_measured()
     world.record_current()
@@ -1815,7 +1815,7 @@ def test_an_unknown_machine_is_an_error(world: World) -> None:
     world.record_current()
     report = selfcheck.run_claude(
         hub=world.hub,
-        orch_home=world.orch_home,
+        rota_home=world.rota_home,
         home=world.home,
         settings=world.settings,
         now=NOW,
@@ -1857,7 +1857,7 @@ def test_a_held_lock_makes_the_run_busy(world: World) -> None:
     world.release.publish_measured()
     world.record_current()
     before = world.state_path.read_bytes()
-    with (world.orch_home / "agents.json.lock").open("a") as stream:
+    with (world.rota_home / "agents.json.lock").open("a") as stream:
         fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
         report = world.run()
     assert (report.status, report.reason) == ("busy", None)
@@ -1869,7 +1869,7 @@ def test_a_held_lock_makes_the_run_busy(world: World) -> None:
 def test_the_lock_is_released_after_an_error(world: World) -> None:
     (world.hub / "config" / "pins.toml").write_text("", encoding="utf-8")
     assert world.run().status == "error"
-    with (world.orch_home / "agents.json.lock").open("a") as stream:
+    with (world.rota_home / "agents.json.lock").open("a") as stream:
         fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
 
 
@@ -1890,13 +1890,13 @@ def temp_root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 
 def lock_is_free(world: World) -> None:
-    with (world.orch_home / "agents.json.lock").open("a") as stream:
+    with (world.rota_home / "agents.json.lock").open("a") as stream:
         fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
 
 
 def nothing_left(world: World, temp_root: Path) -> None:
-    assert not [p for p in temp_root.iterdir() if p.name.startswith("orch-selfcheck-")]
-    assert not [p for p in world.orch_home.iterdir() if p.name.startswith("selfcheck-")]
+    assert not [p for p in temp_root.iterdir() if p.name.startswith("rota-selfcheck-")]
+    assert not [p for p in world.rota_home.iterdir() if p.name.startswith("selfcheck-")]
 
 
 @pytest.mark.parametrize("git", ["/usr/bin/false", "missing"])
@@ -1934,7 +1934,7 @@ def test_a_raising_send_keeps_the_result(world: World) -> None:
 
     report = selfcheck.run_claude(
         hub=world.hub,
-        orch_home=world.orch_home,
+        rota_home=world.rota_home,
         home=world.home,
         settings=world.settings,
         now=NOW,

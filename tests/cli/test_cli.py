@@ -20,7 +20,7 @@ from pathlib import Path
 
 import pytest
 
-from orch import (
+from rota import (
     config,
     credentials,
     doctor,
@@ -41,12 +41,12 @@ from orch import (
     waiter,
     watch,
 )
-from orch import launcher as launcher_module
-from orch.cli import main
-from orch.doctor import DoctorReport
-from orch.gate import GateReport, GateStatus
-from orch.gc import GcReport
-from orch.github import (
+from rota import launcher as launcher_module
+from rota.cli import main
+from rota.doctor import DoctorReport
+from rota.gate import GateReport, GateStatus
+from rota.gc import GcReport
+from rota.github import (
     CheckResult,
     Comparison,
     GitHubError,
@@ -55,8 +55,8 @@ from orch.github import (
     RequiredChecks,
     ReviewState,
 )
-from orch.gitops import GitError, LeaseRejectedError
-from orch.models import (
+from rota.gitops import GitError, LeaseRejectedError
+from rota.models import (
     CheckLevel,
     DoctorCheck,
     Effort,
@@ -68,8 +68,8 @@ from orch.models import (
     Task,
     TaskState,
 )
-from orch.prflow import PullRequestFlowError, PullRequestReport, UpdateReport
-from orch.service import RestoreReport, ServiceReport
+from rota.prflow import PullRequestFlowError, PullRequestReport, UpdateReport
+from rota.service import RestoreReport, ServiceReport
 from transitions import check_call
 
 HUB_SOURCE = Path(__file__).resolve().parents[2]
@@ -165,17 +165,17 @@ def write(path: Path, text: str = "x\n") -> None:
 @dataclass(frozen=True, slots=True)
 class Env:
     home: Path
-    orch_home: Path
+    rota_home: Path
     hub: Path
     drafts: Path
 
     @property
     def paths(self) -> config.TargetPaths:
-        return config.target_paths(self.orch_home, TARGET)
+        return config.target_paths(self.rota_home, TARGET)
 
     @property
     def token_calls(self) -> Path:
-        return self.orch_home / "token-calls"
+        return self.rota_home / "token-calls"
 
 
 @pytest.fixture(autouse=True)
@@ -199,32 +199,32 @@ def env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Env:
     )
     values = {
         "HOME": str(home),
-        "ORCH_HOME": str(home / "runtime"),
-        "ORCH_HUB": str(hub),
-        "ORCH_FAKE_AGENTS": "1",
-        "ORCH_FAKE_SCENARIO": "success",
-        "ORCH_FAKE_PYTHON": sys.executable,
+        "ROTA_HOME": str(home / "runtime"),
+        "ROTA_HUB": str(hub),
+        "ROTA_FAKE_AGENTS": "1",
+        "ROTA_FAKE_SCENARIO": "success",
+        "ROTA_FAKE_PYTHON": sys.executable,
         "CODEX_HOME": str(home / ".codex"),
         "GIT_CONFIG_GLOBAL": str(gitconfig),
         "GIT_CONFIG_NOSYSTEM": "1",
     }
     for name, value in values.items():
         monkeypatch.setenv(name, value)
-    for name in ("ORCH_TARGET", "GH_TOKEN", "GITHUB_TOKEN"):
+    for name in ("ROTA_TARGET", "GH_TOKEN", "GITHUB_TOKEN"):
         monkeypatch.delenv(name, raising=False)
     return Env(
-        home=home, orch_home=home / "runtime", hub=hub, drafts=tmp_path / "drafts"
+        home=home, rota_home=home / "runtime", hub=hub, drafts=tmp_path / "drafts"
     )
 
 
 @pytest.fixture
-def orch(capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch) -> Call:
+def rota(capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch) -> Call:
     def call(
         *args: str, stdin: str = "", unchecked: bool = False
     ) -> tuple[int, dict[str, object]]:
-        orch_home = Path(os.environ.get("ORCH_HOME", "relative"))
-        if orch_home.is_absolute():
-            check_call(config.state_db_path(orch_home), args, unchecked=unchecked)
+        rota_home = Path(os.environ.get("ROTA_HOME", "relative"))
+        if rota_home.is_absolute():
+            check_call(config.state_db_path(rota_home), args, unchecked=unchecked)
         monkeypatch.setattr(sys, "stdin", io.StringIO(stdin))
         code = main(list(args))
         captured = capsys.readouterr()
@@ -237,8 +237,8 @@ def orch(capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch) ->
     return call
 
 
-def test_the_orch_fixture_keeps_stderr_for_the_test(
-    orch: Call,
+def test_the_rota_fixture_keeps_stderr_for_the_test(
+    rota: Call,
     env: Env,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
@@ -249,7 +249,7 @@ def test_the_orch_fixture_keeps_stderr_for_the_test(
         raise OSError("disk full")
 
     monkeypatch.setattr(render, "write_todo", failed)
-    code, data = orch("next")
+    code, data = rota("next")
     assert code == 0, data
     captured = capsys.readouterr()
     assert captured.out == ""
@@ -299,8 +299,8 @@ def add_args(repo: Path, name: str = TARGET, setup: str = "true") -> tuple[str, 
 
 
 @pytest.fixture
-def target(orch: Call, repo: Path) -> None:
-    code, data = orch(*add_args(repo))
+def target(rota: Call, repo: Path) -> None:
+    code, data = rota(*add_args(repo))
     assert code == 0, data
 
 
@@ -311,7 +311,7 @@ def draft(env: Env, text: str | None = None, name: str = "draft.md") -> Path:
 
 
 def add_token_script(env: Env, *, output: str = TOKEN, code: int = 0) -> None:
-    script = env.orch_home / "bin" / "ghapp-token.sh"
+    script = env.rota_home / "bin" / "ghapp-token.sh"
     write(
         script,
         "#!/bin/sh\n"
@@ -323,10 +323,10 @@ def add_token_script(env: Env, *, output: str = TOKEN, code: int = 0) -> None:
     script.chmod(script.stat().st_mode | stat.S_IXUSR)
 
 
-def prepare(orch: Call, env: Env, text: str | None = None) -> Path:
+def prepare(rota: Call, env: Env, text: str | None = None) -> Path:
     spec = spec_text() if text is None else text
     name = re.search(r'^id = "(.+)"$', spec, re.MULTILINE).group(1)
-    code, data = orch("prepare", str(draft(env, spec, f"{name}.draft.md")))
+    code, data = rota("prepare", str(draft(env, spec, f"{name}.draft.md")))
     assert code == 0, data
     return Path(str(data["worktree"]))
 
@@ -338,41 +338,41 @@ def commit_tests(worktree: Path) -> str:
     return git(worktree, "rev-parse", "HEAD")
 
 
-def reserve(orch: Call, env: Env, text: str | None = None) -> Path:
-    worktree = prepare(orch, env, text)
+def reserve(rota: Call, env: Env, text: str | None = None) -> Path:
+    worktree = prepare(rota, env, text)
     commit_tests(worktree)
     task_id = worktree.name
-    code, data = orch("dispatch", task_id)
+    code, data = rota("dispatch", task_id)
     assert code == 0, data
     assert data["state"] == "reserved"
     return worktree
 
 
-def judge(orch: Call, env: Env, text: str | None = None) -> Path:
-    worktree = reserve(orch, env, text)
-    code, data = orch("run", worktree.name)
+def judge(rota: Call, env: Env, text: str | None = None) -> Path:
+    worktree = reserve(rota, env, text)
+    code, data = rota("run", worktree.name)
     assert code == 0, data
     return worktree
 
 
-def make_ready(orch: Call, env: Env) -> Path:
-    worktree = judge(orch, env)
-    code, data = orch("gate", TASK)
+def make_ready(rota: Call, env: Env) -> Path:
+    worktree = judge(rota, env)
+    code, data = rota("gate", TASK)
     assert code == 0, data
     assert data["state"] == "ready"
     return worktree
 
 
-def make_reviewing(orch: Call, env: Env) -> Path:
-    worktree = judge(orch, env, spec_text(review=True))
-    code, data = orch("gate", TASK)
+def make_reviewing(rota: Call, env: Env) -> Path:
+    worktree = judge(rota, env, spec_text(review=True))
+    code, data = rota("gate", TASK)
     assert code == 0, data
     assert data["state"] == "reviewing"
     return worktree
 
 
 def connect(env: Env) -> sqlite3.Connection:
-    return store.connect(config.state_db_path(env.orch_home))
+    return store.connect(config.state_db_path(env.rota_home))
 
 
 def state_of(env: Env, task_id: str = TASK) -> TaskState:
@@ -423,7 +423,7 @@ def insert(
 
 def test_the_console_script_points_at_main() -> None:
     data = tomllib.loads((HUB_SOURCE / "pyproject.toml").read_text(encoding="utf-8"))
-    assert data["project"]["scripts"]["orch"] == "orch.cli:main"
+    assert data["project"]["scripts"]["rota"] == "rota.cli:main"
 
 
 def run_process(*args: str) -> subprocess.CompletedProcess[str]:
@@ -431,7 +431,7 @@ def run_process(*args: str) -> subprocess.CompletedProcess[str]:
         [
             sys.executable,
             "-c",
-            "from orch.cli import main; raise SystemExit(main())",
+            "from rota.cli import main; raise SystemExit(main())",
             *args,
         ],
         capture_output=True,
@@ -479,18 +479,18 @@ def test_help_exits_zero() -> None:
         ("review", TASK, "--by", "codex", "extra"),
     ],
 )
-def test_bad_arguments_are_a_usage_error(orch: Call, args: tuple[str, ...]) -> None:
-    assert_error(orch(*args), USAGE, "usage")
+def test_bad_arguments_are_a_usage_error(rota: Call, args: tuple[str, ...]) -> None:
+    assert_error(rota(*args), USAGE, "usage")
 
 
 def test_an_unexpected_error_is_internal(
-    orch: Call, monkeypatch: pytest.MonkeyPatch
+    rota: Call, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     def failed(*args: object, **kwargs: object) -> None:
         raise RuntimeError("boom")
 
     monkeypatch.setattr(store, "list_tasks", failed)
-    assert_error(orch("status"), INTERNAL, "internal")
+    assert_error(rota("status"), INTERNAL, "internal")
 
 
 @pytest.mark.parametrize(
@@ -509,10 +509,10 @@ def test_an_unexpected_error_is_internal(
     ],
 )
 def test_an_unknown_task_is_refused_before_a_token_is_issued(
-    orch: Call, env: Env, args: tuple[str, ...]
+    rota: Call, env: Env, args: tuple[str, ...]
 ) -> None:
     add_token_script(env)
-    assert_error(orch(*args), USAGE, "refused")
+    assert_error(rota(*args), USAGE, "refused")
     assert not env.token_calls.exists()
 
 
@@ -534,90 +534,90 @@ NEEDS_HUB = [
 
 @pytest.mark.parametrize("args", NEEDS_HUB)
 def test_commands_reading_targets_need_the_hub(
-    orch: Call, monkeypatch: pytest.MonkeyPatch, args: tuple[str, ...]
+    rota: Call, monkeypatch: pytest.MonkeyPatch, args: tuple[str, ...]
 ) -> None:
-    monkeypatch.delenv("ORCH_HUB")
-    monkeypatch.delenv("ORCH_FAKE_AGENTS")
+    monkeypatch.delenv("ROTA_HUB")
+    monkeypatch.delenv("ROTA_FAKE_AGENTS")
     full = (*args, "--setup", "s", "--test", "t", "--lint", "l")
-    assert_error(orch(*(full if args[0] == "target" else args)), USAGE, "usage")
+    assert_error(rota(*(full if args[0] == "target" else args)), USAGE, "usage")
 
 
-def test_a_relative_hub_is_refused(orch: Call, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("ORCH_HUB", "relative/hub")
-    assert_error(orch("gate", TASK), USAGE, "usage")
+def test_a_relative_hub_is_refused(rota: Call, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("ROTA_HUB", "relative/hub")
+    assert_error(rota("gate", TASK), USAGE, "usage")
 
 
 @pytest.mark.usefixtures("target")
 def test_other_commands_work_without_the_hub(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    worktree = prepare(orch, env)
+    worktree = prepare(rota, env)
     commit_tests(worktree)
-    monkeypatch.delenv("ORCH_HUB")
-    monkeypatch.delenv("ORCH_FAKE_AGENTS")
-    assert orch("status")[0] == 0
-    assert orch("next")[0] == 0
-    assert orch("dispatch", TASK)[0] == 0
+    monkeypatch.delenv("ROTA_HUB")
+    monkeypatch.delenv("ROTA_FAKE_AGENTS")
+    assert rota("status")[0] == 0
+    assert rota("next")[0] == 0
+    assert rota("dispatch", TASK)[0] == 0
 
 
 # Fake mode
 
 
-@pytest.mark.parametrize("value", [None, "", "~/.orch", "~/.orch/", "HOME/.orch"])
+@pytest.mark.parametrize("value", [None, "", "~/.rota", "~/.rota/", "HOME/.rota"])
 def test_fake_agents_need_a_home_other_than_the_default(
-    orch: Call,
+    rota: Call,
     env: Env,
     monkeypatch: pytest.MonkeyPatch,
     value: str | None,
 ) -> None:
     if value is None:
-        monkeypatch.delenv("ORCH_HOME")
+        monkeypatch.delenv("ROTA_HOME")
     else:
-        monkeypatch.setenv("ORCH_HOME", value.replace("HOME", str(env.home)))
-    assert_error(orch("status"), USAGE, "usage")
-    assert not (env.home / ".orch").exists()
+        monkeypatch.setenv("ROTA_HOME", value.replace("HOME", str(env.home)))
+    assert_error(rota("status"), USAGE, "usage")
+    assert not (env.home / ".rota").exists()
 
 
 def test_fake_agents_refuse_a_link_to_the_default_home(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    (env.home / ".orch").mkdir()
+    (env.home / ".rota").mkdir()
     link = env.home / "link"
-    link.symlink_to(env.home / ".orch")
-    monkeypatch.setenv("ORCH_HOME", str(link))
-    assert_error(orch("status"), USAGE, "usage")
-    assert list((env.home / ".orch").iterdir()) == []
+    link.symlink_to(env.home / ".rota")
+    monkeypatch.setenv("ROTA_HOME", str(link))
+    assert_error(rota("status"), USAGE, "usage")
+    assert list((env.home / ".rota").iterdir()) == []
 
 
-def test_fake_agents_with_another_home_are_allowed(orch: Call, env: Env) -> None:
-    assert orch("status")[0] == 0
-    assert (env.orch_home / "state.db").exists()
+def test_fake_agents_with_another_home_are_allowed(rota: Call, env: Env) -> None:
+    assert rota("status")[0] == 0
+    assert (env.rota_home / "state.db").exists()
 
 
 @pytest.mark.parametrize("value", ["0", ""])
 def test_the_default_home_is_allowed_without_fake_agents(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch, value: str
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch, value: str
 ) -> None:
-    monkeypatch.setenv("ORCH_FAKE_AGENTS", value)
-    monkeypatch.delenv("ORCH_HOME")
-    assert orch("status")[0] == 0
-    assert (env.home / ".orch" / "state.db").exists()
+    monkeypatch.setenv("ROTA_FAKE_AGENTS", value)
+    monkeypatch.delenv("ROTA_HOME")
+    assert rota("status")[0] == 0
+    assert (env.home / ".rota" / "state.db").exists()
 
 
 def test_a_relative_home_is_refused(
-    orch: Call, monkeypatch: pytest.MonkeyPatch
+    rota: Call, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("ORCH_HOME", "relative/home")
-    assert_error(orch("status"), USAGE, "usage")
+    monkeypatch.setenv("ROTA_HOME", "relative/home")
+    assert_error(rota("status"), USAGE, "usage")
 
 
 # target add
 
 
 def test_target_add_stores_a_home_relative_path(
-    orch: Call, env: Env, repo: Path
+    rota: Call, env: Env, repo: Path
 ) -> None:
-    code, data = orch(*add_args(repo), "--shared", "uv.lock", "--shared", "docs/**")
+    code, data = rota(*add_args(repo), "--shared", "uv.lock", "--shared", "docs/**")
     assert code == 0, data
     assert data == {"ok": True, "target": TARGET}
     stored = tomllib.loads((env.hub / "targets.toml").read_text(encoding="utf-8"))
@@ -629,12 +629,12 @@ def test_target_add_stores_a_home_relative_path(
 
 
 def test_target_add_takes_a_default_branch_and_a_relative_path(
-    orch: Call, env: Env, repo: Path, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, repo: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.chdir(repo)
     args = list(add_args(repo))
     args[2] = "."
-    code, data = orch(*args, "--default-branch", "trunk")
+    code, data = rota(*args, "--default-branch", "trunk")
     assert code == 0, data
     stored = tomllib.loads((env.hub / "targets.toml").read_text(encoding="utf-8"))
     assert stored["targets"][TARGET]["path"] == "~/repo"
@@ -642,23 +642,23 @@ def test_target_add_takes_a_default_branch_and_a_relative_path(
 
 
 def test_target_add_refuses_a_path_outside_the_home(
-    orch: Call, env: Env, tmp_path: Path
+    rota: Call, env: Env, tmp_path: Path
 ) -> None:
-    assert_error(orch(*add_args(tmp_path)), USAGE, "refused")
+    assert_error(rota(*add_args(tmp_path)), USAGE, "refused")
     assert not (env.hub / "targets.toml").exists()
 
 
 @pytest.mark.usefixtures("target")
-def test_target_add_refuses_a_registered_name(orch: Call, repo: Path) -> None:
-    assert_error(orch(*add_args(repo)), USAGE, "refused")
+def test_target_add_refuses_a_registered_name(rota: Call, repo: Path) -> None:
+    assert_error(rota(*add_args(repo)), USAGE, "refused")
 
 
 # prepare
 
 
 @pytest.mark.usefixtures("target")
-def test_prepare_reports_the_worktree_and_saves_the_spec(orch: Call, env: Env) -> None:
-    code, data = orch("prepare", str(draft(env)))
+def test_prepare_reports_the_worktree_and_saves_the_spec(rota: Call, env: Env) -> None:
+    code, data = rota("prepare", str(draft(env)))
     assert code == 0, data
     assert data["ok"] is True
     assert data["task_id"] == TASK
@@ -670,14 +670,14 @@ def test_prepare_reports_the_worktree_and_saves_the_spec(orch: Call, env: Env) -
 
 
 def test_prepare_keeps_setup_output_out_of_stdout(
-    orch: Call, env: Env, repo: Path
+    rota: Call, env: Env, repo: Path
 ) -> None:
-    assert orch(*add_args(repo, setup="echo noise; echo noise >&2"))[0] == 0
-    assert orch("prepare", str(draft(env)))[0] == 0
+    assert rota(*add_args(repo, setup="echo noise; echo noise >&2"))[0] == 0
+    assert rota("prepare", str(draft(env)))[0] == 0
 
 
 def test_prepare_creates_runtime_directories_of_a_committed_target(
-    orch: Call, env: Env, repo: Path
+    rota: Call, env: Env, repo: Path
 ) -> None:
     write(
         env.hub / "targets.toml",
@@ -690,69 +690,69 @@ def test_prepare_creates_runtime_directories_of_a_committed_target(
         'lint_command = "true"\n',
     )
     assert not env.paths.root.exists()
-    code, data = orch("prepare", str(draft(env)))
+    code, data = rota("prepare", str(draft(env)))
     assert code == 0, data
     assert env.paths.tasks.is_dir()
 
 
 @pytest.mark.usefixtures("target")
-def test_prepare_refuses_an_unregistered_target(orch: Call, env: Env) -> None:
+def test_prepare_refuses_an_unregistered_target(rota: Call, env: Env) -> None:
     text = spec_text(target="other")
-    assert_error(orch("prepare", str(draft(env, text))), USAGE, "refused")
-    assert not (env.orch_home / "other").exists()
+    assert_error(rota("prepare", str(draft(env, text))), USAGE, "refused")
+    assert not (env.rota_home / "other").exists()
 
 
 @pytest.mark.usefixtures("target")
-def test_prepare_refuses_an_unreadable_spec(orch: Call, env: Env) -> None:
-    assert_error(orch("prepare", str(env.drafts / "none.md")), USAGE, "refused")
-    assert_error(orch("prepare", str(draft(env, "no front matter"))), USAGE, "refused")
+def test_prepare_refuses_an_unreadable_spec(rota: Call, env: Env) -> None:
+    assert_error(rota("prepare", str(env.drafts / "none.md")), USAGE, "refused")
+    assert_error(rota("prepare", str(draft(env, "no front matter"))), USAGE, "refused")
 
 
 @pytest.mark.usefixtures("target")
 def test_prepare_refuses_a_spec_for_another_session_target(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("ORCH_TARGET", "other")
-    assert_error(orch("prepare", str(draft(env))), USAGE, "refused")
+    monkeypatch.setenv("ROTA_TARGET", "other")
+    assert_error(rota("prepare", str(draft(env))), USAGE, "refused")
     assert not (env.paths.worktrees / TASK).exists()
 
 
 @pytest.mark.usefixtures("target")
 def test_prepare_accepts_the_session_target(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("ORCH_TARGET", TARGET)
-    assert orch("prepare", str(draft(env)))[0] == 0
+    monkeypatch.setenv("ROTA_TARGET", TARGET)
+    assert rota("prepare", str(draft(env)))[0] == 0
 
 
 @pytest.mark.usefixtures("target")
-def test_prepare_refuses_a_registered_id(orch: Call, env: Env) -> None:
-    prepare(orch, env)
-    assert_error(orch("prepare", str(draft(env))), USAGE, "refused")
+def test_prepare_refuses_a_registered_id(rota: Call, env: Env) -> None:
+    prepare(rota, env)
+    assert_error(rota("prepare", str(draft(env))), USAGE, "refused")
 
 
 def test_prepare_can_run_again_after_a_failed_setup(
-    orch: Call, env: Env, repo: Path
+    rota: Call, env: Env, repo: Path
 ) -> None:
-    assert orch(*add_args(repo, setup="exit 3"))[0] == 0
+    assert rota(*add_args(repo, setup="exit 3"))[0] == 0
     spec = draft(env)
-    assert_error(orch("prepare", str(spec)), USAGE, "refused")
+    assert_error(rota("prepare", str(spec)), USAGE, "refused")
     assert not (env.paths.tasks / f"{TASK}.md").exists()
     targets = env.hub / "targets.toml"
     targets.write_text(
         targets.read_text(encoding="utf-8").replace("exit 3", "true"),
         encoding="utf-8",
     )
-    assert orch("prepare", str(spec))[0] == 0
+    assert rota("prepare", str(spec))[0] == 0
 
 
 # dispatch
 
 
 @pytest.mark.usefixtures("target")
-def test_dispatch_reserves_a_tested_task(orch: Call, env: Env) -> None:
-    commit_tests(prepare(orch, env))
-    code, data = orch("dispatch", TASK)
+def test_dispatch_reserves_a_tested_task(rota: Call, env: Env) -> None:
+    commit_tests(prepare(rota, env))
+    code, data = rota("dispatch", TASK)
     assert code == 0, data
     assert data == {
         "ok": True,
@@ -763,25 +763,25 @@ def test_dispatch_reserves_a_tested_task(orch: Call, env: Env) -> None:
 
 
 @pytest.mark.usefixtures("target")
-def test_dispatch_needs_a_test_commit(orch: Call, env: Env) -> None:
-    prepare(orch, env)
-    assert_error(orch("dispatch", TASK), USAGE, "refused")
+def test_dispatch_needs_a_test_commit(rota: Call, env: Env) -> None:
+    prepare(rota, env)
+    assert_error(rota("dispatch", TASK), USAGE, "refused")
     assert state_of(env) is TaskState.PREPARED
 
 
 @pytest.mark.usefixtures("target")
-def test_dispatch_refuses_a_reserved_task(orch: Call, env: Env) -> None:
-    reserve(orch, env)
-    assert_error(orch("dispatch", TASK), USAGE, "refused")
+def test_dispatch_refuses_a_reserved_task(rota: Call, env: Env) -> None:
+    reserve(rota, env)
+    assert_error(rota("dispatch", TASK), USAGE, "refused")
     assert state_of(env) is TaskState.RESERVED
 
 
 @pytest.mark.usefixtures("target")
-def test_dispatch_queues_a_task_waiting_on_a_dependency(orch: Call, env: Env) -> None:
-    prepare(orch, env)
+def test_dispatch_queues_a_task_waiting_on_a_dependency(rota: Call, env: Env) -> None:
+    prepare(rota, env)
     text = spec_text("feat-y", depends_on=(TASK,))
-    commit_tests(prepare(orch, env, text))
-    code, data = orch("dispatch", "feat-y")
+    commit_tests(prepare(rota, env, text))
+    code, data = rota("dispatch", "feat-y")
     assert code == 0, data
     assert data["state"] == "queued"
     assert data["waiting_for"] == [f"dep:{TASK}"]
@@ -804,15 +804,15 @@ def test_dispatch_queues_a_task_waiting_on_a_dependency(orch: Call, env: Env) ->
     ],
 )
 def test_commands_refuse_a_task_of_another_session_target(
-    orch: Call,
+    rota: Call,
     env: Env,
     monkeypatch: pytest.MonkeyPatch,
     args: tuple[str, ...],
 ) -> None:
     add_token_script(env)
-    commit_tests(prepare(orch, env))
-    monkeypatch.setenv("ORCH_TARGET", "other")
-    assert_error(orch(*args, unchecked=True), USAGE, "refused")
+    commit_tests(prepare(rota, env))
+    monkeypatch.setenv("ROTA_TARGET", "other")
+    assert_error(rota(*args, unchecked=True), USAGE, "refused")
     assert state_of(env) is TaskState.PREPARED
     assert not env.token_calls.exists()
 
@@ -833,7 +833,7 @@ def test_commands_refuse_a_task_of_another_session_target(
     ],
 )
 def test_run_exits_by_outcome_and_settles_a_blocked_run(
-    orch: Call,
+    rota: Call,
     env: Env,
     monkeypatch: pytest.MonkeyPatch,
     scenario: str,
@@ -842,9 +842,9 @@ def test_run_exits_by_outcome_and_settles_a_blocked_run(
     reason: str | None,
     state: str,
 ) -> None:
-    reserve(orch, env)
-    monkeypatch.setenv("ORCH_FAKE_SCENARIO", scenario)
-    result = orch("run", TASK)
+    reserve(rota, env)
+    monkeypatch.setenv("ROTA_FAKE_SCENARIO", scenario)
+    result = rota("run", TASK)
     assert result[0] == code, result
     data = result[1]
     assert data["ok"] is True
@@ -857,9 +857,9 @@ def test_run_exits_by_outcome_and_settles_a_blocked_run(
 
 
 @pytest.mark.usefixtures("target")
-def test_run_refuses_a_task_that_is_not_reserved(orch: Call, env: Env) -> None:
-    prepare(orch, env)
-    assert_error(orch("run", TASK, unchecked=True), USAGE, "refused")
+def test_run_refuses_a_task_that_is_not_reserved(rota: Call, env: Env) -> None:
+    prepare(rota, env)
+    assert_error(rota("run", TASK, unchecked=True), USAGE, "refused")
     assert state_of(env) is TaskState.PREPARED
 
 
@@ -867,9 +867,9 @@ def test_run_refuses_a_task_that_is_not_reserved(orch: Call, env: Env) -> None:
 
 
 @pytest.mark.usefixtures("target")
-def test_gate_passes_and_commits(orch: Call, env: Env) -> None:
-    worktree = judge(orch, env)
-    code, data = orch("gate", TASK)
+def test_gate_passes_and_commits(rota: Call, env: Env) -> None:
+    worktree = judge(rota, env)
+    code, data = rota("gate", TASK)
     assert code == 0, data
     assert data["ok"] is True
     assert data["task_id"] == TASK
@@ -882,16 +882,16 @@ def test_gate_passes_and_commits(orch: Call, env: Env) -> None:
 
 
 @pytest.mark.usefixtures("target")
-def test_gate_sends_a_task_needing_review_to_reviewing(orch: Call, env: Env) -> None:
-    make_reviewing(orch, env)
+def test_gate_sends_a_task_needing_review_to_reviewing(rota: Call, env: Env) -> None:
+    make_reviewing(rota, env)
     assert state_of(env) is TaskState.REVIEWING
 
 
 @pytest.mark.usefixtures("target")
-def test_gate_failure_exits_20_and_returns_to_judging(orch: Call, env: Env) -> None:
-    worktree = judge(orch, env)
+def test_gate_failure_exits_20_and_returns_to_judging(rota: Call, env: Env) -> None:
+    worktree = judge(rota, env)
     write(worktree / "outside" / "change.py")
-    code, data = orch("gate", TASK)
+    code, data = rota("gate", TASK)
     assert code == 20
     assert data["ok"] is True
     assert data["passed"] is False
@@ -902,18 +902,18 @@ def test_gate_failure_exits_20_and_returns_to_judging(orch: Call, env: Env) -> N
 
 
 @pytest.mark.usefixtures("target")
-def test_gate_refuses_a_task_with_the_wrong_state(orch: Call, env: Env) -> None:
-    prepare(orch, env)
-    assert_error(orch("gate", TASK, unchecked=True), USAGE, "refused")
+def test_gate_refuses_a_task_with_the_wrong_state(rota: Call, env: Env) -> None:
+    prepare(rota, env)
+    assert_error(rota("gate", TASK, unchecked=True), USAGE, "refused")
 
 
 # review save
 
 
 @pytest.mark.usefixtures("target")
-def test_review_save_with_pass_moves_to_ready(orch: Call, env: Env) -> None:
-    make_reviewing(orch, env)
-    code, data = orch("review", "save", TASK, stdin=review_text())
+def test_review_save_with_pass_moves_to_ready(rota: Call, env: Env) -> None:
+    make_reviewing(rota, env)
+    code, data = rota("review", "save", TASK, stdin=review_text())
     assert code == 0, data
     assert data == {"ok": True, "task_id": TASK, "state": "ready"}
     assert env.paths.review_path(TASK).exists()
@@ -921,32 +921,32 @@ def test_review_save_with_pass_moves_to_ready(orch: Call, env: Env) -> None:
 
 @pytest.mark.usefixtures("target")
 def test_a_block_without_triage_stops_the_gate_until_retry(
-    orch: Call, env: Env
+    rota: Call, env: Env
 ) -> None:
-    make_reviewing(orch, env)
-    code, data = orch("review", "save", TASK, stdin=review_text(block=True))
+    make_reviewing(rota, env)
+    code, data = rota("review", "save", TASK, stdin=review_text(block=True))
     assert code == 0, data
     assert data["state"] == "judging"
 
-    assert_error(orch("gate", TASK), USAGE, "refused")
+    assert_error(rota("gate", TASK), USAGE, "refused")
     assert state_of(env) is TaskState.JUDGING
 
-    code, data = orch("retry", TASK)
+    code, data = rota("retry", TASK)
     assert code == 0, data
     assert data["state"] == "reserved"
     assert env.paths.review_path(TASK, 1).exists()
-    assert orch("run", TASK)[0] == 0
-    code, data = orch("gate", TASK)
+    assert rota("run", TASK)[0] == 0
+    code, data = rota("gate", TASK)
     assert code == 0, data
     assert data["state"] == "reviewing"
 
 
 @pytest.mark.usefixtures("target")
-def test_review_save_with_triage_moves_to_ready(orch: Call, env: Env) -> None:
-    make_reviewing(orch, env)
+def test_review_save_with_triage_moves_to_ready(rota: Call, env: Env) -> None:
+    make_reviewing(rota, env)
     triage = env.drafts / "triage.md"
     write(triage, TRIAGE)
-    code, data = orch(
+    code, data = rota(
         "review",
         "save",
         TASK,
@@ -960,11 +960,11 @@ def test_review_save_with_triage_moves_to_ready(orch: Call, env: Env) -> None:
 
 
 @pytest.mark.usefixtures("target")
-def test_review_save_refuses_bad_input(orch: Call, env: Env) -> None:
-    make_reviewing(orch, env)
-    assert_error(orch("review", "save", TASK, stdin="{not json"), USAGE, "refused")
+def test_review_save_refuses_bad_input(rota: Call, env: Env) -> None:
+    make_reviewing(rota, env)
+    assert_error(rota("review", "save", TASK, stdin="{not json"), USAGE, "refused")
     assert_error(
-        orch(
+        rota(
             "review",
             "save",
             TASK,
@@ -980,10 +980,10 @@ def test_review_save_refuses_bad_input(orch: Call, env: Env) -> None:
 
 
 @pytest.mark.usefixtures("target")
-def test_review_save_needs_a_reviewing_task(orch: Call, env: Env) -> None:
-    prepare(orch, env)
+def test_review_save_needs_a_reviewing_task(rota: Call, env: Env) -> None:
+    prepare(rota, env)
     assert_error(
-        orch("review", "save", TASK, stdin=review_text(), unchecked=True),
+        rota("review", "save", TASK, stdin=review_text(), unchecked=True),
         USAGE,
         "refused",
     )
@@ -1001,14 +1001,14 @@ def add_safety_path(env: Env, entry: str) -> None:
 
 @pytest.mark.usefixtures("target")
 def test_review_save_refuses_a_pass_without_coverage_of_a_safety_file(
-    orch: Call, env: Env
+    rota: Call, env: Env
 ) -> None:
     add_safety_path(env, CHANGED)
-    make_reviewing(orch, env)
-    refused = orch("review", "save", TASK, stdin=review_text())
+    make_reviewing(rota, env)
+    refused = rota("review", "save", TASK, stdin=review_text())
     state = state_of(env)
     stored = env.paths.review_path(TASK).exists()
-    saved = orch(
+    saved = rota(
         "review", "save", TASK, stdin=review_text(covered=(CHANGED,)), unchecked=True
     )
     assert_error(refused, USAGE, "refused")
@@ -1020,10 +1020,10 @@ def test_review_save_refuses_a_pass_without_coverage_of_a_safety_file(
 # review --by codex
 
 
-def make_codex_reviewing(orch: Call, env: Env) -> Path:
+def make_codex_reviewing(rota: Call, env: Env) -> Path:
     """A Claude implementation (lane C) waiting for its cross-review."""
-    worktree = judge(orch, env, spec_text(review=True, lane="C"))
-    code, data = orch("gate", TASK)
+    worktree = judge(rota, env, spec_text(review=True, lane="C"))
+    code, data = rota("gate", TASK)
     assert code == 0, data
     assert data["state"] == "reviewing"
     return worktree
@@ -1046,16 +1046,16 @@ def test_the_review_effort_is_policy_in_review_py() -> None:
 
 @pytest.mark.usefixtures("target")
 def test_a_codex_pass_is_saved_and_moves_to_ready(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    make_codex_reviewing(orch, env)
-    monkeypatch.setenv("ORCH_FAKE_SCENARIO", "review_pass")
+    make_codex_reviewing(rota, env)
+    monkeypatch.setenv("ROTA_FAKE_SCENARIO", "review_pass")
 
     def no_token(*args: object, **kwargs: object) -> str:
         raise AssertionError("review must not issue a token")
 
     monkeypatch.setattr(credentials, "issue_token", no_token)
-    code, data = orch("review", TASK, "--by", "codex")
+    code, data = rota("review", TASK, "--by", "codex")
     assert code == 0, data
     assert data == {
         "ok": True,
@@ -1074,11 +1074,11 @@ def test_a_codex_pass_is_saved_and_moves_to_ready(
 
 @pytest.mark.usefixtures("target")
 def test_a_codex_block_is_saved_with_exit_zero_and_moves_to_judging(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    make_codex_reviewing(orch, env)
-    monkeypatch.setenv("ORCH_FAKE_SCENARIO", "review_block")
-    code, data = orch("review", TASK, "--by", "codex")
+    make_codex_reviewing(rota, env)
+    monkeypatch.setenv("ROTA_FAKE_SCENARIO", "review_block")
+    code, data = rota("review", TASK, "--by", "codex")
     assert code == 0, data
     assert (data["outcome"], data["state"]) == ("saved", "judging")
     assert state_of(env) is TaskState.JUDGING
@@ -1095,16 +1095,16 @@ def test_a_codex_block_is_saved_with_exit_zero_and_moves_to_judging(
     ],
 )
 def test_a_review_that_is_not_saved_keeps_reviewing(
-    orch: Call,
+    rota: Call,
     env: Env,
     monkeypatch: pytest.MonkeyPatch,
     scenario: str,
     outcome: str,
     expected: int,
 ) -> None:
-    make_codex_reviewing(orch, env)
-    monkeypatch.setenv("ORCH_FAKE_SCENARIO", scenario)
-    code, data = orch("review", TASK, "--by", "codex", unchecked=True)
+    make_codex_reviewing(rota, env)
+    monkeypatch.setenv("ROTA_FAKE_SCENARIO", scenario)
+    code, data = rota("review", TASK, "--by", "codex", unchecked=True)
     assert code == expected, data
     assert data["ok"] is True
     assert (data["outcome"], data["state"]) == (outcome, "reviewing")
@@ -1114,15 +1114,15 @@ def test_a_review_that_is_not_saved_keeps_reviewing(
 
 @pytest.mark.usefixtures("target")
 def test_the_review_runs_codex_with_the_recorded_model_and_policy_effort(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    make_codex_reviewing(orch, env)
+    make_codex_reviewing(rota, env)
     # Recorded after the task was prepared: the review follows the record.
     record_codex_model(env, "gpt-6.2-sol")
     args_file = env.home / "review-args.json"
-    monkeypatch.setenv("ORCH_FAKE_SCENARIO", "review_args")
-    monkeypatch.setenv("ORCH_FAKE_ARGS_FILE", str(args_file))
-    code, data = orch("review", TASK, "--by", "codex")
+    monkeypatch.setenv("ROTA_FAKE_SCENARIO", "review_args")
+    monkeypatch.setenv("ROTA_FAKE_ARGS_FILE", str(args_file))
+    code, data = rota("review", TASK, "--by", "codex")
     assert code == 0, data
     argv = json.loads(args_file.read_text(encoding="utf-8"))["argv"]
     assert argv[argv.index("-m") + 1] == "gpt-6.2-sol"
@@ -1134,22 +1134,22 @@ def test_the_review_runs_codex_with_the_recorded_model_and_policy_effort(
 @pytest.mark.parametrize(
     ("extra", "outcome"),
     [
-        ({"ORCH_FAKE_NO_COMMANDS": "1"}, "invalid"),
-        ({"ORCH_FAKE_PROXY": "fail"}, "failed"),
+        ({"ROTA_FAKE_NO_COMMANDS": "1"}, "invalid"),
+        ({"ROTA_FAKE_PROXY": "fail"}, "failed"),
     ],
 )
 def test_a_review_without_commands_or_proxy_keeps_reviewing(
-    orch: Call,
+    rota: Call,
     env: Env,
     monkeypatch: pytest.MonkeyPatch,
     extra: dict[str, str],
     outcome: str,
 ) -> None:
-    make_codex_reviewing(orch, env)
-    monkeypatch.setenv("ORCH_FAKE_SCENARIO", "review_pass")
+    make_codex_reviewing(rota, env)
+    monkeypatch.setenv("ROTA_FAKE_SCENARIO", "review_pass")
     for name, value in extra.items():
         monkeypatch.setenv(name, value)
-    code, data = orch("review", TASK, "--by", "codex", unchecked=True)
+    code, data = rota("review", TASK, "--by", "codex", unchecked=True)
     assert code == 20, data
     assert (data["outcome"], data["state"], data["proxy_denials"]) == (
         outcome,
@@ -1172,13 +1172,13 @@ def test_a_review_without_commands_or_proxy_keeps_reviewing(
     ],
 )
 def test_each_outcome_has_its_exit_code_and_the_call_is_exact(
-    orch: Call,
+    rota: Call,
     env: Env,
     monkeypatch: pytest.MonkeyPatch,
     outcome: str,
     expected: int,
 ) -> None:
-    make_codex_reviewing(orch, env)
+    make_codex_reviewing(rota, env)
     calls: list[dict[str, object]] = []
 
     def fake(
@@ -1198,7 +1198,7 @@ def test_each_outcome_has_its_exit_code_and_the_call_is_exact(
         )
 
     monkeypatch.setattr(review, "run_codex_review", fake)
-    code, data = orch("review", TASK, "--by", "codex", unchecked=True)
+    code, data = rota("review", TASK, "--by", "codex", unchecked=True)
     assert code == expected, data
     assert data == {
         "ok": True,
@@ -1220,7 +1220,7 @@ def test_each_outcome_has_its_exit_code_and_the_call_is_exact(
         "model",
         "effort",
         "home",
-        "orch_home",
+        "rota_home",
     }
     assert call["task_id"] == TASK
     # Without an agents.json record, the pins default.
@@ -1229,19 +1229,19 @@ def test_each_outcome_has_its_exit_code_and_the_call_is_exact(
     assert call["paths"] == env.paths
     assert call["environ"] is os.environ
     assert call["home"] == env.home
-    assert call["orch_home"] == env.orch_home
+    assert call["rota_home"] == env.rota_home
     assert call["target"].name == TARGET
     assert isinstance(call["config"], config.Config)
 
 
 @pytest.mark.usefixtures("target")
 def test_codex_does_not_review_a_codex_implementation(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    make_reviewing(orch, env)
-    monkeypatch.setenv("ORCH_FAKE_SCENARIO", "review_pass")
+    make_reviewing(rota, env)
+    monkeypatch.setenv("ROTA_FAKE_SCENARIO", "review_pass")
     assert_error(
-        orch("review", TASK, "--by", "codex", unchecked=True), USAGE, "refused"
+        rota("review", TASK, "--by", "codex", unchecked=True), USAGE, "refused"
     )
     assert state_of(env) is TaskState.REVIEWING
     assert not (env.paths.logs / "review").exists()
@@ -1249,24 +1249,24 @@ def test_codex_does_not_review_a_codex_implementation(
 
 @pytest.mark.usefixtures("target")
 def test_codex_review_needs_a_reviewing_task(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    judge(orch, env, spec_text(review=True, lane="C"))
-    monkeypatch.setenv("ORCH_FAKE_SCENARIO", "review_pass")
+    judge(rota, env, spec_text(review=True, lane="C"))
+    monkeypatch.setenv("ROTA_FAKE_SCENARIO", "review_pass")
     assert_error(
-        orch("review", TASK, "--by", "codex", unchecked=True), USAGE, "refused"
+        rota("review", TASK, "--by", "codex", unchecked=True), USAGE, "refused"
     )
     assert state_of(env) is TaskState.JUDGING
 
 
 @pytest.mark.usefixtures("target")
 def test_codex_review_without_the_hub_runs_nothing(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    make_codex_reviewing(orch, env)
-    monkeypatch.setenv("ORCH_FAKE_SCENARIO", "review_pass")
-    monkeypatch.delenv("ORCH_HUB")
-    assert_error(orch("review", TASK, "--by", "codex", unchecked=True), USAGE, "usage")
+    make_codex_reviewing(rota, env)
+    monkeypatch.setenv("ROTA_FAKE_SCENARIO", "review_pass")
+    monkeypatch.delenv("ROTA_HUB")
+    assert_error(rota("review", TASK, "--by", "codex", unchecked=True), USAGE, "usage")
     assert state_of(env) is TaskState.REVIEWING
     assert not (env.paths.logs / "review").exists()
     assert not (env.paths.reviews / f"{TASK}.diff").exists()
@@ -1274,12 +1274,12 @@ def test_codex_review_without_the_hub_runs_nothing(
 
 @pytest.mark.usefixtures("target")
 def test_review_save_without_the_hub_saves_nothing(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The safety paths come from the hub, so the coverage check cannot be skipped."""
-    make_reviewing(orch, env)
-    monkeypatch.delenv("ORCH_HUB")
-    result = orch("review", "save", TASK, stdin=review_text(), unchecked=True)
+    make_reviewing(rota, env)
+    monkeypatch.delenv("ROTA_HUB")
+    result = rota("review", "save", TASK, stdin=review_text(), unchecked=True)
     assert_error(result, USAGE, "usage")
     assert state_of(env) is TaskState.REVIEWING
     assert not env.paths.review_path(TASK).exists()
@@ -1287,13 +1287,13 @@ def test_review_save_without_the_hub_saves_nothing(
 
 @pytest.mark.usefixtures("target")
 def test_codex_review_refuses_a_task_of_another_session_target(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    make_codex_reviewing(orch, env)
-    monkeypatch.setenv("ORCH_FAKE_SCENARIO", "review_pass")
-    monkeypatch.setenv("ORCH_TARGET", "other")
+    make_codex_reviewing(rota, env)
+    monkeypatch.setenv("ROTA_FAKE_SCENARIO", "review_pass")
+    monkeypatch.setenv("ROTA_TARGET", "other")
     assert_error(
-        orch("review", TASK, "--by", "codex", unchecked=True), USAGE, "refused"
+        rota("review", TASK, "--by", "codex", unchecked=True), USAGE, "refused"
     )
     assert state_of(env) is TaskState.REVIEWING
 
@@ -1303,16 +1303,16 @@ def test_codex_review_refuses_a_task_of_another_session_target(
 
 @pytest.mark.usefixtures("target")
 def test_retry_starts_the_second_attempt_from_the_test_commit(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    worktree = prepare(orch, env)
+    worktree = prepare(rota, env)
     test_sha = commit_tests(worktree)
-    assert orch("dispatch", TASK)[0] == 0
-    monkeypatch.setenv("ORCH_FAKE_SCENARIO", "report_missing")
-    assert orch("run", TASK)[0] == 20
+    assert rota("dispatch", TASK)[0] == 0
+    monkeypatch.setenv("ROTA_FAKE_SCENARIO", "report_missing")
+    assert rota("run", TASK)[0] == 20
     assert (worktree / CHANGED).exists()
 
-    code, data = orch("retry", TASK)
+    code, data = rota("retry", TASK)
     assert code == 0, data
     assert data == {
         "ok": True,
@@ -1322,29 +1322,29 @@ def test_retry_starts_the_second_attempt_from_the_test_commit(
     }
     assert git(worktree, "rev-parse", "HEAD") == test_sha
     assert not (worktree / CHANGED).exists()
-    status = orch("status")[1]
+    status = rota("status")[1]
     assert status["tasks"][0]["attempt"] == 2
 
 
 @pytest.mark.usefixtures("target")
-def test_retry_refuses_a_task_that_cannot_retry(orch: Call, env: Env) -> None:
-    prepare(orch, env)
-    assert_error(orch("retry", TASK), USAGE, "refused")
+def test_retry_refuses_a_task_that_cannot_retry(rota: Call, env: Env) -> None:
+    prepare(rota, env)
+    assert_error(rota("retry", TASK), USAGE, "refused")
 
 
 @pytest.fixture
-def blocked(orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch) -> Path:
-    worktree = reserve(orch, env)
+def blocked(rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch) -> Path:
+    worktree = reserve(rota, env)
     with monkeypatch.context() as patch:
-        patch.setenv("ORCH_FAKE_SCENARIO", "blocked")
-        assert orch("run", TASK)[0] == 30
+        patch.setenv("ROTA_FAKE_SCENARIO", "blocked")
+        assert rota("run", TASK)[0] == 30
     write(worktree / "src" / "partial.py")
     return worktree
 
 
 @pytest.mark.usefixtures("target")
-def test_resume_resets_by_default(orch: Call, blocked: Path) -> None:
-    code, data = orch("resume", TASK)
+def test_resume_resets_by_default(rota: Call, blocked: Path) -> None:
+    code, data = rota("resume", TASK)
     assert code == 0, data
     assert data == {
         "ok": True,
@@ -1353,20 +1353,20 @@ def test_resume_resets_by_default(orch: Call, blocked: Path) -> None:
         "waiting_for": [],
     }
     assert not (blocked / "src" / "partial.py").exists()
-    assert orch("status")[1]["tasks"][0]["attempt"] == 1
+    assert rota("status")[1]["tasks"][0]["attempt"] == 1
 
 
 @pytest.mark.usefixtures("target")
-def test_resume_with_keep_leaves_the_worktree_alone(orch: Call, blocked: Path) -> None:
-    code, data = orch("resume", TASK, "--keep")
+def test_resume_with_keep_leaves_the_worktree_alone(rota: Call, blocked: Path) -> None:
+    code, data = rota("resume", TASK, "--keep")
     assert code == 0, data
     assert (blocked / "src" / "partial.py").exists()
 
 
 @pytest.mark.usefixtures("target")
-def test_resume_refuses_a_task_that_is_not_stopped(orch: Call, env: Env) -> None:
-    prepare(orch, env)
-    assert_error(orch("resume", TASK), USAGE, "refused")
+def test_resume_refuses_a_task_that_is_not_stopped(rota: Call, env: Env) -> None:
+    prepare(rota, env)
+    assert_error(rota("resume", TASK), USAGE, "refused")
 
 
 # pr
@@ -1389,11 +1389,11 @@ def pr_calls(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, object]]:
 
 @pytest.mark.usefixtures("target")
 def test_pr_passes_the_paths_and_the_token(
-    orch: Call, env: Env, pr_calls: list[dict[str, object]]
+    rota: Call, env: Env, pr_calls: list[dict[str, object]]
 ) -> None:
-    make_ready(orch, env)
+    make_ready(rota, env)
     add_token_script(env)
-    code, data = orch("pr", TASK)
+    code, data = rota("pr", TASK)
     assert code == 0, data
     assert data == {
         "ok": True,
@@ -1414,17 +1414,17 @@ def test_pr_passes_the_paths_and_the_token(
     assert call["triage_path"] == env.paths.triage_path(TASK)
     assert Path(call["log_path"]).parent == env.paths.logs
     assert call["home"] == env.home
-    assert call["orch_home"] == env.orch_home
+    assert call["rota_home"] == env.rota_home
     assert call["resolution"] is None
 
 
 @pytest.mark.usefixtures("target")
 def test_pr_passes_the_resolution(
-    orch: Call, env: Env, pr_calls: list[dict[str, object]]
+    rota: Call, env: Env, pr_calls: list[dict[str, object]]
 ) -> None:
-    make_ready(orch, env)
+    make_ready(rota, env)
     add_token_script(env)
-    assert orch("pr", TASK, "--resolution", "Kept both changes.")[0] == 0
+    assert rota("pr", TASK, "--resolution", "Kept both changes.")[0] == 0
     assert pr_calls[1]["resolution"] == "Kept both changes."
 
 
@@ -1437,15 +1437,15 @@ def test_pr_passes_the_resolution(
     ],
 )
 def test_pr_exits_20_when_no_pull_request_opened(
-    orch: Call,
+    rota: Call,
     env: Env,
     pr_calls: list[dict[str, object]],
     report: PullRequestReport,
 ) -> None:
-    make_ready(orch, env)
+    make_ready(rota, env)
     add_token_script(env)
     pr_calls[0]["report"][0] = report
-    code, data = orch("pr", TASK)
+    code, data = rota("pr", TASK)
     assert code == 20
     assert data["ok"] is True
     assert data["state"] == report.state.value
@@ -1455,30 +1455,30 @@ def test_pr_exits_20_when_no_pull_request_opened(
 
 @pytest.mark.usefixtures("target")
 def test_pr_flow_refusal_is_refused(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    make_ready(orch, env)
+    make_ready(rota, env)
     add_token_script(env)
 
     def failed(*args: object, **kwargs: object) -> None:
         raise PullRequestFlowError("Repository needs label: review-overridden")
 
     monkeypatch.setattr(prflow, "open_pull_request", failed)
-    assert_error(orch("pr", TASK), USAGE, "refused")
+    assert_error(rota("pr", TASK), USAGE, "refused")
 
 
 @pytest.mark.usefixtures("target")
 def test_a_lease_rejection_is_refused_and_named(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    make_ready(orch, env)
+    make_ready(rota, env)
     add_token_script(env)
 
     def failed(*args: object, **kwargs: object) -> None:
         raise LeaseRejectedError(f"Remote branch moved: task/{TASK}")
 
     monkeypatch.setattr(prflow, "open_pull_request", failed)
-    result = orch("pr", TASK)
+    result = rota("pr", TASK)
     assert_error(result, USAGE, "refused")
     assert f"task/{TASK}" in str(result[1]["message"])
     assert TOKEN not in json.dumps(result[1])
@@ -1486,30 +1486,30 @@ def test_a_lease_rejection_is_refused_and_named(
 
 @pytest.mark.usefixtures("target")
 def test_another_push_failure_stays_internal(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    make_ready(orch, env)
+    make_ready(rota, env)
     add_token_script(env)
 
     def failed(*args: object, **kwargs: object) -> None:
         raise GitError("push failed")
 
     monkeypatch.setattr(prflow, "open_pull_request", failed)
-    assert_error(orch("pr", TASK), INTERNAL, "internal")
+    assert_error(rota("pr", TASK), INTERNAL, "internal")
 
 
 @pytest.mark.usefixtures("target")
 def test_a_github_failure_is_internal_and_hides_the_token(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    make_ready(orch, env)
+    make_ready(rota, env)
     add_token_script(env)
 
     def failed(*args: object, **kwargs: object) -> None:
         raise GitHubError("gh failed")
 
     monkeypatch.setattr(prflow, "open_pull_request", failed)
-    result = orch("pr", TASK)
+    result = rota("pr", TASK)
     assert_error(result, INTERNAL, "internal")
     assert TOKEN not in json.dumps(result[1])
 
@@ -1525,21 +1525,21 @@ def test_a_github_failure_is_internal_and_hides_the_token(
     ],
 )
 def test_a_token_inside_an_exception_message_is_removed(
-    orch: Call,
+    rota: Call,
     env: Env,
     monkeypatch: pytest.MonkeyPatch,
     error: type[Exception],
     code: int,
     kind: str,
 ) -> None:
-    make_ready(orch, env)
+    make_ready(rota, env)
     add_token_script(env)
 
     def failed(*args: object, **kwargs: object) -> None:
         raise error(f"bad {TOKEN} here")
 
     monkeypatch.setattr(prflow, "open_pull_request", failed)
-    result = orch("pr", TASK)
+    result = rota("pr", TASK)
     assert_error(result, code, kind)
     assert TOKEN not in json.dumps(result[1])
     assert "bad [REDACTED] here" in str(result[1]["message"])
@@ -1551,15 +1551,15 @@ def test_a_token_inside_an_exception_message_is_removed(
     [("printed-by-a-failing-script", 1), ("", 0)],
 )
 def test_a_bad_token_script_is_internal_and_prints_nothing_of_it(
-    orch: Call,
+    rota: Call,
     env: Env,
     pr_calls: list[dict[str, object]],
     output: str,
     code: int,
 ) -> None:
-    make_ready(orch, env)
+    make_ready(rota, env)
     add_token_script(env, output=output, code=code)
-    result = orch("pr", TASK)
+    result = rota("pr", TASK)
     assert_error(result, INTERNAL, "internal")
     text = json.dumps(result[1])
     assert "stderr-secret" not in text
@@ -1569,20 +1569,20 @@ def test_a_bad_token_script_is_internal_and_prints_nothing_of_it(
 
 @pytest.mark.usefixtures("target")
 def test_a_missing_token_script_is_internal(
-    orch: Call, env: Env, pr_calls: list[dict[str, object]]
+    rota: Call, env: Env, pr_calls: list[dict[str, object]]
 ) -> None:
-    make_ready(orch, env)
-    assert_error(orch("pr", TASK), INTERNAL, "internal")
+    make_ready(rota, env)
+    assert_error(rota("pr", TASK), INTERNAL, "internal")
     assert len(pr_calls) == 1
 
 
 def test_the_token_is_not_taken_from_the_environment(
-    orch: Call, env: Env, repo: Path, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, repo: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    assert orch(*add_args(repo))[0] == 0
+    assert rota(*add_args(repo))[0] == 0
     insert(env, pr_url=URL)
     monkeypatch.setenv("GH_TOKEN", "from-the-environment")
-    assert_error(orch("close", TASK), INTERNAL, "internal")
+    assert_error(rota("close", TASK), INTERNAL, "internal")
 
 
 # update
@@ -1638,14 +1638,14 @@ def test_the_token_is_not_taken_from_the_environment(
     ],
 )
 def test_update_reports_the_check_and_exits_by_it(
-    orch: Call,
+    rota: Call,
     env: Env,
     monkeypatch: pytest.MonkeyPatch,
     report: UpdateReport,
     code: int,
     gates: object,
 ) -> None:
-    prepare(orch, env)
+    prepare(rota, env)
     add_token_script(env)
     calls: list[dict[str, object]] = []
 
@@ -1654,7 +1654,7 @@ def test_update_reports_the_check_and_exits_by_it(
         return report
 
     monkeypatch.setattr(prflow, "update_pull_request", fake)
-    result = orch("update", TASK, unchecked=True)
+    result = rota("update", TASK, unchecked=True)
     assert result[0] == code, result
     assert result[1] == {
         "ok": True,
@@ -1668,7 +1668,7 @@ def test_update_reports_the_check_and_exits_by_it(
     assert calls[0]["token"] == TOKEN
     assert Path(calls[0]["log_path"]).parent == env.paths.logs
     assert calls[0]["home"] == env.home
-    assert calls[0]["orch_home"] == env.orch_home
+    assert calls[0]["rota_home"] == env.rota_home
 
 
 # close and discard
@@ -1690,12 +1690,12 @@ def merged_status(state: str = "MERGED") -> Callable[..., PullRequestStatus]:
 
 @pytest.mark.usefixtures("target")
 def test_close_closes_a_merged_task(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     insert(env, pr_url=URL)
     add_token_script(env)
     monkeypatch.setattr(github, "pull_request_status", merged_status())
-    code, data = orch("close", TASK)
+    code, data = rota("close", TASK)
     assert code == 0, data
     assert data == {"ok": True, "task_id": TASK, "state": "closed"}
     assert state_of(env) is TaskState.CLOSED
@@ -1703,20 +1703,20 @@ def test_close_closes_a_merged_task(
 
 @pytest.mark.usefixtures("target")
 def test_close_refuses_an_unmerged_pull_request(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     insert(env, pr_url=URL)
     add_token_script(env)
     monkeypatch.setattr(github, "pull_request_status", merged_status("OPEN"))
-    assert_error(orch("close", TASK), USAGE, "refused")
+    assert_error(rota("close", TASK), USAGE, "refused")
     assert state_of(env) is TaskState.PR_OPEN
 
 
 @pytest.mark.usefixtures("target")
-def test_discard_without_a_pull_request_issues_no_token(orch: Call, env: Env) -> None:
-    worktree = prepare(orch, env)
+def test_discard_without_a_pull_request_issues_no_token(rota: Call, env: Env) -> None:
+    worktree = prepare(rota, env)
     add_token_script(env)
-    code, data = orch("discard", TASK)
+    code, data = rota("discard", TASK)
     assert code == 0, data
     assert data == {"ok": True, "task_id": TASK, "state": "discarded"}
     assert not worktree.exists()
@@ -1725,23 +1725,23 @@ def test_discard_without_a_pull_request_issues_no_token(orch: Call, env: Env) ->
 
 @pytest.mark.usefixtures("target")
 def test_discard_with_a_pull_request_checks_it_with_a_token(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     insert(env, pr_url=URL)
     add_token_script(env)
     monkeypatch.setattr(github, "pull_request_status", merged_status("CLOSED"))
-    assert orch("discard", TASK)[0] == 0
+    assert rota("discard", TASK)[0] == 0
     assert state_of(env) is TaskState.DISCARDED
 
 
 @pytest.mark.usefixtures("target")
 def test_discard_refuses_an_open_pull_request(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     insert(env, pr_url=URL)
     add_token_script(env)
     monkeypatch.setattr(github, "pull_request_status", merged_status("OPEN"))
-    assert_error(orch("discard", TASK), USAGE, "refused")
+    assert_error(rota("discard", TASK), USAGE, "refused")
     assert state_of(env) is TaskState.PR_OPEN
 
 
@@ -1749,14 +1749,14 @@ def test_discard_refuses_an_open_pull_request(
 
 
 @pytest.mark.usefixtures("target")
-def test_next_reserves_a_queued_task_when_its_lock_clears(orch: Call, env: Env) -> None:
-    commit_tests(prepare(orch, env))
-    assert orch("dispatch", TASK)[1]["state"] == "reserved"
-    commit_tests(prepare(orch, env, spec_text("feat-y")))
-    assert orch("dispatch", "feat-y")[1]["waiting_for"] == [f"lock:{TASK}"]
+def test_next_reserves_a_queued_task_when_its_lock_clears(rota: Call, env: Env) -> None:
+    commit_tests(prepare(rota, env))
+    assert rota("dispatch", TASK)[1]["state"] == "reserved"
+    commit_tests(prepare(rota, env, spec_text("feat-y")))
+    assert rota("dispatch", "feat-y")[1]["waiting_for"] == [f"lock:{TASK}"]
 
-    assert orch("discard", TASK)[0] == 0
-    code, data = orch("next")
+    assert rota("discard", TASK)[0] == 0
+    code, data = rota("next")
     assert code == 0, data
     assert data == {
         "ok": True,
@@ -1769,14 +1769,14 @@ def test_next_reserves_a_queued_task_when_its_lock_clears(orch: Call, env: Env) 
 
 
 @pytest.mark.usefixtures("target")
-def test_next_reports_blocked_tasks_with_their_causes(orch: Call, env: Env) -> None:
-    prepare(orch, env)
+def test_next_reports_blocked_tasks_with_their_causes(rota: Call, env: Env) -> None:
+    prepare(rota, env)
     text = spec_text("feat-y", depends_on=(TASK,))
-    commit_tests(prepare(orch, env, text))
-    assert orch("dispatch", "feat-y")[1]["state"] == "queued"
-    assert orch("discard", TASK)[0] == 0
+    commit_tests(prepare(rota, env, text))
+    assert rota("dispatch", "feat-y")[1]["state"] == "queued"
+    assert rota("discard", TASK)[0] == 0
 
-    code, data = orch("next")
+    code, data = rota("next")
     assert code == 0, data
     assert data["reserved"] == []
     assert data["newly_blocked"] == ["feat-y"]
@@ -1794,7 +1794,7 @@ def set_pushed_sha(env: Env, sha: str, task_id: str = TASK) -> None:
 
 
 def add_blocked_chain(env: Env, target: str, prefix: str) -> None:
-    paths = config.ensure_target(env.orch_home, target, "owner/sample")
+    paths = config.ensure_target(env.rota_home, target, "owner/sample")
     cause, waiting = f"{prefix}-cause", f"{prefix}-waiting"
     insert(env, cause, TaskState.DISCARDED, target=target)
     insert(env, waiting, TaskState.QUEUED, target=target, depends_on=(cause,))
@@ -1805,31 +1805,31 @@ def add_blocked_chain(env: Env, target: str, prefix: str) -> None:
 
 
 def test_next_and_status_show_only_the_session_target(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     add_blocked_chain(env, TARGET, "mine")
     add_blocked_chain(env, "other", "theirs")
-    monkeypatch.setenv("ORCH_TARGET", TARGET)
+    monkeypatch.setenv("ROTA_TARGET", TARGET)
 
-    code, data = orch("next")
+    code, data = rota("next")
     assert code == 0, data
     assert data["newly_blocked"] == ["mine-waiting"]
     assert [item["task_id"] for item in data["blocked_chains"]] == ["mine-waiting"]
 
-    code, data = orch("status")
+    code, data = rota("status")
     assert code == 0, data
     assert {item["id"] for item in data["tasks"]} == {"mine-cause", "mine-waiting"}
     assert [item["task_id"] for item in data["blocked_chains"]] == ["mine-waiting"]
 
 
 def test_next_and_status_without_a_session_target_show_all(
-    orch: Call, env: Env
+    rota: Call, env: Env
 ) -> None:
     add_blocked_chain(env, TARGET, "mine")
     add_blocked_chain(env, "other", "theirs")
-    data = orch("next")[1]
+    data = rota("next")[1]
     assert sorted(data["newly_blocked"]) == ["mine-waiting", "theirs-waiting"]
-    data = orch("status")[1]
+    data = rota("status")[1]
     assert len(data["tasks"]) == 4
     assert len(data["blocked_chains"]) == 2
 
@@ -1837,8 +1837,8 @@ def test_next_and_status_without_a_session_target_show_all(
 # status
 
 
-def test_status_on_a_new_home_is_empty(orch: Call) -> None:
-    assert orch("status") == (
+def test_status_on_a_new_home_is_empty(rota: Call) -> None:
+    assert rota("status") == (
         0,
         {
             "ok": True,
@@ -1851,9 +1851,9 @@ def test_status_on_a_new_home_is_empty(orch: Call) -> None:
     )
 
 
-def test_status_lists_each_task(orch: Call, env: Env) -> None:
+def test_status_lists_each_task(rota: Call, env: Env) -> None:
     insert(env, pr_url=URL)
-    code, data = orch("status")
+    code, data = rota("status")
     assert code == 0
     elapsed = data["tasks"][0]["elapsed_sec"]
     assert isinstance(elapsed, int) and elapsed > 0
@@ -1900,11 +1900,11 @@ def test_status_human_shows_elapsed_and_head(
     )
 
 
-def test_status_gives_the_full_head(orch: Call, env: Env) -> None:
+def test_status_gives_the_full_head(rota: Call, env: Env) -> None:
     insert(env)
     sha = "318f3dd" + "0" * 33
     set_pushed_sha(env, sha)
-    assert orch("status")[1]["tasks"][0]["head_sha"] == sha
+    assert rota("status")[1]["tasks"][0]["head_sha"] == sha
 
 
 def fake_status(
@@ -1935,7 +1935,7 @@ def test_status_human_removes_an_issued_token_from_every_line(
 ) -> None:
     shown = json.dumps(secret, ensure_ascii=False)[1:-1] if escape else secret
     monkeypatch.setattr(
-        "orch.cli._execute",
+        "rota.cli._execute",
         fake_status(
             [f"task-{shown}"], [(f"chain-{shown}", [f"cause-{shown}", "other"])], secret
         ),
@@ -1952,7 +1952,7 @@ def test_status_human_keeps_its_format_without_a_token(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     monkeypatch.setattr(
-        "orch.cli._execute",
+        "rota.cli._execute",
         fake_status(["one", "two"], [("three", ["four", "five"])], None),
     )
     assert main(["status", "--human"]) == 0
@@ -1964,7 +1964,7 @@ def test_status_human_keeps_its_format_without_a_token(
 def test_status_human_prints_nothing_for_no_tasks(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    monkeypatch.setattr("orch.cli._execute", fake_status([], [], TOKEN))
+    monkeypatch.setattr("rota.cli._execute", fake_status([], [], TOKEN))
     assert main(["status", "--human"]) == 0
     assert capsys.readouterr().out == ""
 
@@ -1991,9 +1991,9 @@ def fake_pull_request(
 
 @pytest.mark.usefixtures("target")
 def test_a_token_in_success_fields_is_removed(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    make_ready(orch, env)
+    make_ready(rota, env)
     add_token_script(env)
     fake_pull_request(
         monkeypatch,
@@ -2001,7 +2001,7 @@ def test_a_token_in_success_fields_is_removed(
             state=TaskState.PR_OPEN, pr_url=f"{URL}?t={TOKEN}", detail=f"used {TOKEN}"
         ),
     )
-    code, data = orch("pr", TASK)
+    code, data = rota("pr", TASK)
     assert code == 0, data
     assert TOKEN not in json.dumps(data)
     assert data["pr_url"] == f"{URL}?t=[REDACTED]"
@@ -2010,9 +2010,9 @@ def test_a_token_in_success_fields_is_removed(
 
 @pytest.mark.usefixtures("target")
 def test_a_token_in_nested_fields_is_removed(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    prepare(orch, env)
+    prepare(rota, env)
     add_token_script(env)
     report = UpdateReport(
         state=TaskState.PR_OPEN,
@@ -2030,7 +2030,7 @@ def test_a_token_in_nested_fields_is_removed(
         return report
 
     monkeypatch.setattr(prflow, "update_pull_request", fake)
-    code, data = orch("update", TASK, unchecked=True)
+    code, data = rota("update", TASK, unchecked=True)
     assert code == 20
     assert TOKEN not in json.dumps(data)
     assert data["conflicts"] == ["src/[REDACTED].py"]
@@ -2039,12 +2039,12 @@ def test_a_token_in_nested_fields_is_removed(
 
 @pytest.mark.usefixtures("target")
 def test_a_token_needing_json_escapes_is_removed(
-    orch: Call,
+    rota: Call,
     env: Env,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    make_ready(orch, env)
+    make_ready(rota, env)
     secret = 'ab"cd'
     add_token_script(env, output=secret)
     fake_pull_request(
@@ -2076,13 +2076,13 @@ def interrupted_after_error() -> BaseException:
     "make_error", [interrupted, exit_with_token, interrupted_after_error]
 )
 def test_a_token_in_a_traceback_is_removed(
-    orch: Call,
+    rota: Call,
     env: Env,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
     make_error: Callable[[], BaseException],
 ) -> None:
-    make_ready(orch, env)
+    make_ready(rota, env)
     add_token_script(env)
 
     def failed(*args: object, **kwargs: object) -> None:
@@ -2102,12 +2102,12 @@ def test_a_token_in_a_traceback_is_removed(
 
 @pytest.mark.usefixtures("target")
 def test_a_failure_while_writing_the_output_hides_the_token(
-    orch: Call,
+    rota: Call,
     env: Env,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    make_ready(orch, env)
+    make_ready(rota, env)
     add_token_script(env)
     fake_pull_request(
         monkeypatch, PullRequestReport(state=TaskState.PR_OPEN, pr_url=URL)
@@ -2147,30 +2147,30 @@ def test_an_interrupt_without_a_token_is_also_one_json_line(
 
 
 @pytest.mark.usefixtures("target")
-def test_output_without_a_token_is_unchanged(orch: Call, env: Env) -> None:
-    worktree = prepare(orch, env)
-    code, data = orch("status")
+def test_output_without_a_token_is_unchanged(rota: Call, env: Env) -> None:
+    worktree = prepare(rota, env)
+    code, data = rota("status")
     assert code == 0
     assert data["tasks"][0]["title"] == TITLE
     assert "REDACTED" not in json.dumps(data)
     assert worktree.is_dir()
 
 
-INSTALLED_ORCH = Path(sys.executable).parent / "orch"
+INSTALLED_ROTA = Path(sys.executable).parent / "rota"
 
 
 def test_version_prints_the_package_metadata_version() -> None:
     done = subprocess.run(
-        [str(INSTALLED_ORCH), "--version"], capture_output=True, text=True
+        [str(INSTALLED_ROTA), "--version"], capture_output=True, text=True
     )
     assert done.returncode == 0, done.stderr
-    assert done.stdout == f"orch {importlib.metadata.version('orch')}\n"
+    assert done.stdout == f"rota {importlib.metadata.version('rota')}\n"
     assert done.stderr == ""
 
 
 def test_help_lists_the_version_option() -> None:
     done = subprocess.run(
-        [str(INSTALLED_ORCH), "--help"], capture_output=True, text=True
+        [str(INSTALLED_ROTA), "--help"], capture_output=True, text=True
     )
     assert done.returncode == 0, done.stderr
     assert "--version" in done.stdout
@@ -2179,9 +2179,9 @@ def test_help_lists_the_version_option() -> None:
 def test_the_declared_versions_agree() -> None:
     project = tomllib.loads((HUB_SOURCE / "pyproject.toml").read_text("utf-8"))
     lock = tomllib.loads((HUB_SOURCE / "uv.lock").read_text("utf-8"))
-    locked = [p["version"] for p in lock["package"] if p["name"] == "orch"]
+    locked = [p["version"] for p in lock["package"] if p["name"] == "rota"]
     assert locked == [project["project"]["version"]]
-    assert importlib.metadata.version("orch") == project["project"]["version"]
+    assert importlib.metadata.version("rota") == project["project"]["version"]
 
 
 def missing_metadata(name: str) -> str:
@@ -2190,22 +2190,22 @@ def missing_metadata(name: str) -> str:
 
 @pytest.mark.usefixtures("env")
 def test_other_commands_do_not_need_the_package_metadata(
-    orch: Call, monkeypatch: pytest.MonkeyPatch
+    rota: Call, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(importlib.metadata, "version", missing_metadata)
-    code, data = orch("status")
+    code, data = rota("status")
     assert code == 0, data
 
 
 @pytest.mark.usefixtures("env")
 def test_version_without_metadata_is_an_internal_error(
-    orch: Call, monkeypatch: pytest.MonkeyPatch
+    rota: Call, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(importlib.metadata, "version", missing_metadata)
-    assert_error(orch("--version"), INTERNAL, "internal")
+    assert_error(rota("--version"), INTERNAL, "internal")
 
 
-# orch wait --merged
+# rota wait --merged
 
 
 class WaitTime:
@@ -2263,7 +2263,7 @@ def pr_review(
 
 
 class FakeReview:
-    """Stands in for the GitHub reads and label calls of orch wait."""
+    """Stands in for the GitHub reads and label calls of rota wait."""
 
     def __init__(self, monkeypatch: pytest.MonkeyPatch) -> None:
         self.states: list[ReviewState] = []
@@ -2281,7 +2281,7 @@ class FakeReview:
         monkeypatch.setattr(github, "remove_label", self.remove_label)
 
         def unexpected(**options: object) -> None:
-            pytest.fail("orch wait must not call pull_request_status")
+            pytest.fail("rota wait must not call pull_request_status")
 
         monkeypatch.setattr(github, "pull_request_status", unexpected)
 
@@ -2337,11 +2337,11 @@ def wait_output(**values: object) -> dict[str, object]:
 
 
 @pytest.mark.usefixtures("target")
-def test_wait_exits_0_on_a_merge(orch: Call, env: Env, reviews: FakeReview) -> None:
+def test_wait_exits_0_on_a_merge(rota: Call, env: Env, reviews: FakeReview) -> None:
     insert(env, pr_url=URL)
     add_token_script(env)
     reviews.states = [pr_review("MERGED", labels=("verify-light",))]
-    code, data = orch("wait", TASK, "--merged")
+    code, data = rota("wait", TASK, "--merged")
     assert code == 0, data
     assert data == wait_output(review_label="verify-light")
     assert token_call_count(env) == 1
@@ -2350,12 +2350,12 @@ def test_wait_exits_0_on_a_merge(orch: Call, env: Env, reviews: FakeReview) -> N
 
 @pytest.mark.usefixtures("target")
 def test_wait_exits_50_on_a_close_without_a_merge(
-    orch: Call, env: Env, reviews: FakeReview
+    rota: Call, env: Env, reviews: FakeReview
 ) -> None:
     insert(env, pr_url=URL)
     add_token_script(env)
     reviews.states = [pr_review("CLOSED")]
-    code, data = orch("wait", TASK, "--merged")
+    code, data = rota("wait", TASK, "--merged")
     assert code == 50, data
     assert data == wait_output(
         pr_state="CLOSED", merged=False, merged_at=None, outcome="closed"
@@ -2365,12 +2365,12 @@ def test_wait_exits_50_on_a_close_without_a_merge(
 
 @pytest.mark.usefixtures("target", "fast_wait")
 def test_wait_exits_60_at_the_limit_and_the_same_command_can_wait_again(
-    orch: Call, env: Env, reviews: FakeReview
+    rota: Call, env: Env, reviews: FakeReview
 ) -> None:
     insert(env, pr_url=URL)
     add_token_script(env)
     reviews.repeat = pr_review(checks={})
-    code, data = orch("wait", TASK, "--merged", "--max-wait", "1")
+    code, data = rota("wait", TASK, "--merged", "--max-wait", "1")
     assert code == 60, data
     assert data == wait_output(
         pr_state="OPEN", merged=False, merged_at=None, checks=2, outcome="limit"
@@ -2379,19 +2379,19 @@ def test_wait_exits_60_at_the_limit_and_the_same_command_can_wait_again(
     assert state_of(env) is TaskState.PR_OPEN
 
     reviews.repeat = pr_review("MERGED")
-    code, data = orch("wait", TASK, "--merged", "--max-wait", "1")
+    code, data = rota("wait", TASK, "--merged", "--max-wait", "1")
     assert code == 0, data
     assert data["merged"] is True
 
 
 @pytest.mark.usefixtures("target")
 def test_wait_exits_61_on_a_failed_required_check(
-    orch: Call, env: Env, reviews: FakeReview
+    rota: Call, env: Env, reviews: FakeReview
 ) -> None:
     insert(env, pr_url=URL)
     add_token_script(env)
     reviews.states = [pr_review(checks={"ci": CheckResult.FAILED})]
-    code, data = orch("wait", TASK, "--merged")
+    code, data = rota("wait", TASK, "--merged")
     assert code == 61, data
     assert data == wait_output(
         pr_state="OPEN",
@@ -2405,7 +2405,7 @@ def test_wait_exits_61_on_a_failed_required_check(
 
 @pytest.mark.usefixtures("target")
 def test_wait_exits_62_on_the_first_changes_requested(
-    orch: Call, env: Env, reviews: FakeReview
+    rota: Call, env: Env, reviews: FakeReview
 ) -> None:
     insert(env, pr_url=URL)
     add_token_script(env)
@@ -2416,7 +2416,7 @@ def test_wait_exits_62_on_the_first_changes_requested(
             events=(LabelEvent(name="changes-requested", added=True, at=at),),
         )
     ]
-    code, data = orch("wait", TASK, "--merged")
+    code, data = rota("wait", TASK, "--merged")
     assert code == 62, data
     assert data["outcome"] == "changes_requested"
     assert reviews.labels == []
@@ -2424,13 +2424,13 @@ def test_wait_exits_62_on_the_first_changes_requested(
 
 @pytest.mark.usefixtures("target")
 def test_wait_exits_63_when_the_head_is_behind_a_strict_branch(
-    orch: Call, env: Env, reviews: FakeReview
+    rota: Call, env: Env, reviews: FakeReview
 ) -> None:
     insert(env, pr_url=URL)
     add_token_script(env)
     reviews.states = [pr_review()]
     reviews.comparison = Comparison(behind_by=1, files=("src/app.py",), truncated=False)
-    code, data = orch("wait", TASK, "--merged")
+    code, data = rota("wait", TASK, "--merged")
     assert code == 63, data
     assert data["outcome"] == "behind"
     assert reviews.labels == []
@@ -2438,12 +2438,12 @@ def test_wait_exits_63_when_the_head_is_behind_a_strict_branch(
 
 @pytest.mark.usefixtures("target", "fast_wait")
 def test_wait_adds_the_review_label_of_the_task(
-    orch: Call, env: Env, reviews: FakeReview
+    rota: Call, env: Env, reviews: FakeReview
 ) -> None:
     insert(env, pr_url=URL)
     add_token_script(env)
     reviews.states = [pr_review(), pr_review("MERGED", labels=("verify-light",))]
-    code, data = orch("wait", TASK, "--merged")
+    code, data = rota("wait", TASK, "--merged")
     assert code == 0, data
     assert data == wait_output(review_label="verify-light", checks=2)
     assert reviews.labels == [("add", "verify-light")]
@@ -2451,25 +2451,25 @@ def test_wait_adds_the_review_label_of_the_task(
 
 @pytest.mark.usefixtures("target")
 def test_wait_refuses_a_branch_without_required_checks(
-    orch: Call, env: Env, reviews: FakeReview
+    rota: Call, env: Env, reviews: FakeReview
 ) -> None:
     insert(env, pr_url=URL)
     add_token_script(env)
     reviews.states = [pr_review()]
     reviews.rules = RequiredChecks(names=(), strict=True)
-    assert_error(orch("wait", TASK, "--merged"), USAGE, "refused")
+    assert_error(rota("wait", TASK, "--merged"), USAGE, "refused")
     assert reviews.labels == []
 
 
 @pytest.mark.usefixtures("target", "fast_wait")
 def test_wait_notifies_needs_user_once_for_the_task(
-    orch: Call, env: Env, reviews: FakeReview, sent: list[dict[str, object]]
+    rota: Call, env: Env, reviews: FakeReview, sent: list[dict[str, object]]
 ) -> None:
     insert(env, pr_url=URL)
     add_token_script(env)
     waiting = pr_review(labels=("needs-user",))
     reviews.states = [waiting, waiting, pr_review("MERGED")]
-    code, data = orch("wait", TASK, "--merged")
+    code, data = rota("wait", TASK, "--merged")
     assert code == 0, data
     assert data["notified"] == ["user_wait"]
     assert len(sent) == 1
@@ -2479,7 +2479,7 @@ def test_wait_notifies_needs_user_once_for_the_task(
 
 @pytest.mark.usefixtures("target", "fast_wait")
 def test_a_failed_notification_does_not_change_the_wait(
-    orch: Call,
+    rota: Call,
     env: Env,
     reviews: FakeReview,
     monkeypatch: pytest.MonkeyPatch,
@@ -2494,7 +2494,7 @@ def test_a_failed_notification_does_not_change_the_wait(
     monkeypatch.setattr(notify, "send", failed)
     waiting = pr_review(labels=("needs-user",))
     reviews.states = [waiting, pr_review("MERGED")]
-    code, data = orch("wait", TASK, "--merged")
+    code, data = rota("wait", TASK, "--merged")
     assert code == 0, data
     assert data["notified"] == ["user_wait"]
     assert TOKEN not in capsys.readouterr().err
@@ -2513,7 +2513,7 @@ def test_a_failed_notification_does_not_change_the_wait(
 )
 @pytest.mark.usefixtures("target")
 def test_wait_exits_by_the_outcome(
-    orch: Call,
+    rota: Call,
     env: Env,
     monkeypatch: pytest.MonkeyPatch,
     outcome: str,
@@ -2539,7 +2539,7 @@ def test_wait_exits_by_the_outcome(
         )
 
     monkeypatch.setattr(waiter, "wait_for_merge", fake)
-    result = orch("wait", TASK, "--merged")
+    result = rota("wait", TASK, "--merged")
     assert result[0] == code, result
     assert result[1] == wait_output(
         pr_state="OPEN",
@@ -2563,7 +2563,7 @@ def test_wait_exits_by_the_outcome(
 )
 @pytest.mark.usefixtures("target")
 def test_wait_passes_its_options_and_the_target_to_the_waiter(
-    orch: Call,
+    rota: Call,
     env: Env,
     monkeypatch: pytest.MonkeyPatch,
     sent: list[dict[str, object]],
@@ -2593,7 +2593,7 @@ def test_wait_passes_its_options_and_the_target_to_the_waiter(
         )
 
     monkeypatch.setattr(waiter, "wait_for_merge", fake)
-    code, data = orch("wait", TASK, "--merged", *options)
+    code, data = rota("wait", TASK, "--merged", *options)
     assert code == 0, data
     assert seen["task_id"] == TASK
     assert seen["interval_sec"] == interval
@@ -2615,81 +2615,81 @@ def test_wait_passes_its_options_and_the_target_to_the_waiter(
     assert_notified(sent[0], env, "review_stalled")
 
 
-def test_wait_without_merged_is_a_usage_error(orch: Call, env: Env) -> None:
+def test_wait_without_merged_is_a_usage_error(rota: Call, env: Env) -> None:
     insert(env, pr_url=URL)
     add_token_script(env)
-    assert_error(orch("wait", TASK), USAGE, "usage")
+    assert_error(rota("wait", TASK), USAGE, "usage")
     assert not env.token_calls.exists()
 
 
 def test_wait_without_merged_is_a_usage_error_even_for_an_unknown_task(
-    orch: Call,
+    rota: Call,
 ) -> None:
-    assert_error(orch("wait", "no-such-task"), USAGE, "usage")
+    assert_error(rota("wait", "no-such-task"), USAGE, "usage")
 
 
 @pytest.mark.parametrize("flag", ["--interval", "--max-wait"])
 @pytest.mark.parametrize("value", ["0", "-1", "1.5", "abc", ""])
-def test_wait_refuses_a_bad_number(orch: Call, env: Env, flag: str, value: str) -> None:
+def test_wait_refuses_a_bad_number(rota: Call, env: Env, flag: str, value: str) -> None:
     insert(env, pr_url=URL)
     add_token_script(env)
-    assert_error(orch("wait", TASK, "--merged", flag, value), USAGE, "usage")
+    assert_error(rota("wait", TASK, "--merged", flag, value), USAGE, "usage")
     assert not env.token_calls.exists()
 
 
 @pytest.mark.usefixtures("target")
-def test_wait_refuses_a_task_in_another_state(orch: Call, env: Env) -> None:
+def test_wait_refuses_a_task_in_another_state(rota: Call, env: Env) -> None:
     insert(env, state=TaskState.READY, pr_url=URL)
     add_token_script(env)
-    assert_error(orch("wait", TASK, "--merged"), USAGE, "refused")
+    assert_error(rota("wait", TASK, "--merged"), USAGE, "refused")
     assert not env.token_calls.exists()
 
 
 @pytest.mark.usefixtures("target")
-def test_wait_refuses_a_task_without_a_pull_request(orch: Call, env: Env) -> None:
+def test_wait_refuses_a_task_without_a_pull_request(rota: Call, env: Env) -> None:
     insert(env)
     add_token_script(env)
-    assert_error(orch("wait", TASK, "--merged"), USAGE, "refused")
+    assert_error(rota("wait", TASK, "--merged"), USAGE, "refused")
     assert not env.token_calls.exists()
 
 
 @pytest.mark.usefixtures("target")
 def test_wait_refuses_an_unknown_task_before_a_token_is_issued(
-    orch: Call, env: Env
+    rota: Call, env: Env
 ) -> None:
     add_token_script(env)
-    assert_error(orch("wait", "no-such-task", "--merged"), USAGE, "refused")
+    assert_error(rota("wait", "no-such-task", "--merged"), USAGE, "refused")
     assert not env.token_calls.exists()
 
 
 @pytest.mark.usefixtures("target")
 def test_wait_refuses_a_task_of_another_session_target(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     insert(env, pr_url=URL)
     add_token_script(env)
-    monkeypatch.setenv("ORCH_TARGET", "other")
-    assert_error(orch("wait", TASK, "--merged"), USAGE, "refused")
+    monkeypatch.setenv("ROTA_TARGET", "other")
+    assert_error(rota("wait", TASK, "--merged"), USAGE, "refused")
     assert not env.token_calls.exists()
 
 
 @pytest.mark.usefixtures("target")
 def test_wait_needs_the_hub_for_the_target(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     insert(env, pr_url=URL)
     add_token_script(env)
-    monkeypatch.delenv("ORCH_HUB")
-    assert_error(orch("wait", TASK, "--merged"), USAGE, "usage")
+    monkeypatch.delenv("ROTA_HUB")
+    assert_error(rota("wait", TASK, "--merged"), USAGE, "usage")
     assert not env.token_calls.exists()
 
 
-# orch wait --pr: a pull request without a task
+# rota wait --pr: a pull request without a task
 
 
 @pytest.fixture
 def pr_session(monkeypatch: pytest.MonkeyPatch, target: None) -> None:
-    monkeypatch.setenv("ORCH_TARGET", TARGET)
+    monkeypatch.setenv("ROTA_TARGET", TARGET)
 
 
 @pytest.fixture
@@ -2712,11 +2712,11 @@ def pr_wait_output(**values: object) -> dict[str, object]:
 @pytest.mark.usefixtures("pr_session")
 @pytest.mark.parametrize("value", ["7", URL, "https://github.com/Owner/SAMPLE/pull/7"])
 def test_wait_pr_exits_0_on_a_merge(
-    orch: Call, env: Env, reviews: FakeReview, value: str
+    rota: Call, env: Env, reviews: FakeReview, value: str
 ) -> None:
     add_token_script(env)
     reviews.states = [pr_review("MERGED", labels=("verify-deep",))]
-    code, data = orch("wait", "--pr", value, "--merged")
+    code, data = rota("wait", "--pr", value, "--merged")
     assert code == 0, data
     assert data == pr_wait_output(review_label="verify-deep")
     assert token_call_count(env) == 1
@@ -2724,21 +2724,21 @@ def test_wait_pr_exits_0_on_a_merge(
 
 @pytest.mark.usefixtures("pr_session")
 def test_wait_pr_accepts_the_options_in_any_order(
-    orch: Call, env: Env, reviews: FakeReview
+    rota: Call, env: Env, reviews: FakeReview
 ) -> None:
     add_token_script(env)
     reviews.states = [pr_review("MERGED")]
-    code, data = orch("wait", "--merged", "--pr", "7")
+    code, data = rota("wait", "--merged", "--pr", "7")
     assert code == 0, data
     assert data == pr_wait_output()
 
 
 @pytest.mark.usefixtures("pr_session", "fast_pr_wait")
-def test_wait_pr_adds_the_deep_label(orch: Call, env: Env, reviews: FakeReview) -> None:
+def test_wait_pr_adds_the_deep_label(rota: Call, env: Env, reviews: FakeReview) -> None:
     add_token_script(env)
     reviews.comparison = Comparison(behind_by=0, files=("docs/a.md",), truncated=False)
     reviews.states = [pr_review(), pr_review("MERGED", labels=("verify-deep",))]
-    code, data = orch("wait", "--pr", "7", "--merged")
+    code, data = rota("wait", "--pr", "7", "--merged")
     assert code == 0, data
     assert data == pr_wait_output(review_label="verify-deep", checks=2)
     assert reviews.labels == [("add", "verify-deep")]
@@ -2746,11 +2746,11 @@ def test_wait_pr_adds_the_deep_label(orch: Call, env: Env, reviews: FakeReview) 
 
 @pytest.mark.usefixtures("pr_session")
 def test_wait_pr_exits_50_on_a_close_without_a_merge(
-    orch: Call, env: Env, reviews: FakeReview
+    rota: Call, env: Env, reviews: FakeReview
 ) -> None:
     add_token_script(env)
     reviews.states = [pr_review("CLOSED")]
-    code, data = orch("wait", "--pr", "7", "--merged")
+    code, data = rota("wait", "--pr", "7", "--merged")
     assert code == 50, data
     assert data == pr_wait_output(
         pr_state="CLOSED", merged=False, merged_at=None, outcome="closed"
@@ -2759,11 +2759,11 @@ def test_wait_pr_exits_50_on_a_close_without_a_merge(
 
 @pytest.mark.usefixtures("pr_session")
 def test_wait_pr_exits_61_on_a_failed_required_check(
-    orch: Call, env: Env, reviews: FakeReview
+    rota: Call, env: Env, reviews: FakeReview
 ) -> None:
     add_token_script(env)
     reviews.states = [pr_review(checks={"ci": CheckResult.FAILED})]
-    code, data = orch("wait", "--pr", "7", "--merged")
+    code, data = rota("wait", "--pr", "7", "--merged")
     assert code == 61, data
     assert data == pr_wait_output(
         pr_state="OPEN",
@@ -2777,12 +2777,12 @@ def test_wait_pr_exits_61_on_a_failed_required_check(
 
 @pytest.mark.usefixtures("pr_session")
 def test_wait_pr_exits_63_when_the_head_is_behind(
-    orch: Call, env: Env, reviews: FakeReview
+    rota: Call, env: Env, reviews: FakeReview
 ) -> None:
     add_token_script(env)
     reviews.states = [pr_review()]
     reviews.comparison = Comparison(behind_by=1, files=("src/app.py",), truncated=False)
-    code, data = orch("wait", "--pr", "7", "--merged")
+    code, data = rota("wait", "--pr", "7", "--merged")
     assert code == 63, data
     assert data["outcome"] == "behind"
     assert reviews.labels == []
@@ -2790,12 +2790,12 @@ def test_wait_pr_exits_63_when_the_head_is_behind(
 
 @pytest.mark.usefixtures("pr_session", "fast_pr_wait")
 def test_wait_pr_notifies_with_the_pull_request_number(
-    orch: Call, env: Env, reviews: FakeReview, sent: list[dict[str, object]]
+    rota: Call, env: Env, reviews: FakeReview, sent: list[dict[str, object]]
 ) -> None:
     add_token_script(env)
     waiting = pr_review(labels=("needs-user",))
     reviews.states = [waiting, waiting, pr_review("MERGED")]
-    code, data = orch("wait", "--pr", URL, "--merged")
+    code, data = rota("wait", "--pr", URL, "--merged")
     assert code == 0, data
     assert data["notified"] == ["user_wait"]
     assert len(sent) == 1
@@ -2804,12 +2804,12 @@ def test_wait_pr_notifies_with_the_pull_request_number(
 
 @pytest.mark.usefixtures("pr_session")
 def test_wait_pr_refuses_a_branch_without_required_checks(
-    orch: Call, env: Env, reviews: FakeReview
+    rota: Call, env: Env, reviews: FakeReview
 ) -> None:
     add_token_script(env)
     reviews.states = [pr_review()]
     reviews.rules = RequiredChecks(names=(), strict=True)
-    assert_error(orch("wait", "--pr", "7", "--merged"), USAGE, "refused")
+    assert_error(rota("wait", "--pr", "7", "--merged"), USAGE, "refused")
     assert reviews.labels == []
 
 
@@ -2826,7 +2826,7 @@ def test_wait_pr_refuses_a_branch_without_required_checks(
 )
 @pytest.mark.usefixtures("pr_session")
 def test_wait_pr_exits_by_the_outcome(
-    orch: Call, monkeypatch: pytest.MonkeyPatch, outcome: str, code: int
+    rota: Call, monkeypatch: pytest.MonkeyPatch, outcome: str, code: int
 ) -> None:
     def fake(conn: sqlite3.Connection, pr: str, **kwargs: object) -> object:
         return waiter.MergeWaitReport(
@@ -2844,7 +2844,7 @@ def test_wait_pr_exits_by_the_outcome(
         )
 
     monkeypatch.setattr(waiter, "wait_for_pull_request", fake)
-    result = orch("wait", "--pr", "7", "--merged")
+    result = rota("wait", "--pr", "7", "--merged")
     assert result[0] == code, result
     assert result[1] == pr_wait_output(
         pr_state="OPEN",
@@ -2867,7 +2867,7 @@ def test_wait_pr_exits_by_the_outcome(
 )
 @pytest.mark.usefixtures("pr_session")
 def test_wait_pr_passes_its_options_and_the_target_to_the_waiter(
-    orch: Call,
+    rota: Call,
     env: Env,
     monkeypatch: pytest.MonkeyPatch,
     sent: list[dict[str, object]],
@@ -2896,11 +2896,11 @@ def test_wait_pr_passes_its_options_and_the_target_to_the_waiter(
         )
 
     def unexpected(*args: object, **kwargs: object) -> None:
-        pytest.fail("orch wait --pr must not call wait_for_merge")
+        pytest.fail("rota wait --pr must not call wait_for_merge")
 
     monkeypatch.setattr(waiter, "wait_for_pull_request", fake)
     monkeypatch.setattr(waiter, "wait_for_merge", unexpected)
-    code, data = orch("wait", "--pr", value, "--merged", *options)
+    code, data = rota("wait", "--pr", value, "--merged", *options)
     assert code == 0, data
     assert seen["pr"] == value
     assert seen["interval_sec"] == interval
@@ -2932,29 +2932,29 @@ def test_wait_pr_passes_its_options_and_the_target_to_the_waiter(
     ],
 )
 def test_wait_needs_merged_and_exactly_one_of_id_and_pr(
-    orch: Call, env: Env, args: tuple[str, ...]
+    rota: Call, env: Env, args: tuple[str, ...]
 ) -> None:
     insert(env, pr_url=URL)
     add_token_script(env)
-    assert_error(orch(*args), USAGE, "usage")
+    assert_error(rota(*args), USAGE, "usage")
     assert not env.token_calls.exists()
 
 
 @pytest.mark.usefixtures("target")
-def test_wait_pr_needs_a_session_target(orch: Call, env: Env) -> None:
+def test_wait_pr_needs_a_session_target(rota: Call, env: Env) -> None:
     add_token_script(env)
-    assert_error(orch("wait", "--pr", "7", "--merged"), USAGE, "refused")
+    assert_error(rota("wait", "--pr", "7", "--merged"), USAGE, "refused")
     assert not env.token_calls.exists()
 
 
 @pytest.mark.usefixtures("target")
 @pytest.mark.parametrize("name", ["", "other"])
 def test_wait_pr_refuses_a_session_target_that_is_not_registered(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch, name: str
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch, name: str
 ) -> None:
     add_token_script(env)
-    monkeypatch.setenv("ORCH_TARGET", name)
-    assert_error(orch("wait", "--pr", "7", "--merged"), USAGE, "refused")
+    monkeypatch.setenv("ROTA_TARGET", name)
+    assert_error(rota("wait", "--pr", "7", "--merged"), USAGE, "refused")
     assert not env.token_calls.exists()
 
 
@@ -2963,54 +2963,54 @@ def test_wait_pr_refuses_a_session_target_that_is_not_registered(
     "value",
     ["0", "07", "abc", "https://github.com/other/sample/pull/7", f"{URL}/files"],
 )
-def test_wait_pr_refuses_a_bad_pull_request(orch: Call, env: Env, value: str) -> None:
+def test_wait_pr_refuses_a_bad_pull_request(rota: Call, env: Env, value: str) -> None:
     add_token_script(env)
-    assert_error(orch("wait", "--pr", value, "--merged"), USAGE, "refused")
+    assert_error(rota("wait", "--pr", value, "--merged"), USAGE, "refused")
     assert not env.token_calls.exists()
 
 
 @pytest.mark.usefixtures("pr_session")
 @pytest.mark.parametrize("state", [TaskState.PR_OPEN, TaskState.CLOSED])
 def test_wait_pr_refuses_a_pull_request_of_a_task(
-    orch: Call, env: Env, state: TaskState
+    rota: Call, env: Env, state: TaskState
 ) -> None:
     insert(env, state=state, pr_url=URL)
     add_token_script(env)
-    assert_error(orch("wait", "--pr", "7", "--merged"), USAGE, "refused")
+    assert_error(rota("wait", "--pr", "7", "--merged"), USAGE, "refused")
     assert not env.token_calls.exists()
     assert state_of(env) is state
 
 
 @pytest.mark.usefixtures("pr_session")
 def test_wait_pr_needs_the_hub(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     add_token_script(env)
-    monkeypatch.delenv("ORCH_HUB")
-    assert_error(orch("wait", "--pr", "7", "--merged"), USAGE, "usage")
+    monkeypatch.delenv("ROTA_HUB")
+    assert_error(rota("wait", "--pr", "7", "--merged"), USAGE, "usage")
     assert not env.token_calls.exists()
 
 
 @pytest.mark.usefixtures("pr_session", "fast_pr_wait")
 def test_wait_pr_leaves_other_tasks_alone(
-    orch: Call, env: Env, reviews: FakeReview
+    rota: Call, env: Env, reviews: FakeReview
 ) -> None:
     insert(env, state=TaskState.READY)
     add_token_script(env)
     reviews.states = [pr_review(), pr_review("MERGED")]
-    code, data = orch("wait", "--pr", "7", "--merged")
+    code, data = rota("wait", "--pr", "7", "--merged")
     assert code == 0, data
     assert state_of(env) is TaskState.READY
 
 
 @pytest.mark.usefixtures("target", "fast_wait")
 def test_wait_exits_70_after_ten_failed_checks_without_the_token(
-    orch: Call, env: Env, reviews: FakeReview
+    rota: Call, env: Env, reviews: FakeReview
 ) -> None:
     insert(env, pr_url=URL)
     add_token_script(env)
     reviews.error = GitHubError(f"api graphql: failed with {TOKEN}")
-    result = orch("wait", TASK, "--merged")
+    result = rota("wait", TASK, "--merged")
     assert_error(result, INTERNAL, "internal")
     assert TOKEN not in str(result[1])
     assert token_call_count(env) == 10
@@ -3019,11 +3019,11 @@ def test_wait_exits_70_after_ten_failed_checks_without_the_token(
 
 @pytest.mark.usefixtures("target", "fast_wait")
 def test_wait_exits_70_after_ten_token_failures_without_the_script_output(
-    orch: Call, env: Env
+    rota: Call, env: Env
 ) -> None:
     insert(env, pr_url=URL)
     add_token_script(env, code=1)
-    result = orch("wait", TASK, "--merged")
+    result = rota("wait", TASK, "--merged")
     assert_error(result, INTERNAL, "internal")
     assert TOKEN not in str(result[1])
     assert "stderr-secret" not in str(result[1])
@@ -3034,7 +3034,7 @@ def test_wait_exits_70_after_ten_token_failures_without_the_script_output(
 
 
 def todo_of(env: Env, target: str = TARGET) -> str:
-    return config.target_paths(env.orch_home, target).todo.read_text(encoding="utf-8")
+    return config.target_paths(env.rota_home, target).todo.read_text(encoding="utf-8")
 
 
 def todo_state(env: Env, task_id: str = TASK) -> str | None:
@@ -3050,33 +3050,33 @@ def todo_state(env: Env, task_id: str = TASK) -> str | None:
 
 
 @pytest.mark.usefixtures("target")
-def test_each_state_change_rewrites_todo(orch: Call, env: Env) -> None:
-    worktree = prepare(orch, env)
+def test_each_state_change_rewrites_todo(rota: Call, env: Env) -> None:
+    worktree = prepare(rota, env)
     seen = [todo_state(env)]
     commit_tests(worktree)
-    codes = [orch("dispatch", TASK)[0]]
+    codes = [rota("dispatch", TASK)[0]]
     seen.append(todo_state(env))
-    codes.append(orch("run", TASK)[0])
+    codes.append(rota("run", TASK)[0])
     seen.append(todo_state(env))
-    codes.append(orch("gate", TASK)[0])
+    codes.append(rota("gate", TASK)[0])
     seen.append(todo_state(env))
     assert codes == [0, 0, 0]
     assert seen == ["prepared", "reserved", "judging", "ready"]
 
 
 @pytest.mark.usefixtures("target")
-def test_discard_rewrites_todo(orch: Call, env: Env) -> None:
-    judge(orch, env)
-    code = orch("discard", TASK)[0]
+def test_discard_rewrites_todo(rota: Call, env: Env) -> None:
+    judge(rota, env)
+    code = rota("discard", TASK)[0]
     assert code == 0
     assert todo_state(env) == "discarded"
 
 
 @pytest.mark.usefixtures("target")
 def test_a_run_shows_running_while_the_agent_works(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    reserve(orch, env)
+    reserve(rota, env)
     states: list[str] = []
     real = render.write_todo
 
@@ -3085,24 +3085,24 @@ def test_a_run_shows_running_while_the_agent_works(
         real(path, text)
 
     monkeypatch.setattr(render, "write_todo", record)
-    assert orch("run", TASK)[0] == 0
+    assert rota("run", TASK)[0] == 0
     assert states == ["running", "judging"]
 
 
 @pytest.mark.usefixtures("target")
 def test_a_blocked_run_writes_the_settled_state(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    reserve(orch, env)
-    monkeypatch.setenv("ORCH_FAKE_SCENARIO", "blocked")
-    assert orch("run", TASK)[0] == 30
+    reserve(rota, env)
+    monkeypatch.setenv("ROTA_FAKE_SCENARIO", "blocked")
+    assert rota("run", TASK)[0] == 30
     assert f"| {TASK} | {TITLE} | blocked |" in todo_of(env)
 
 
-def test_next_rewrites_each_target_with_its_own_tasks(orch: Call, env: Env) -> None:
+def test_next_rewrites_each_target_with_its_own_tasks(rota: Call, env: Env) -> None:
     add_blocked_chain(env, TARGET, "mine")
     add_blocked_chain(env, "other", "theirs")
-    assert orch("next")[0] == 0
+    assert rota("next")[0] == 0
     mine, theirs = todo_of(env), todo_of(env, "other")
     assert "mine-waiting" in mine and "theirs-waiting" not in mine
     assert "theirs-waiting" in theirs and "mine-waiting" not in theirs
@@ -3110,23 +3110,23 @@ def test_next_rewrites_each_target_with_its_own_tasks(orch: Call, env: Env) -> N
 
 
 def test_a_refused_command_still_rewrites_and_keeps_its_answer(
-    orch: Call, env: Env
+    rota: Call, env: Env
 ) -> None:
     insert(env)
-    assert_error(orch("dispatch", "missing"), USAGE, "refused")
+    assert_error(rota("dispatch", "missing"), USAGE, "refused")
     assert f"| {TASK} | {TITLE} | pr_open |" in todo_of(env)
 
 
-def test_reading_commands_do_not_write_todo(orch: Call, env: Env) -> None:
+def test_reading_commands_do_not_write_todo(rota: Call, env: Env) -> None:
     insert(env)
-    assert orch("status")[0] == 0
-    assert_error(orch("wait", TASK), USAGE, "usage")
+    assert rota("status")[0] == 0
+    assert_error(rota("wait", TASK), USAGE, "usage")
     assert not env.paths.todo.exists()
 
 
 @pytest.mark.usefixtures("target")
-def test_todo_stays_out_of_every_work_tree(orch: Call, env: Env, repo: Path) -> None:
-    worktree = judge(orch, env)
+def test_todo_stays_out_of_every_work_tree(rota: Call, env: Env, repo: Path) -> None:
+    worktree = judge(rota, env)
     assert env.paths.todo.is_file()
     for place in (repo, worktree, env.hub):
         assert not list(place.rglob("TODO.md")), place
@@ -3136,12 +3136,12 @@ def test_todo_stays_out_of_every_work_tree(orch: Call, env: Env, repo: Path) -> 
 
 @pytest.mark.usefixtures("target")
 def test_a_failed_rewrite_only_warns(
-    orch: Call,
+    rota: Call,
     env: Env,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    reserve(orch, env)
+    reserve(rota, env)
 
     def fail(path: Path, text: str) -> None:
         raise OSError("disk full")
@@ -3157,14 +3157,14 @@ def test_a_failed_rewrite_only_warns(
 
 
 def test_one_failed_target_does_not_stop_the_others(
-    orch: Call,
+    rota: Call,
     env: Env,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     insert(env, "mine", target=TARGET)
     insert(env, "theirs", target="other")
-    bad = config.target_paths(env.orch_home, TARGET).todo
+    bad = config.target_paths(env.rota_home, TARGET).todo
     real = render.write_todo
 
     def fail_one(path: Path, text: str) -> None:
@@ -3181,12 +3181,12 @@ def test_one_failed_target_does_not_stop_the_others(
 @pytest.mark.usefixtures("target")
 def test_a_failed_rewrite_does_not_show_the_token(
     env: Env,
-    orch: Call,
+    rota: Call,
     pr_calls: list[dict[str, object]],
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    make_ready(orch, env)
+    make_ready(rota, env)
     add_token_script(env)
 
     def fail(path: Path, text: str) -> None:
@@ -3199,14 +3199,14 @@ def test_a_failed_rewrite_does_not_show_the_token(
     assert "[REDACTED]" in captured.err
 
 
-# orch pr head
+# rota pr head
 
 
 @pytest.mark.usefixtures("target")
 def test_pr_reports_the_pushed_commit(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    make_ready(orch, env)
+    make_ready(rota, env)
     add_token_script(env)
     sha = "318f3dd" + "0" * 33
 
@@ -3215,10 +3215,10 @@ def test_pr_reports_the_pushed_commit(
         return PullRequestReport(state=TaskState.PR_OPEN, pr_url=URL)
 
     monkeypatch.setattr(prflow, "open_pull_request", fake)
-    assert orch("pr", TASK)[1]["head_sha"] == sha
+    assert rota("pr", TASK)[1]["head_sha"] == sha
 
 
-# orch watch
+# rota watch
 
 
 def test_watch_once_prints_the_table_and_touches_nothing(
@@ -3226,7 +3226,7 @@ def test_watch_once_prints_the_table_and_touches_nothing(
 ) -> None:
     insert(env)
     add_token_script(env)
-    monkeypatch.delenv("ORCH_HUB")
+    monkeypatch.delenv("ROTA_HUB")
     assert main(["watch", "--once"]) == 0
     captured = capsys.readouterr()
     assert f"| {TASK} | {TITLE} | pr_open |" in captured.out
@@ -3243,7 +3243,7 @@ def test_watch_shows_only_the_session_target(
 ) -> None:
     add_blocked_chain(env, TARGET, "mine")
     add_blocked_chain(env, "other", "theirs")
-    monkeypatch.setenv("ORCH_TARGET", TARGET)
+    monkeypatch.setenv("ROTA_TARGET", TARGET)
     assert main(["watch", "--once"]) == 0
     out = capsys.readouterr().out
     assert "mine-waiting" in out
@@ -3299,8 +3299,8 @@ def test_each_frame_reads_the_current_state(
 
 
 @pytest.mark.parametrize("value", ["0", "-1", "x"])
-def test_watch_refuses_a_bad_interval(orch: Call, value: str) -> None:
-    assert_error(orch("watch", "--interval", value), USAGE, "usage")
+def test_watch_refuses_a_bad_interval(rota: Call, value: str) -> None:
+    assert_error(rota("watch", "--interval", value), USAGE, "usage")
 
 
 # notifications
@@ -3326,7 +3326,7 @@ def write_notify_config(env: Env, mode: int = 0o600, method: str = "ntfy") -> No
     text = f'[notify]\nmethod = "{method}"\n'
     if method == "ntfy":
         text += f'topic = "{TOPIC}"\n'
-    path = config.config_path(env.orch_home)
+    path = config.config_path(env.rota_home)
     write(path, text)
     path.chmod(mode)
 
@@ -3349,7 +3349,7 @@ def assert_notified(
     assert call["event"] == event
     assert call["target"] == TARGET
     assert call["task_id"] == task_id
-    assert call["orch_home"] == env.orch_home
+    assert call["rota_home"] == env.rota_home
     assert call["home"] == env.home
     assert isinstance(call["settings"], config.Config)
     now = call["now"]
@@ -3371,7 +3371,7 @@ def assert_notified(
     ],
 )
 def test_run_notifies_only_when_it_moves_to_blocked(
-    orch: Call,
+    rota: Call,
     env: Env,
     monkeypatch: pytest.MonkeyPatch,
     sent: list[dict[str, object]],
@@ -3379,9 +3379,9 @@ def test_run_notifies_only_when_it_moves_to_blocked(
     code: int,
     event: str | None,
 ) -> None:
-    reserve(orch, env)
-    monkeypatch.setenv("ORCH_FAKE_SCENARIO", scenario)
-    result = orch("run", TASK)
+    reserve(rota, env)
+    monkeypatch.setenv("ROTA_FAKE_SCENARIO", scenario)
+    result = rota("run", TASK)
     assert result[0] == code, result
     if event is None:
         assert sent == []
@@ -3394,7 +3394,7 @@ def test_run_notifies_only_when_it_moves_to_blocked(
 @pytest.mark.usefixtures("target")
 @pytest.mark.parametrize("scenario", ["blocked", "usage_limit"])
 def test_a_failing_notification_does_not_change_the_run(
-    orch: Call,
+    rota: Call,
     env: Env,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
@@ -3408,9 +3408,9 @@ def test_a_failing_notification_does_not_change_the_run(
         raise RuntimeError(f"cannot reach https://ntfy.sh/{TOPIC}")
 
     monkeypatch.setattr(notify, "send", failed)
-    reserve(orch, env)
-    monkeypatch.setenv("ORCH_FAKE_SCENARIO", scenario)
-    code, data = orch("run", TASK)
+    reserve(rota, env)
+    monkeypatch.setenv("ROTA_FAKE_SCENARIO", scenario)
+    code, data = rota("run", TASK)
     err = capsys.readouterr().err
     assert len(calls) == 1
     assert code == (30 if scenario == "blocked" else 40)
@@ -3424,28 +3424,28 @@ def test_a_failing_notification_does_not_change_the_run(
 
 @pytest.mark.usefixtures("target")
 def test_a_blocked_run_with_notifications_disabled_sends_nothing(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    reserve(orch, env)
-    monkeypatch.setenv("ORCH_FAKE_SCENARIO", "blocked")
-    code, data = orch("run", TASK)
+    reserve(rota, env)
+    monkeypatch.setenv("ROTA_FAKE_SCENARIO", "blocked")
+    code, data = rota("run", TASK)
     assert code == 30, data
     assert data["state"] == "blocked"
 
 
 @pytest.mark.usefixtures("target")
 def test_pr_notifies_a_user_check_and_reports_it(
-    orch: Call,
+    rota: Call,
     env: Env,
     pr_calls: list[dict[str, object]],
     sent: list[dict[str, object]],
 ) -> None:
-    make_ready(orch, env)
+    make_ready(rota, env)
     add_token_script(env)
     pr_calls[0]["report"][0] = PullRequestReport(
         state=TaskState.PR_OPEN, pr_url=URL, user_check=True
     )
-    code, data = orch("pr", TASK)
+    code, data = rota("pr", TASK)
     assert code == 0, data
     assert data["user_check"] is True
     assert len(sent) == 1
@@ -3463,16 +3463,16 @@ def test_pr_notifies_a_user_check_and_reports_it(
     ],
 )
 def test_pr_does_not_notify_without_an_open_user_check(
-    orch: Call,
+    rota: Call,
     env: Env,
     pr_calls: list[dict[str, object]],
     sent: list[dict[str, object]],
     report: PullRequestReport,
 ) -> None:
-    make_ready(orch, env)
+    make_ready(rota, env)
     add_token_script(env)
     pr_calls[0]["report"][0] = report
-    code, data = orch("pr", TASK)
+    code, data = rota("pr", TASK)
     assert code == (0 if report.state is TaskState.PR_OPEN else 20), data
     assert data["user_check"] is report.user_check
     assert sent == []
@@ -3480,14 +3480,14 @@ def test_pr_does_not_notify_without_an_open_user_check(
 
 @pytest.mark.usefixtures("target")
 def test_a_failing_needs_review_notification_does_not_change_the_pr(
-    orch: Call,
+    rota: Call,
     env: Env,
     pr_calls: list[dict[str, object]],
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     write_notify_config(env)
-    make_ready(orch, env)
+    make_ready(rota, env)
     add_token_script(env)
     pr_calls[0]["report"][0] = PullRequestReport(
         state=TaskState.PR_OPEN, pr_url=URL, user_check=True
@@ -3500,7 +3500,7 @@ def test_a_failing_needs_review_notification_does_not_change_the_pr(
         raise RuntimeError(f"{TOPIC} {TOKEN}")
 
     monkeypatch.setattr(notify, "send", failed)
-    code, data = orch("pr", TASK)
+    code, data = rota("pr", TASK)
     err = capsys.readouterr().err
     assert calls == ["needs_review"]
     assert code == 0, data
@@ -3514,7 +3514,7 @@ def test_a_failing_needs_review_notification_does_not_change_the_pr(
 
 @pytest.mark.usefixtures("target")
 def test_the_topic_is_removed_from_command_output(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     write_notify_config(env)
 
@@ -3522,7 +3522,7 @@ def test_the_topic_is_removed_from_command_output(
         raise RuntimeError(f"leaked {TOPIC} here")
 
     monkeypatch.setattr(scheduler, "next_reservations", failed)
-    result = orch("next")
+    result = rota("next")
     assert_error(result, INTERNAL, "internal")
     assert TOPIC not in json.dumps(result[1])
     assert "leaked [REDACTED] here" in str(result[1]["message"])
@@ -3530,27 +3530,27 @@ def test_the_topic_is_removed_from_command_output(
 
 @pytest.mark.usefixtures("target")
 def test_pr_issues_the_token_through_credentials(
-    orch: Call,
+    rota: Call,
     env: Env,
     pr_calls: list[dict[str, object]],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    make_ready(orch, env)
+    make_ready(rota, env)
     issued: list[Path] = []
 
-    def fake_issue(orch_home: Path, secrets: list[str]) -> str:
-        issued.append(orch_home)
+    def fake_issue(rota_home: Path, secrets: list[str]) -> str:
+        issued.append(rota_home)
         secrets.append("fake-issued-token")
         return "fake-issued-token"
 
     monkeypatch.setattr(credentials, "issue_token", fake_issue)
-    code, data = orch("pr", TASK)
+    code, data = rota("pr", TASK)
     assert code == 0, data
-    assert issued == [env.orch_home]
+    assert issued == [env.rota_home]
     assert pr_calls[1]["token"] == "fake-issued-token"
 
 
-# orch notify test
+# rota notify test
 
 
 class FakeUrlopen:
@@ -3566,40 +3566,40 @@ class FakeUrlopen:
 
 
 def notify_test(
-    orch: Call, monkeypatch: pytest.MonkeyPatch, fake: FakeUrlopen
+    rota: Call, monkeypatch: pytest.MonkeyPatch, fake: FakeUrlopen
 ) -> tuple[int, dict[str, object]]:
     monkeypatch.setattr(urllib.request, "urlopen", fake)
-    return orch("notify", "test")
+    return rota("notify", "test")
 
 
 def test_notify_test_sends_without_deduplication_or_a_hub(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     write_notify_config(env)
-    monkeypatch.delenv("ORCH_HUB")
+    monkeypatch.delenv("ROTA_HUB")
     fake = FakeUrlopen()
-    first = notify_test(orch, monkeypatch, fake)
-    second = notify_test(orch, monkeypatch, fake)
+    first = notify_test(rota, monkeypatch, fake)
+    second = notify_test(rota, monkeypatch, fake)
     assert first == (0, {"ok": True, "result": "sent"})
     assert second == (0, {"ok": True, "result": "sent"})
     assert len(fake.requests) == 2
     request, timeout = fake.requests[0]
     assert request.full_url == "https://ntfy.sh/" + TOPIC
     assert request.get_method() == "POST"
-    assert request.data == b"orch test"
+    assert request.data == b"rota test"
     assert timeout == 5
-    assert not config.notify_state_path(env.orch_home).exists()
-    assert not config.state_db_path(env.orch_home).exists()
+    assert not config.notify_state_path(env.rota_home).exists()
+    assert not config.state_db_path(env.rota_home).exists()
 
 
-def test_notify_test_ignores_orch_target(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch
+def test_notify_test_ignores_rota_target(
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     write_notify_config(env)
-    monkeypatch.setenv("ORCH_TARGET", TARGET)
+    monkeypatch.setenv("ROTA_TARGET", TARGET)
     fake = FakeUrlopen()
-    assert notify_test(orch, monkeypatch, fake) == (0, {"ok": True, "result": "sent"})
-    assert fake.requests[0][0].data == b"orch test"
+    assert notify_test(rota, monkeypatch, fake) == (0, {"ok": True, "result": "sent"})
+    assert fake.requests[0][0].data == b"rota test"
 
 
 @pytest.mark.parametrize(
@@ -3612,7 +3612,7 @@ def test_notify_test_ignores_orch_target(
     ],
 )
 def test_notify_test_reports_why_nothing_was_sent(
-    orch: Call,
+    rota: Call,
     env: Env,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
@@ -3627,7 +3627,7 @@ def test_notify_test_reports_why_nothing_was_sent(
         write_notify_config(env)
     error = OSError(f"POST https://ntfy.sh/{TOPIC} failed")
     fake = FakeUrlopen(error if setup == "failing" else None)
-    code, data = notify_test(orch, monkeypatch, fake)
+    code, data = notify_test(rota, monkeypatch, fake)
     err = capsys.readouterr().err
     assert code == 20, data
     assert set(data) == {"ok", "error", "result", "message"}
@@ -3638,29 +3638,29 @@ def test_notify_test_reports_why_nothing_was_sent(
     assert TOPIC not in json.dumps(data)
     assert TOPIC not in err
     assert len(fake.requests) == (1 if setup == "failing" else 0)
-    assert not config.notify_state_path(env.orch_home).exists()
+    assert not config.notify_state_path(env.rota_home).exists()
 
 
 def test_notify_test_with_a_bad_config_is_refused(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    write(config.config_path(env.orch_home), '[notify]\nmethod = "ntfy"\n')
-    result = notify_test(orch, monkeypatch, FakeUrlopen())
+    write(config.config_path(env.rota_home), '[notify]\nmethod = "ntfy"\n')
+    result = notify_test(rota, monkeypatch, FakeUrlopen())
     assert_error(result, USAGE, "refused")
 
 
 @pytest.mark.parametrize("args", [("notify",), ("notify", "nosuch")])
-def test_notify_needs_the_test_subcommand(orch: Call, args: tuple[str, ...]) -> None:
-    assert_error(orch(*args), USAGE, "usage")
+def test_notify_needs_the_test_subcommand(rota: Call, args: tuple[str, ...]) -> None:
+    assert_error(rota(*args), USAGE, "usage")
 
 
-# orch open and orch watch --panels (M13)
+# rota open and rota watch --panels (M13)
 
-from orch import cli as cli_module  # noqa: E402
-from orch import selfcheck, selfcheck_codex  # noqa: E402
-from orch.selfcheck import ClaudeReport, CurrentCheck, SwitchReport  # noqa: E402
-from orch.selfcheck_codex import CodexReport  # noqa: E402
-from orch.terminal import (  # noqa: E402
+from rota import cli as cli_module  # noqa: E402
+from rota import selfcheck, selfcheck_codex  # noqa: E402
+from rota.selfcheck import ClaudeReport, CurrentCheck, SwitchReport  # noqa: E402
+from rota.selfcheck_codex import CodexReport  # noqa: E402
+from rota.terminal import (  # noqa: E402
     MainPaneStatus,
     PaneRecord,
     TerminalError,
@@ -3766,7 +3766,7 @@ def openable(env: Env, monkeypatch: pytest.MonkeyPatch, target: None) -> None:
     write(env.hub / "config" / "settings.json", "{}\n")
     write(env.hub / "config" / "main.md", "# Main rules\n")
     write(env.hub / "config" / "agents" / "probe.md", OPEN_AGENT)
-    write(env.orch_home / "config", AGENTS_CONFIG)
+    write(env.rota_home / "config", AGENTS_CONFIG)
     fake_current(monkeypatch)
     fake_codex_current(monkeypatch)
     fake_start(monkeypatch)
@@ -3828,7 +3828,7 @@ def pause_rows(env: Env) -> list[tuple[str, str | None]]:
 
 def write_agents(env: Env, candidate: dict[str, object] | None) -> None:
     write(
-        env.orch_home / "agents.json",
+        env.rota_home / "agents.json",
         json.dumps(
             {
                 "format": 1,
@@ -3873,21 +3873,21 @@ def open_options(terminals: list[FakeTerminal]) -> dict[str, bool]:
 
 @pytest.mark.usefixtures("openable")
 def test_open_starts_the_main_session_and_panels(
-    orch: Call, env: Env, repo: Path, terminals: list[FakeTerminal]
+    rota: Call, env: Env, repo: Path, terminals: list[FakeTerminal]
 ) -> None:
-    code, data = orch("open", TARGET)
+    code, data = rota("open", TARGET)
     assert code == 0, data
     assert data == {
         "ok": True,
         "target": TARGET,
-        "session": f"orch-{TARGET}",
+        "session": f"rota-{TARGET}",
         "opened": True,
         "warnings": [],
         "attach": False,
         "respawned": False,
     }
     [terminal] = terminals
-    assert terminal.session == f"orch-{TARGET}"
+    assert terminal.session == f"rota-{TARGET}"
     assert terminal.record == record_path(env.paths.root)
     assert terminal.calls == [
         ("has_session",),
@@ -3895,9 +3895,9 @@ def test_open_starts_the_main_session_and_panels(
             "open",
             repo,
             {
-                "ORCH_TARGET": TARGET,
-                "ORCH_HUB": str(env.hub),
-                "ORCH_HOME": str(env.orch_home),
+                "ROTA_TARGET": TARGET,
+                "ROTA_HUB": str(env.hub),
+                "ROTA_HOME": str(env.rota_home),
             },
             [
                 CLAUDE_BIN,
@@ -3912,7 +3912,7 @@ def test_open_starts_the_main_session_and_panels(
                 "--remote-control",
             ],
         ),
-        ("split", ["orch", "watch", "--panels"], "%1", False, 40),
+        ("split", ["rota", "watch", "--panels"], "%1", False, 40),
         (
             "split",
             ["tail", "-F", str(env.paths.logs / "subagents.log")],
@@ -3924,16 +3924,16 @@ def test_open_starts_the_main_session_and_panels(
     assert env.paths.logs.is_dir()
     assert pause_rows(env) == []
     assert cli_module._start_selfcheck == [  # type: ignore[comparison-overlap]
-        {"args": (env.orch_home, env.hub)}
+        {"args": (env.rota_home, env.hub)}
     ]
 
 
 @pytest.mark.usefixtures("openable")
 def test_open_reattaches_to_an_existing_session(
-    orch: Call, terminals: list[FakeTerminal]
+    rota: Call, terminals: list[FakeTerminal]
 ) -> None:
     open_options(terminals)["exists"] = True
-    code, data = orch("open", TARGET)
+    code, data = rota("open", TARGET)
     assert code == 0, data
     assert data["opened"] is False
     assert data["warnings"] == []
@@ -3946,14 +3946,14 @@ def test_open_reattaches_to_an_existing_session(
 
 @pytest.mark.usefixtures("openable")
 def test_open_reports_selfcheck_and_dirty_warnings(
-    orch: Call,
+    rota: Call,
     repo: Path,
     terminals: list[FakeTerminal],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     fake_current(monkeypatch, CurrentCheck("mismatch", "sha256", "2.1.319"))
     write(repo / "scratch.txt")
-    code, data = orch("open", TARGET)
+    code, data = rota("open", TARGET)
     assert code == 0, data
     warnings = data["warnings"]
     assert isinstance(warnings, list) and len(warnings) == 2
@@ -3964,24 +3964,24 @@ def test_open_reports_selfcheck_and_dirty_warnings(
 
 @pytest.mark.usefixtures("openable")
 def test_open_checks_the_configured_claude_path(
-    orch: Call, env: Env, terminals: list[FakeTerminal], monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, terminals: list[FakeTerminal], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     current = fake_current(monkeypatch)
-    code, data = orch("open", TARGET)
+    code, data = rota("open", TARGET)
     assert code == 0, data
     assert current == [
-        {"args": (), "orch_home": env.orch_home, "claude_path": Path(CLAUDE_BIN)}
+        {"args": (), "rota_home": env.rota_home, "claude_path": Path(CLAUDE_BIN)}
     ]
     assert data["warnings"] == []
 
 
 @pytest.mark.usefixtures("openable")
 def test_open_pauses_dispatch_and_notifies_once_without_a_record(
-    orch: Call, env: Env, terminals: list[FakeTerminal], monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, terminals: list[FakeTerminal], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     fake_current(monkeypatch, CurrentCheck("no_record", None, None))
     sent = fake_send(monkeypatch)
-    code, data = orch("open", TARGET)
+    code, data = rota("open", TARGET)
     assert code == 0, data
     assert data["warnings"] == [NO_RECORD_WARNING]
     assert pause_rows(env) == [("agent_unverified", "claude=no_record")]
@@ -3989,73 +3989,73 @@ def test_open_pauses_dispatch_and_notifies_once_without_a_record(
         (("agent_unverified",), "claude")
     ]
     open_options(terminals)["exists"] = True
-    orch("open", TARGET)
+    rota("open", TARGET)
     assert len(sent) == 1
     assert pause_rows(env) == [("agent_unverified", "claude=no_record")]
 
 
 @pytest.mark.usefixtures("openable")
 def test_open_records_the_mismatch_reason_in_the_pause(
-    orch: Call, env: Env, terminals: list[FakeTerminal], monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, terminals: list[FakeTerminal], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     fake_current(monkeypatch, CurrentCheck("error", "state", None))
     fake_send(monkeypatch)
-    orch("open", TARGET)
+    rota("open", TARGET)
     assert pause_rows(env) == [("agent_unverified", "claude=error:state")]
 
 
 @pytest.mark.usefixtures("openable")
 def test_open_lifts_the_pause_when_the_version_is_verified(
-    orch: Call, env: Env, terminals: list[FakeTerminal], monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, terminals: list[FakeTerminal], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     fake_current(monkeypatch, CurrentCheck("mismatch", "path", "2.1.319"))
     fake_send(monkeypatch)
-    orch("open", TARGET)
+    rota("open", TARGET)
     assert pause_rows(env) == [("agent_unverified", "claude=mismatch:path")]
     fake_current(monkeypatch)
     open_options(terminals)["exists"] = True
-    orch("open", TARGET)
+    rota("open", TARGET)
     assert pause_rows(env) == []
 
 
 @pytest.mark.usefixtures("openable")
 def test_open_announces_a_ready_candidate(
-    orch: Call, env: Env, terminals: list[FakeTerminal]
+    rota: Call, env: Env, terminals: list[FakeTerminal]
 ) -> None:
     write_agents(env, candidate_entry())
-    code, data = orch("open", TARGET)
+    code, data = rota("open", TARGET)
     assert code == 0, data
     assert data["warnings"] == [
         "Claude Code 2.1.326 후보가 검증을 통과했습니다. "
-        "전환하려면 사용자가 orch selfcheck --apply를 실행하세요."
+        "전환하려면 사용자가 rota selfcheck --apply를 실행하세요."
     ]
 
 
 @pytest.mark.usefixtures("openable")
 @pytest.mark.parametrize("status", ["failed", "not_automated"])
 def test_open_does_not_announce_other_candidates(
-    orch: Call, env: Env, terminals: list[FakeTerminal], status: str
+    rota: Call, env: Env, terminals: list[FakeTerminal], status: str
 ) -> None:
     write_agents(env, candidate_entry(status=status))
-    assert orch("open", TARGET)[1]["warnings"] == []
+    assert rota("open", TARGET)[1]["warnings"] == []
 
 
 @pytest.mark.usefixtures("openable")
 def test_open_ignores_an_unreadable_agents_file(
-    orch: Call, env: Env, terminals: list[FakeTerminal]
+    rota: Call, env: Env, terminals: list[FakeTerminal]
 ) -> None:
-    write(env.orch_home / "agents.json", "{not json")
-    code, data = orch("open", TARGET)
+    write(env.rota_home / "agents.json", "{not json")
+    code, data = rota("open", TARGET)
     assert code == 0, data
     assert data["warnings"] == []
 
 
 @pytest.mark.usefixtures("openable")
 @pytest.mark.parametrize(
-    "error", [OSError("spawn"), config.ConfigError("Cannot locate orch")]
+    "error", [OSError("spawn"), config.ConfigError("Cannot locate rota")]
 )
 def test_open_continues_when_selfcheck_cannot_start(
-    orch: Call,
+    rota: Call,
     repo: Path,
     terminals: list[FakeTerminal],
     monkeypatch: pytest.MonkeyPatch,
@@ -4063,7 +4063,7 @@ def test_open_continues_when_selfcheck_cannot_start(
 ) -> None:
     fake_start(monkeypatch, error)
     write(repo / "scratch.txt")
-    code, data = orch("open", TARGET)
+    code, data = rota("open", TARGET)
     assert code == 0, data
     warnings = data["warnings"]
     assert isinstance(warnings, list) and len(warnings) == 2
@@ -4087,7 +4087,7 @@ def test_open_attaches_after_printing_json(
     assert main(["open", TARGET]) == 0
     [(file, argv, printed)] = calls
     assert file == "tmux"
-    assert argv == ["tmux", "attach-session", "-t", f"=orch-{TARGET}"]
+    assert argv == ["tmux", "attach-session", "-t", f"=rota-{TARGET}"]
     data = json.loads(printed)
     assert data["ok"] is True and data["attach"] is True
 
@@ -4127,93 +4127,93 @@ def test_open_attach_failure_exits_70(
 
 @pytest.mark.usefixtures("openable")
 def test_open_no_attach_skips_exec(
-    orch: Call, terminals: list[FakeTerminal], monkeypatch: pytest.MonkeyPatch
+    rota: Call, terminals: list[FakeTerminal], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     def execvp(file: str, argv: list[str]) -> None:
         raise AssertionError("must not attach")
 
     monkeypatch.setattr(cli_module, "_interactive", lambda: True)
     monkeypatch.setattr(os, "execvp", execvp)
-    code, data = orch("open", TARGET, "--no-attach")
+    code, data = rota("open", TARGET, "--no-attach")
     assert code == 0, data
     assert data["attach"] is False
 
 
 @pytest.mark.usefixtures("openable")
 def test_open_refuses_without_a_claude_path(
-    orch: Call, env: Env, terminals: list[FakeTerminal]
+    rota: Call, env: Env, terminals: list[FakeTerminal]
 ) -> None:
-    write(env.orch_home / "config", "")
-    assert_error(orch("open", TARGET), USAGE, "refused")
+    write(env.rota_home / "config", "")
+    assert_error(rota("open", TARGET), USAGE, "refused")
     assert all(call[0] != "open" for t in terminals for call in t.calls)
 
 
 @pytest.mark.usefixtures("openable")
 def test_open_refuses_an_unregistered_target(
-    orch: Call, terminals: list[FakeTerminal]
+    rota: Call, terminals: list[FakeTerminal]
 ) -> None:
-    assert_error(orch("open", "other"), USAGE, "refused")
+    assert_error(rota("open", "other"), USAGE, "refused")
     assert terminals == []
 
 
 @pytest.mark.usefixtures("openable")
 def test_open_refuses_without_hook_settings(
-    orch: Call, env: Env, terminals: list[FakeTerminal]
+    rota: Call, env: Env, terminals: list[FakeTerminal]
 ) -> None:
     (env.hub / "config" / "settings.json").unlink()
-    assert_error(orch("open", TARGET), USAGE, "refused")
+    assert_error(rota("open", TARGET), USAGE, "refused")
     assert all(call[0] != "open" for t in terminals for call in t.calls)
 
 
 @pytest.mark.usefixtures("openable")
 def test_open_refuses_without_main_rules(
-    orch: Call, env: Env, terminals: list[FakeTerminal]
+    rota: Call, env: Env, terminals: list[FakeTerminal]
 ) -> None:
     (env.hub / "config" / "main.md").unlink()
-    assert_error(orch("open", TARGET), USAGE, "refused")
+    assert_error(rota("open", TARGET), USAGE, "refused")
     assert all(call[0] != "open" for t in terminals for call in t.calls)
 
 
 @pytest.mark.usefixtures("openable")
 def test_open_refuses_a_malformed_agent_definition(
-    orch: Call, env: Env, terminals: list[FakeTerminal]
+    rota: Call, env: Env, terminals: list[FakeTerminal]
 ) -> None:
     write(env.hub / "config" / "agents" / "probe.md", "name: probe\n")
-    assert_error(orch("open", TARGET), USAGE, "refused")
+    assert_error(rota("open", TARGET), USAGE, "refused")
     assert all(call[0] != "open" for t in terminals for call in t.calls)
 
 
 @pytest.mark.usefixtures("openable")
 def test_open_requires_the_hub(
-    orch: Call, terminals: list[FakeTerminal], monkeypatch: pytest.MonkeyPatch
+    rota: Call, terminals: list[FakeTerminal], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.delenv("ORCH_HUB")
-    assert_error(orch("open", TARGET), USAGE, "usage")
+    monkeypatch.delenv("ROTA_HUB")
+    assert_error(rota("open", TARGET), USAGE, "usage")
     assert terminals == []
 
 
 @pytest.mark.usefixtures("openable")
 def test_open_refuses_a_terminal_failure(
-    orch: Call, terminals: list[FakeTerminal]
+    rota: Call, terminals: list[FakeTerminal]
 ) -> None:
     open_options(terminals)["fail_open"] = True
-    assert_error(orch("open", TARGET), USAGE, "refused")
+    assert_error(rota("open", TARGET), USAGE, "refused")
 
 
 def test_the_real_terminal_factory(tmp_path: Path) -> None:
-    terminal = cli_module._terminal("orch-x", tmp_path / "terminal.json")
+    terminal = cli_module._terminal("rota-x", tmp_path / "terminal.json")
     assert isinstance(terminal, cli_module.TmuxTerminal)
 
 
 def test_watch_panels_requires_tmux_and_a_target(
-    orch: Call, monkeypatch: pytest.MonkeyPatch, terminals: list[FakeTerminal]
+    rota: Call, monkeypatch: pytest.MonkeyPatch, terminals: list[FakeTerminal]
 ) -> None:
     monkeypatch.delenv("TMUX", raising=False)
-    monkeypatch.setenv("ORCH_TARGET", TARGET)
-    assert_error(orch("watch", "--panels", "--once", unchecked=True), USAGE, "usage")
+    monkeypatch.setenv("ROTA_TARGET", TARGET)
+    assert_error(rota("watch", "--panels", "--once", unchecked=True), USAGE, "usage")
     monkeypatch.setenv("TMUX", "/tmp/tmux-1/default,1,0")
-    monkeypatch.delenv("ORCH_TARGET")
-    assert_error(orch("watch", "--panels", "--once", unchecked=True), USAGE, "usage")
+    monkeypatch.delenv("ROTA_TARGET")
+    assert_error(rota("watch", "--panels", "--once", unchecked=True), USAGE, "usage")
     assert terminals == []
 
 
@@ -4224,7 +4224,7 @@ def run_panels_tick(
     pane: str | None,
 ) -> FakeTerminal:
     monkeypatch.setenv("TMUX", "/tmp/tmux-1/default,1,0")
-    monkeypatch.setenv("ORCH_TARGET", TARGET)
+    monkeypatch.setenv("ROTA_TARGET", TARGET)
     if pane is None:
         monkeypatch.delenv("TMUX_PANE", raising=False)
     else:
@@ -4240,7 +4240,7 @@ def run_panels_tick(
     assert main(["watch", "--panels", "--once"]) == 0
     assert seen == {"interval_sec": 2, "once": True}
     [terminal] = terminals
-    assert terminal.session == f"orch-{TARGET}"
+    assert terminal.session == f"rota-{TARGET}"
     assert terminal.record == record_path(env.paths.root)
     return terminal
 
@@ -4257,7 +4257,7 @@ def test_watch_panels_opens_a_panel_for_a_running_task(
     write(env.paths.logs / "judged.1.log")
     save_record(
         record_path(env.paths.root),
-        PaneRecord(session=f"orch-{TARGET}", main_pane="%0", created=("%5",)),
+        PaneRecord(session=f"rota-{TARGET}", main_pane="%0", created=("%5",)),
     )
     terminal = run_panels_tick(env, monkeypatch, terminals, "%5")
     splits = [call for call in terminal.calls if call[0] == "split"]
@@ -4280,7 +4280,7 @@ def test_watch_panels_anchor_is_none_for_an_unrecorded_pane(
     write(env.paths.logs / f"{TASK}.1.log")
     save_record(
         record_path(env.paths.root),
-        PaneRecord(session=f"orch-{TARGET}", main_pane="%0", created=("%5",)),
+        PaneRecord(session=f"rota-{TARGET}", main_pane="%0", created=("%5",)),
     )
     terminal = run_panels_tick(env, monkeypatch, terminals, "%9")
     splits = [call for call in terminal.calls if call[0] == "split"]
@@ -4304,7 +4304,7 @@ def test_watch_panels_accepts_the_main_pane_as_anchor(
     write(env.paths.logs / f"{TASK}.1.log")
     save_record(
         record_path(env.paths.root),
-        PaneRecord(session=f"orch-{TARGET}", main_pane="%0"),
+        PaneRecord(session=f"rota-{TARGET}", main_pane="%0"),
     )
     terminal = run_panels_tick(env, monkeypatch, terminals, "%0")
     splits = [call for call in terminal.calls if call[0] == "split"]
@@ -4316,7 +4316,7 @@ def test_watch_panels_accepts_the_main_pane_as_anchor(
 
 def make_running(env: Env, *, finished: bool = False) -> int:
     """Insert a running task with one run, finished or not, and no process."""
-    config.ensure_target(env.orch_home, TARGET, "owner/sample")
+    config.ensure_target(env.rota_home, TARGET, "owner/sample")
     insert(env, state=TaskState.RUNNING)
     conn = connect(env)
     try:
@@ -4362,20 +4362,20 @@ def kill_calls(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, object]]:
 
 
 def test_kill_ends_a_run_without_a_runner_and_reports_the_abort(
-    orch: Call,
+    rota: Call,
     env: Env,
     kill_calls: list[dict[str, object]],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     make_running(env)
     # Kill reads no target configuration and issues no token.
-    monkeypatch.delenv("ORCH_HUB")
+    monkeypatch.delenv("ROTA_HUB")
 
     def no_token(*args: object, **kwargs: object) -> str:
         raise AssertionError("kill must not issue a token")
 
     monkeypatch.setattr(credentials, "issue_token", no_token)
-    code, data = orch("kill", TASK)
+    code, data = rota("kill", TASK)
     assert code == 0, data
     assert data == {
         "ok": True,
@@ -4402,7 +4402,7 @@ def test_kill_ends_a_run_without_a_runner_and_reports_the_abort(
 
 
 def test_kill_reports_what_the_runner_recorded(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     make_running(env)
 
@@ -4419,7 +4419,7 @@ def test_kill_reports_what_the_runner_recorded(
         )
 
     monkeypatch.setattr(lifecycle, "kill_task", runner_won)
-    code, data = orch("kill", TASK, unchecked=True)
+    code, data = rota("kill", TASK, unchecked=True)
     assert code == 0, data
     assert data == {
         "ok": True,
@@ -4433,7 +4433,7 @@ def test_kill_reports_what_the_runner_recorded(
 
 
 def test_kill_passes_the_failure_reason_as_text(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     make_running(env)
 
@@ -4450,26 +4450,26 @@ def test_kill_passes_the_failure_reason_as_text(
         )
 
     monkeypatch.setattr(lifecycle, "kill_task", timed_out)
-    code, data = orch("kill", TASK, unchecked=True)
+    code, data = rota("kill", TASK, unchecked=True)
     assert code == 0, data
     assert (data["outcome"], data["failure_reason"]) == ("FAILED", "timeout")
 
 
 def test_kill_refuses_a_task_that_is_not_running(
-    orch: Call, env: Env, kill_calls: list[dict[str, object]]
+    rota: Call, env: Env, kill_calls: list[dict[str, object]]
 ) -> None:
-    config.ensure_target(env.orch_home, TARGET, "owner/sample")
+    config.ensure_target(env.rota_home, TARGET, "owner/sample")
     insert(env, state=TaskState.JUDGING)
-    assert_error(orch("kill", TASK, unchecked=True), USAGE, "refused")
+    assert_error(rota("kill", TASK, unchecked=True), USAGE, "refused")
     assert state_of(env) == TaskState.JUDGING
     assert todo_state(env) == "judging"
 
 
 def test_kill_refuses_a_running_task_whose_run_finished(
-    orch: Call, env: Env, kill_calls: list[dict[str, object]]
+    rota: Call, env: Env, kill_calls: list[dict[str, object]]
 ) -> None:
     run_id = make_running(env, finished=True)
-    assert_error(orch("kill", TASK, unchecked=True), USAGE, "refused")
+    assert_error(rota("kill", TASK, unchecked=True), USAGE, "refused")
     assert state_of(env) == TaskState.RUNNING
     conn = connect(env)
     try:
@@ -4481,21 +4481,21 @@ def test_kill_refuses_a_running_task_whose_run_finished(
 
 
 def test_kill_refuses_an_unknown_task(
-    orch: Call, env: Env, kill_calls: list[dict[str, object]]
+    rota: Call, env: Env, kill_calls: list[dict[str, object]]
 ) -> None:
-    assert_error(orch("kill", "missing", unchecked=True), USAGE, "refused")
+    assert_error(rota("kill", "missing", unchecked=True), USAGE, "refused")
     assert kill_calls == []
 
 
 def test_kill_refuses_a_task_of_another_session_target(
-    orch: Call,
+    rota: Call,
     env: Env,
     kill_calls: list[dict[str, object]],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     make_running(env)
-    monkeypatch.setenv("ORCH_TARGET", "other")
-    assert_error(orch("kill", TASK, unchecked=True), USAGE, "refused")
+    monkeypatch.setenv("ROTA_TARGET", "other")
+    assert_error(rota("kill", TASK, unchecked=True), USAGE, "refused")
     assert kill_calls == []
     assert state_of(env) == TaskState.RUNNING
 
@@ -4521,17 +4521,17 @@ def fake_doctor(
 
 @pytest.mark.usefixtures("target")
 def test_doctor_hands_over_settings_targets_and_thresholds(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    write(env.orch_home / "config", "[doctor]\ndisk_warn_gb = 20\ndisk_fail_gb = 5\n")
+    write(env.rota_home / "config", "[doctor]\ndisk_warn_gb = 20\ndisk_fail_gb = 5\n")
     calls = fake_doctor(monkeypatch)
-    assert orch("doctor") == (0, {"ok": True, "schema_version": 1, **NO_REPORT})
+    assert rota("doctor") == (0, {"ok": True, "schema_version": 1, **NO_REPORT})
     [call] = calls
     settings = call["settings"]
     assert isinstance(settings, config.Config)
     assert settings.disk_warn_gb == 20
     assert list(call["targets"]) == [TARGET]  # type: ignore[call-overload]
-    assert call["orch_home"] == env.orch_home
+    assert call["rota_home"] == env.rota_home
     assert call["home"] == env.home
     assert call["environ"] is os.environ
     assert call["hub"] == env.hub
@@ -4545,44 +4545,44 @@ def test_doctor_hands_over_settings_targets_and_thresholds(
 
 @pytest.mark.usefixtures("target")
 def test_doctor_uses_the_default_thresholds(
-    orch: Call, monkeypatch: pytest.MonkeyPatch
+    rota: Call, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     calls = fake_doctor(monkeypatch)
-    assert orch("doctor")[0] == 0
+    assert rota("doctor")[0] == 0
     assert (calls[0]["disk_warn_gb"], calls[0]["disk_fail_gb"]) == (10, 2)
 
 
-def test_doctor_needs_the_hub(orch: Call, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_doctor_needs_the_hub(rota: Call, monkeypatch: pytest.MonkeyPatch) -> None:
     calls = fake_doctor(monkeypatch)
-    monkeypatch.delenv("ORCH_HUB")
-    assert_error(orch("doctor"), USAGE, "usage")
+    monkeypatch.delenv("ROTA_HUB")
+    assert_error(rota("doctor"), USAGE, "usage")
     assert calls == []
 
 
 @pytest.mark.usefixtures("target")
 def test_doctor_refuses_an_invalid_threshold(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     calls = fake_doctor(monkeypatch)
-    write(env.orch_home / "config", "[doctor]\ndisk_warn_gb = 0\n")
-    assert_error(orch("doctor"), USAGE, "refused")
+    write(env.rota_home / "config", "[doctor]\ndisk_warn_gb = 0\n")
+    assert_error(rota("doctor"), USAGE, "refused")
     assert calls == []
 
 
 @pytest.mark.usefixtures("target")
 @pytest.mark.parametrize("value", ["relative/tailscale", "./tailscale", "", "   "])
 def test_doctor_refuses_a_tailscale_path_that_is_not_absolute(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch, value: str
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch, value: str
 ) -> None:
     calls = fake_doctor(monkeypatch)
-    write(env.orch_home / "config", f'[doctor]\ntailscale = "{value}"\n')
-    assert_error(orch("doctor"), USAGE, "refused")
+    write(env.rota_home / "config", f'[doctor]\ntailscale = "{value}"\n')
+    assert_error(rota("doctor"), USAGE, "refused")
     assert calls == []
 
 
 @pytest.mark.usefixtures("target")
 def test_a_missing_tailscale_file_only_warns_on_network(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The file is not checked in config: the check itself reports it, with exit 0.
 
@@ -4593,13 +4593,13 @@ def test_a_missing_tailscale_file_only_warns_on_network(
     codex = add_script(tools / "codex")
     add_token_script(env)
     write(
-        env.orch_home / "config",
+        env.rota_home / "config",
         f'[agents]\nclaude = "{claude}"\ncodex = "{codex}"\n'
         "[doctor]\ndisk_warn_gb = 1\ndisk_fail_gb = 1\n"
         f'tailscale = "{tools / "no-such-tailscale"}"\n',
     )
     write_fresh_latest(env)
-    code, data = orch("doctor")
+    code, data = rota("doctor")
     assert code == 0, data
     levels = {
         check["item"]: (check["level"], check["detail"])
@@ -4615,23 +4615,23 @@ def test_a_missing_tailscale_file_only_warns_on_network(
 
 @pytest.mark.usefixtures("target")
 def test_doctor_checks_every_target_inside_a_session(
-    orch: Call, monkeypatch: pytest.MonkeyPatch
+    rota: Call, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     calls = fake_doctor(monkeypatch)
-    monkeypatch.setenv("ORCH_TARGET", "other")
-    assert orch("doctor")[0] == 0
+    monkeypatch.setenv("ROTA_TARGET", "other")
+    assert rota("doctor")[0] == 0
     assert list(calls[0]["targets"]) == [TARGET]  # type: ignore[call-overload]
 
 
 @pytest.mark.usefixtures("target")
 def test_a_failing_check_is_not_a_doctor_failure(
-    orch: Call, monkeypatch: pytest.MonkeyPatch
+    rota: Call, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     check = DoctorCheck(
         target="", item="codex_auth", level=CheckLevel.FAIL, detail="exit=1", at="t"
     )
     fake_doctor(monkeypatch, DoctorReport(checks=(check,), paused=("codex_auth",)))
-    code, data = orch("doctor")
+    code, data = rota("doctor")
     assert code == 0, data
     assert data["ok"] is True
     assert data["paused"] == ["codex_auth"]
@@ -4648,13 +4648,13 @@ def test_a_failing_check_is_not_a_doctor_failure(
 
 @pytest.mark.usefixtures("target")
 def test_an_error_inside_doctor_exits_70_and_keeps_the_report(
-    orch: Call, monkeypatch: pytest.MonkeyPatch
+    rota: Call, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     check = DoctorCheck(
         target="", item="network", level=CheckLevel.OK, detail=None, at="t"
     )
     fake_doctor(monkeypatch, DoctorReport(checks=(check,), errors=("disk OSError",)))
-    result = orch("doctor")
+    result = rota("doctor")
     assert_error(result, INTERNAL, "internal")
     assert result[1]["errors"] == ["disk OSError"]
     assert len(result[1]["checks"]) == 1  # type: ignore[arg-type]
@@ -4662,26 +4662,26 @@ def test_an_error_inside_doctor_exits_70_and_keeps_the_report(
 
 @pytest.mark.usefixtures("target")
 def test_doctor_output_is_redacted(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    write(env.orch_home / "config", f'[notify]\nmethod = "ntfy"\ntopic = "{TOPIC}"\n')
+    write(env.rota_home / "config", f'[notify]\nmethod = "ntfy"\ntopic = "{TOPIC}"\n')
     fake_doctor(monkeypatch, DoctorReport(paused=(TOPIC,)))
-    code, data = orch("doctor")
+    code, data = rota("doctor")
     assert code == 0, data
     assert TOPIC not in json.dumps(data)
 
 
 @pytest.mark.usefixtures("target")
 def test_doctor_refreshes_todo_only_after_a_kill(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    config.ensure_target(env.orch_home, TARGET, "owner/sample")
+    config.ensure_target(env.rota_home, TARGET, "owner/sample")
     insert(env)
     fake_doctor(monkeypatch)
-    assert orch("doctor")[0] == 0
+    assert rota("doctor")[0] == 0
     assert not env.paths.todo.exists()
     fake_doctor(monkeypatch, DoctorReport(killed=(TASK,)))
-    assert orch("doctor")[0] == 0
+    assert rota("doctor")[0] == 0
     assert TASK in env.paths.todo.read_text(encoding="utf-8")
 
 
@@ -4691,7 +4691,7 @@ def healthy_run(argv: object) -> subprocess.CompletedProcess[str]:
 
 @pytest.mark.usefixtures("target")
 def test_a_real_doctor_kill_moves_the_task_and_refreshes_todo(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     make_running(env)
     real = doctor.run_doctor
@@ -4710,7 +4710,7 @@ def test_a_real_doctor_kill_moves_the_task_and_refreshes_todo(
         )
 
     monkeypatch.setattr(doctor, "run_doctor", run)
-    code, data = orch("doctor")
+    code, data = rota("doctor")
     assert code == 0, data
     assert data["killed"] == [TASK]
     assert state_of(env) is TaskState.JUDGING
@@ -4720,7 +4720,7 @@ def test_a_real_doctor_kill_moves_the_task_and_refreshes_todo(
 def write_fresh_latest(env: Env) -> None:
     """A fresh latest.json keeps doctor agent_latest off the network and the pins."""
     write(
-        env.orch_home / "latest.json",
+        env.rota_home / "latest.json",
         json.dumps(
             {
                 "format": 1,
@@ -4742,7 +4742,7 @@ def add_script(path: Path, *, output: str = "", code: int = 0) -> Path:
 
 @pytest.mark.usefixtures("target")
 def test_a_real_doctor_pass_pauses_dispatch_until_the_login_returns(
-    orch: Call, env: Env
+    rota: Call, env: Env
 ) -> None:
     """Commands run for real through config paths; only the disk limits are lowered.
 
@@ -4757,13 +4757,13 @@ def test_a_real_doctor_pass_pauses_dispatch_until_the_login_returns(
     )
     add_token_script(env)
     write(
-        env.orch_home / "config",
+        env.rota_home / "config",
         f'[agents]\nclaude = "{claude}"\ncodex = "{codex}"\n'
         f'[doctor]\ndisk_warn_gb = 1\ndisk_fail_gb = 1\ntailscale = "{tailscale}"\n',
     )
     write_fresh_latest(env)
 
-    code, data = orch("doctor")
+    code, data = rota("doctor")
     assert code == 0, data
     assert contract_errors("doctor", data) == []
     levels = {check["item"]: check["level"] for check in data["checks"]}  # type: ignore[attr-defined]
@@ -4780,19 +4780,19 @@ def test_a_real_doctor_pass_pauses_dispatch_until_the_login_returns(
     assert details["agent_latest"] == "claude=no_record,codex=no_record"
     assert data["paused"] == ["agent_unverified", "codex_auth"]
     assert TOKEN not in json.dumps(data)
-    assert orch("next")[1]["paused"] == ["agent_unverified", "codex_auth"]
-    pauses = orch("status")[1]["paused"]
+    assert rota("next")[1]["paused"] == ["agent_unverified", "codex_auth"]
+    pauses = rota("status")[1]["paused"]
     assert [(pause["reason"], pause["note"]) for pause in pauses] == [  # type: ignore[union-attr,index]
         ("agent_unverified", "claude=no_record,codex=no_record"),
         ("codex_auth", "exit=1"),
     ]
 
     add_script(codex)
-    code, data = orch("doctor")
+    code, data = rota("doctor")
     assert code == 0, data
     assert data["paused"] == ["agent_unverified"]
-    assert orch("next")[1]["paused"] == ["agent_unverified"]
-    assert [p["reason"] for p in orch("status")[1]["paused"]] == ["agent_unverified"]  # type: ignore[union-attr,index]
+    assert rota("next")[1]["paused"] == ["agent_unverified"]
+    assert [p["reason"] for p in rota("status")[1]["paused"]] == ["agent_unverified"]  # type: ignore[union-attr,index]
 
 
 # gc
@@ -4816,23 +4816,23 @@ def fake_collect(
     ("args", "dry_run"), [((), False), (("--dry-run",), True)], ids=["real", "dry"]
 )
 def test_gc_hands_over_targets_and_retention(
-    orch: Call,
+    rota: Call,
     env: Env,
     monkeypatch: pytest.MonkeyPatch,
     args: tuple[str, ...],
     dry_run: bool,
 ) -> None:
-    write(env.orch_home / "config", "retention_days = 7\n")
+    write(env.rota_home / "config", "retention_days = 7\n")
     report = GcReport(dry_run=dry_run, removed_files=("sample/logs/a.1.log",))
     calls = fake_collect(monkeypatch, report)
-    code, data = orch("gc", *args)
+    code, data = rota("gc", *args)
     assert code == 0, data
     assert data["ok"] is True
     assert data["dry_run"] is dry_run
     assert data["removed_files"] == ["sample/logs/a.1.log"]
     [call] = calls
     assert list(call["targets"]) == [TARGET]  # type: ignore[call-overload]
-    assert call["orch_home"] == env.orch_home
+    assert call["rota_home"] == env.rota_home
     assert call["retention_days"] == 7
     assert call["dry_run"] is dry_run
     now = call["now"]
@@ -4840,26 +4840,26 @@ def test_gc_hands_over_targets_and_retention(
     assert now.utcoffset() is not None
 
 
-def test_gc_needs_the_hub(orch: Call, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_gc_needs_the_hub(rota: Call, monkeypatch: pytest.MonkeyPatch) -> None:
     calls = fake_collect(monkeypatch)
-    monkeypatch.delenv("ORCH_HUB")
-    assert_error(orch("gc"), USAGE, "usage")
+    monkeypatch.delenv("ROTA_HUB")
+    assert_error(rota("gc"), USAGE, "usage")
     assert calls == []
 
 
 @pytest.mark.usefixtures("target")
 def test_a_gc_error_exits_70_and_keeps_the_report(
-    orch: Call, monkeypatch: pytest.MonkeyPatch
+    rota: Call, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     fake_collect(monkeypatch, GcReport(dry_run=False, errors=("sample OSError",)))
-    result = orch("gc")
+    result = rota("gc")
     assert_error(result, INTERNAL, "internal")
     assert result[1]["errors"] == ["sample OSError"]
 
 
 @pytest.mark.usefixtures("target")
-def test_a_real_gc_dry_run_finds_nothing_on_a_new_home(orch: Call) -> None:
-    code, data = orch("gc", "--dry-run")
+def test_a_real_gc_dry_run_finds_nothing_on_a_new_home(rota: Call) -> None:
+    code, data = rota("gc", "--dry-run")
     assert code == 0, data
     assert data["dry_run"] is True
     assert data["removed_files"] == []
@@ -4869,7 +4869,7 @@ def test_a_real_gc_dry_run_finds_nothing_on_a_new_home(orch: Call) -> None:
 # service
 
 
-ORCH_BIN = "/abs/tool/orch"
+ROTA_BIN = "/abs/tool/rota"
 TMUX_BIN = "/abs/ports/tmux"
 UV_BIN = "/abs/ports/uv"
 
@@ -4883,7 +4883,7 @@ class Services:
         self.uninstall = ServiceReport(ok=True, done=service.LABELS)
         self.restore = RestoreReport(opened=(TARGET,))
         self.found: dict[str, str | None] = {
-            "orch": ORCH_BIN,
+            "rota": ROTA_BIN,
             "tmux": TMUX_BIN,
             "uv": UV_BIN,
         }
@@ -4912,9 +4912,9 @@ def services(monkeypatch: pytest.MonkeyPatch) -> Services:
 
 
 def test_service_install_hands_over_absolute_paths(
-    orch: Call, env: Env, services: Services
+    rota: Call, env: Env, services: Services
 ) -> None:
-    code, data = orch("service", "install")
+    code, data = rota("service", "install")
     assert code == 0, data
     assert data == {
         "ok": True,
@@ -4926,58 +4926,58 @@ def test_service_install_hands_over_absolute_paths(
             "install",
             (),
             {
-                "orch": Path(ORCH_BIN),
+                "rota": Path(ROTA_BIN),
                 "tmux": Path(TMUX_BIN),
                 "uv": Path(UV_BIN),
                 "hub": env.hub,
                 "home": env.home,
-                "orch_home": env.orch_home,
+                "rota_home": env.rota_home,
                 "uid": os.getuid(),
-                "custom_orch_home": True,
+                "custom_rota_home": True,
             },
         )
     ]
-    assert not config.state_db_path(env.orch_home).exists()
+    assert not config.state_db_path(env.rota_home).exists()
 
 
 @pytest.mark.parametrize("found", [None, "uv"])
 def test_service_install_passes_no_uv_unless_it_is_absolute(
-    orch: Call, services: Services, found: str | None
+    rota: Call, services: Services, found: str | None
 ) -> None:
     services.found["uv"] = found
-    code, data = orch("service", "install")
+    code, data = rota("service", "install")
     assert code == 0, data
     assert services.calls[0][2]["uv"] is None
 
 
 def test_service_install_marks_the_default_home_as_not_custom(
-    orch: Call, env: Env, services: Services, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, services: Services, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.delenv("ORCH_HOME")
-    monkeypatch.delenv("ORCH_FAKE_AGENTS")
-    code, data = orch("service", "install")
+    monkeypatch.delenv("ROTA_HOME")
+    monkeypatch.delenv("ROTA_FAKE_AGENTS")
+    code, data = rota("service", "install")
     assert code == 0, data
-    assert services.calls[0][2]["custom_orch_home"] is False
-    assert services.calls[0][2]["orch_home"] == env.home / ".orch"
+    assert services.calls[0][2]["custom_rota_home"] is False
+    assert services.calls[0][2]["rota_home"] == env.home / ".rota"
 
 
 @pytest.mark.parametrize("command", ["install", "restore"])
 def test_service_commands_that_read_the_hub_need_it(
-    orch: Call,
+    rota: Call,
     services: Services,
     monkeypatch: pytest.MonkeyPatch,
     command: str,
 ) -> None:
-    monkeypatch.delenv("ORCH_HUB")
-    assert_error(orch("service", command), USAGE, "usage")
+    monkeypatch.delenv("ROTA_HUB")
+    assert_error(rota("service", command), USAGE, "usage")
     assert services.calls == []
 
 
 def test_service_uninstall_needs_neither_the_hub_nor_a_lookup(
-    orch: Call, env: Env, services: Services, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, services: Services, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.delenv("ORCH_HUB")
-    code, data = orch("service", "uninstall")
+    monkeypatch.delenv("ROTA_HUB")
+    code, data = rota("service", "uninstall")
     assert code == 0, data
     assert services.calls == [("uninstall", (), {"home": env.home, "uid": os.getuid()})]
     assert services.lookups == []
@@ -4985,9 +4985,9 @@ def test_service_uninstall_needs_neither_the_hub_nor_a_lookup(
 
 @pytest.mark.usefixtures("target")
 def test_service_restore_hands_over_targets_and_terminal(
-    orch: Call, env: Env, services: Services
+    rota: Call, env: Env, services: Services
 ) -> None:
-    code, data = orch("service", "restore")
+    code, data = rota("service", "restore")
     assert code == 0, data
     assert data == {
         "ok": True,
@@ -4999,75 +4999,75 @@ def test_service_restore_hands_over_targets_and_terminal(
     assert name == "restore"
     assert [list(args[0])] == [[TARGET]]  # type: ignore[call-overload]
     assert kwargs == {
-        "orch": Path(ORCH_BIN),
-        "orch_home": env.orch_home,
+        "rota": Path(ROTA_BIN),
+        "rota_home": env.rota_home,
         "terminal": cli_module._terminal,
     }
-    assert services.lookups == ["orch"]
-    assert not config.state_db_path(env.orch_home).exists()
+    assert services.lookups == ["rota"]
+    assert not config.state_db_path(env.rota_home).exists()
 
 
 @pytest.mark.usefixtures("target")
 @pytest.mark.parametrize(
     ("command", "name", "value"),
     [
-        ("install", "orch", None),
+        ("install", "rota", None),
         ("install", "tmux", None),
-        ("install", "orch", "relative/orch"),
+        ("install", "rota", "relative/rota"),
         ("install", "tmux", "relative/tmux"),
-        ("restore", "orch", None),
-        ("restore", "orch", "relative/orch"),
+        ("restore", "rota", None),
+        ("restore", "rota", "relative/rota"),
     ],
 )
 def test_service_refuses_a_program_it_cannot_locate(
-    orch: Call, services: Services, command: str, name: str, value: str | None
+    rota: Call, services: Services, command: str, name: str, value: str | None
 ) -> None:
     services.found[name] = value
-    assert_error(orch("service", command), USAGE, "refused")
+    assert_error(rota("service", command), USAGE, "refused")
     assert services.calls == []
 
 
 def test_a_located_path_is_not_resolved(
-    orch: Call, env: Env, services: Services, tmp_path: Path
+    rota: Call, env: Env, services: Services, tmp_path: Path
 ) -> None:
-    real = tmp_path / "real-orch"
+    real = tmp_path / "real-rota"
     write(real)
-    link = tmp_path / "link-orch"
+    link = tmp_path / "link-rota"
     link.symlink_to(real)
-    services.found["orch"] = str(link)
-    assert orch("service", "install")[0] == 0
-    assert services.calls[0][2]["orch"] == link
+    services.found["rota"] = str(link)
+    assert rota("service", "install")[0] == 0
+    assert services.calls[0][2]["rota"] == link
 
 
 @pytest.mark.parametrize("command", ["install", "uninstall"])
 def test_a_failed_service_change_exits_20_with_the_report(
-    orch: Call, services: Services, command: str
+    rota: Call, services: Services, command: str
 ) -> None:
     failed = ServiceReport(
-        ok=False, done=("orch.session",), failed=("orch.doctor bootstrap exit=5",)
+        ok=False, done=("rota.session",), failed=("rota.doctor bootstrap exit=5",)
     )
     setattr(services, command, failed)
-    result = orch("service", command)
+    result = rota("service", command)
     assert_error(result, 20, "service_failed")
-    assert result[1]["done"] == ["orch.session"]
-    assert result[1]["failed"] == ["orch.doctor bootstrap exit=5"]
+    assert result[1]["done"] == ["rota.session"]
+    assert result[1]["failed"] == ["rota.doctor bootstrap exit=5"]
 
 
 @pytest.mark.usefixtures("target")
 def test_a_failed_restore_exits_20_with_the_report(
-    orch: Call, services: Services
+    rota: Call, services: Services
 ) -> None:
     services.restore = RestoreReport(opened=("a",), failed=("b unavailable",))
-    result = orch("service", "restore")
+    result = rota("service", "restore")
     assert_error(result, 20, "service_failed")
     assert result[1]["opened"] == ["a"]
     assert result[1]["failed"] == ["b unavailable"]
 
 
 def test_service_without_a_subcommand_is_a_usage_error(
-    orch: Call, services: Services
+    rota: Call, services: Services
 ) -> None:
-    assert_error(orch("service"), USAGE, "usage")
+    assert_error(rota("service"), USAGE, "usage")
     assert services.calls == []
 
 
@@ -5084,22 +5084,22 @@ def add_pauses(env: Env, *reasons: str) -> None:
 
 
 def test_next_reports_pause_reasons_in_any_session(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     add_pauses(env, "disk", "claude_auth")
-    assert orch("next")[1]["paused"] == ["claude_auth", "disk"]
-    monkeypatch.setenv("ORCH_TARGET", "other")
-    assert orch("next")[1]["paused"] == ["claude_auth", "disk"]
+    assert rota("next")[1]["paused"] == ["claude_auth", "disk"]
+    monkeypatch.setenv("ROTA_TARGET", "other")
+    assert rota("next")[1]["paused"] == ["claude_auth", "disk"]
 
 
 def test_status_reports_pause_reasons_in_any_session(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     add_pauses(env, "disk")
     expected = [{"reason": "disk", "since": "2026-11-09T00:00:00+00:00", "note": "n"}]
-    assert orch("status")[1]["paused"] == expected
-    monkeypatch.setenv("ORCH_TARGET", "other")
-    assert orch("status")[1]["paused"] == expected
+    assert rota("status")[1]["paused"] == expected
+    monkeypatch.setenv("ROTA_TARGET", "other")
+    assert rota("status")[1]["paused"] == expected
 
 
 def test_status_human_starts_with_the_pause_reasons(
@@ -5113,7 +5113,7 @@ def test_status_human_starts_with_the_pause_reasons(
     assert lines[1].startswith(f"{TASK} pr_open")
 
 
-# orch open reusing a session
+# rota open reusing a session
 
 
 @pytest.mark.usefixtures("openable")
@@ -5122,11 +5122,11 @@ def test_status_human_starts_with_the_pause_reasons(
     [status for status in MainPaneStatus if status is not MainPaneStatus.ALIVE],
 )
 def test_open_warns_when_the_existing_main_pane_is_not_alive(
-    orch: Call, terminals: Terminals, status: MainPaneStatus
+    rota: Call, terminals: Terminals, status: MainPaneStatus
 ) -> None:
     open_options(terminals)["exists"] = True
     terminals.pane_status = status
-    code, data = orch("open", TARGET)
+    code, data = rota("open", TARGET)
     assert code == 0, data
     assert data["opened"] is False
     assert data["warnings"] == [f"기존 세션의 메인 창 상태: {status.value}"]
@@ -5138,12 +5138,12 @@ def test_open_warns_when_the_existing_main_pane_is_not_alive(
 
 @pytest.mark.usefixtures("openable")
 def test_open_adds_the_pane_warning_after_the_others(
-    orch: Call, repo: Path, terminals: Terminals
+    rota: Call, repo: Path, terminals: Terminals
 ) -> None:
     open_options(terminals)["exists"] = True
     terminals.pane_status = MainPaneStatus.PANE_DEAD
     write(repo / "scratch.txt")
-    data = orch("open", TARGET)[1]
+    data = rota("open", TARGET)[1]
     warnings = data["warnings"]
     assert isinstance(warnings, list) and len(warnings) == 2
     assert warnings[1] == "기존 세션의 메인 창 상태: pane_dead"
@@ -5151,19 +5151,19 @@ def test_open_adds_the_pane_warning_after_the_others(
 
 @pytest.mark.usefixtures("openable")
 def test_open_output_is_redacted(
-    orch: Call,
+    rota: Call,
     env: Env,
     terminals: Terminals,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     write(
-        env.orch_home / "config",
+        env.rota_home / "config",
         f'[agents]\nclaude = "{CLAUDE_BIN}"\n'
         f'[notify]\nmethod = "ntfy"\ntopic = "{TOPIC}"\n',
     )
     fake_current(monkeypatch, CurrentCheck("mismatch", TOPIC, "2.1.319"))
     fake_send(monkeypatch)
-    code, data = orch("open", TARGET)
+    code, data = rota("open", TARGET)
     assert code == 0, data
     assert TOPIC not in json.dumps(data, ensure_ascii=False)
     assert data["warnings"]
@@ -5173,7 +5173,7 @@ def test_open_output_is_redacted(
 
 
 def set_gate_limit(env: Env, minutes: object) -> None:
-    write(config.config_path(env.orch_home), f"[gate]\ntimeout_min = {minutes}\n")
+    write(config.config_path(env.rota_home), f"[gate]\ntimeout_min = {minutes}\n")
 
 
 def record_gate_limits(monkeypatch: pytest.MonkeyPatch) -> list[object]:
@@ -5190,12 +5190,12 @@ def record_gate_limits(monkeypatch: pytest.MonkeyPatch) -> list[object]:
 
 @pytest.mark.usefixtures("target")
 def test_gate_uses_the_configured_limit(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    judge(orch, env)
+    judge(rota, env)
     set_gate_limit(env, 45)
     limits = record_gate_limits(monkeypatch)
-    code, data = orch("gate", TASK)
+    code, data = rota("gate", TASK)
     assert code == 0, data
     assert limits
     assert set(limits) == {45 * 60}
@@ -5203,11 +5203,11 @@ def test_gate_uses_the_configured_limit(
 
 @pytest.mark.usefixtures("target")
 def test_gate_uses_thirty_minutes_without_a_setting(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    judge(orch, env)
+    judge(rota, env)
     limits = record_gate_limits(monkeypatch)
-    code, data = orch("gate", TASK)
+    code, data = rota("gate", TASK)
     assert code == 0, data
     assert limits
     assert set(limits) == {config.GATE_TIMEOUT_DEFAULT_MIN * 60}
@@ -5215,12 +5215,12 @@ def test_gate_uses_thirty_minutes_without_a_setting(
 
 @pytest.mark.usefixtures("target")
 def test_prepare_keeps_the_default_setup_limit(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Setup is no gate: [gate] timeout_min does not change its 30 minutes."""
     set_gate_limit(env, 45)
     limits = record_gate_limits(monkeypatch)
-    prepare(orch, env)
+    prepare(rota, env)
     assert limits == [None]
     assert gate.COMMAND_TIMEOUT_SEC == 30 * 60
 
@@ -5228,44 +5228,44 @@ def test_prepare_keeps_the_default_setup_limit(
 @pytest.mark.parametrize("minutes", [0, 121, "true", '"30"'])
 @pytest.mark.usefixtures("target")
 def test_gate_refuses_an_invalid_limit_without_running(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch, minutes: object
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch, minutes: object
 ) -> None:
-    judge(orch, env)
+    judge(rota, env)
     set_gate_limit(env, minutes)
     limits = record_gate_limits(monkeypatch)
-    assert_error(orch("gate", TASK, unchecked=True), USAGE, "refused")
+    assert_error(rota("gate", TASK, unchecked=True), USAGE, "refused")
     assert limits == []
     assert state_of(env) is TaskState.JUDGING
 
 
 @pytest.mark.usefixtures("target")
 def test_pr_passes_the_configured_limit(
-    orch: Call, env: Env, pr_calls: list[dict[str, object]]
+    rota: Call, env: Env, pr_calls: list[dict[str, object]]
 ) -> None:
-    make_ready(orch, env)
+    make_ready(rota, env)
     add_token_script(env)
     set_gate_limit(env, 50)
-    code, data = orch("pr", TASK)
+    code, data = rota("pr", TASK)
     assert code == 0, data
     assert pr_calls[1].get("timeout_sec") == 50 * 60
 
 
 @pytest.mark.usefixtures("target")
 def test_pr_passes_the_default_limit_without_a_setting(
-    orch: Call, env: Env, pr_calls: list[dict[str, object]]
+    rota: Call, env: Env, pr_calls: list[dict[str, object]]
 ) -> None:
-    make_ready(orch, env)
+    make_ready(rota, env)
     add_token_script(env)
-    code, data = orch("pr", TASK)
+    code, data = rota("pr", TASK)
     assert code == 0, data
     assert pr_calls[1].get("timeout_sec") == config.GATE_TIMEOUT_DEFAULT_MIN * 60
 
 
 @pytest.mark.usefixtures("target")
 def test_update_passes_the_configured_limit(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    prepare(orch, env)
+    prepare(rota, env)
     add_token_script(env)
     set_gate_limit(env, 120)
     calls: list[dict[str, object]] = []
@@ -5280,12 +5280,12 @@ def test_update_passes_the_configured_limit(
         )
 
     monkeypatch.setattr(prflow, "update_pull_request", fake)
-    result = orch("update", TASK, unchecked=True)
+    result = rota("update", TASK, unchecked=True)
     assert result[0] == 0, result
     assert calls[0].get("timeout_sec") == 120 * 60
 
 
-# orch sandbox run
+# rota sandbox run
 
 
 @pytest.fixture
@@ -5293,19 +5293,19 @@ def checked(repo: Path, env: Env, monkeypatch: pytest.MonkeyPatch) -> Path:
     """A linked worktree like the main agent's harness or combined worktree."""
     path = env.home / "checked"
     git(repo, "worktree", "add", "-q", "--detach", str(path))
-    monkeypatch.setenv("ORCH_TARGET", TARGET)
+    monkeypatch.setenv("ROTA_TARGET", TARGET)
     return path
 
 
-def sandbox_run(orch: Call, *args: str) -> tuple[int, dict[str, object]]:
-    return orch("sandbox", "run", *args)
+def sandbox_run(rota: Call, *args: str) -> tuple[int, dict[str, object]]:
+    return rota("sandbox", "run", *args)
 
 
 def test_sandbox_run_passes_a_passing_command(
-    orch: Call, env: Env, checked: Path
+    rota: Call, env: Env, checked: Path
 ) -> None:
     code, data = sandbox_run(
-        orch, "--dir", str(checked), "--", sys.executable, "-c", "print('ran it')"
+        rota, "--dir", str(checked), "--", sys.executable, "-c", "print('ran it')"
     )
     assert code == 0, data
     assert data["ok"] is True
@@ -5317,9 +5317,9 @@ def test_sandbox_run_passes_a_passing_command(
     assert "ran it" in log.read_text(encoding="utf-8")
 
 
-def test_sandbox_run_reports_a_failing_command(orch: Call, checked: Path) -> None:
+def test_sandbox_run_reports_a_failing_command(rota: Call, checked: Path) -> None:
     result = sandbox_run(
-        orch, "--dir", str(checked), "--", sys.executable, "-c", "raise SystemExit(4)"
+        rota, "--dir", str(checked), "--", sys.executable, "-c", "raise SystemExit(4)"
     )
     assert_error(result, 20, "command_failed")
     assert result[1]["exit_code"] == 4
@@ -5328,10 +5328,10 @@ def test_sandbox_run_reports_a_failing_command(orch: Call, checked: Path) -> Non
 
 
 def test_sandbox_run_fails_on_a_change_with_paths_only(
-    orch: Call, checked: Path
+    rota: Call, checked: Path
 ) -> None:
     code = "open('src/app.py', 'a').write('contents-that-must-not-leak')"
-    result = sandbox_run(orch, "--dir", str(checked), "--", sys.executable, "-c", code)
+    result = sandbox_run(rota, "--dir", str(checked), "--", sys.executable, "-c", code)
     assert_error(result, 20, "worktree_changed")
     assert result[1]["changed"] == ["src/app.py"]
     assert result[1]["message"] == gate.CHANGED_DETAIL + "src/app.py"
@@ -5340,42 +5340,42 @@ def test_sandbox_run_fails_on_a_change_with_paths_only(
 
 
 def test_sandbox_run_fails_closed_without_the_sandbox(
-    orch: Call, checked: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    rota: Call, checked: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(sandbox, "SANDBOX_EXEC", str(tmp_path / "missing" / "sx"))
     marker = tmp_path / "ran"
-    result = sandbox_run(orch, "--dir", str(checked), "--", "touch", str(marker))
+    result = sandbox_run(rota, "--dir", str(checked), "--", "touch", str(marker))
     assert_error(result, 20, "sandbox_failed")
     assert result[1]["exit_code"] is None
     assert not marker.exists()
 
 
 def test_sandbox_run_uses_the_current_directory_by_default(
-    orch: Call, checked: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    rota: Call, checked: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     out = tmp_path / "cwd.txt"
     monkeypatch.chdir(checked)
     script = "import os, sys; open(sys.argv[1], 'w').write(os.getcwd())"
-    code, data = sandbox_run(orch, "--", sys.executable, "-c", script, str(out))
+    code, data = sandbox_run(rota, "--", sys.executable, "-c", script, str(out))
     assert code == 0, data
     assert Path(out.read_text(encoding="utf-8")).resolve() == checked.resolve()
 
 
 def test_sandbox_run_resolves_a_relative_dir(
-    orch: Call, checked: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    rota: Call, checked: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     out = tmp_path / "cwd.txt"
     monkeypatch.chdir(checked.parent)
     script = "import os, sys; open(sys.argv[1], 'w').write(os.getcwd())"
     code, data = sandbox_run(
-        orch, "--dir", checked.name, "--", sys.executable, "-c", script, str(out)
+        rota, "--dir", checked.name, "--", sys.executable, "-c", script, str(out)
     )
     assert code == 0, data
     assert Path(out.read_text(encoding="utf-8")).resolve() == checked.resolve()
 
 
 def test_sandbox_run_passes_the_configured_limit(
-    orch: Call, env: Env, checked: Path, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, checked: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     set_gate_limit(env, 40)
     limits: list[object] = []
@@ -5386,79 +5386,79 @@ def test_sandbox_run_passes_the_configured_limit(
         return original(argv, worktree, log_path, **kwargs)  # type: ignore[arg-type]
 
     monkeypatch.setattr(gate, "run_sandboxed", spy)
-    code, data = sandbox_run(orch, "--dir", str(checked), "--", "true")
+    code, data = sandbox_run(rota, "--dir", str(checked), "--", "true")
     assert code == 0, data
     assert limits == [40 * 60]
 
 
 def test_sandbox_run_uses_thirty_minutes_without_a_setting(
-    orch: Call, checked: Path, monkeypatch: pytest.MonkeyPatch
+    rota: Call, checked: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     limits = record_gate_limits(monkeypatch)
-    code, data = sandbox_run(orch, "--dir", str(checked), "--", "true")
+    code, data = sandbox_run(rota, "--dir", str(checked), "--", "true")
     assert code == 0, data
     assert limits == [config.GATE_TIMEOUT_DEFAULT_MIN * 60]
 
 
 def test_sandbox_run_refuses_an_invalid_limit_without_running(
-    orch: Call, env: Env, checked: Path, tmp_path: Path
+    rota: Call, env: Env, checked: Path, tmp_path: Path
 ) -> None:
     set_gate_limit(env, 0)
     marker = tmp_path / "ran"
-    result = sandbox_run(orch, "--dir", str(checked), "--", "touch", str(marker))
+    result = sandbox_run(rota, "--dir", str(checked), "--", "touch", str(marker))
     assert_error(result, USAGE, "refused")
     assert not marker.exists()
 
 
-def test_sandbox_run_needs_a_command(orch: Call, checked: Path) -> None:
-    assert_error(sandbox_run(orch, "--dir", str(checked), "--"), USAGE, "usage")
-    assert_error(sandbox_run(orch, "--dir", str(checked)), USAGE, "usage")
+def test_sandbox_run_needs_a_command(rota: Call, checked: Path) -> None:
+    assert_error(sandbox_run(rota, "--dir", str(checked), "--"), USAGE, "usage")
+    assert_error(sandbox_run(rota, "--dir", str(checked)), USAGE, "usage")
 
 
 def test_sandbox_run_needs_a_target(
-    orch: Call, checked: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    rota: Call, checked: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.delenv("ORCH_TARGET")
+    monkeypatch.delenv("ROTA_TARGET")
     marker = tmp_path / "ran"
-    result = sandbox_run(orch, "--dir", str(checked), "--", "touch", str(marker))
+    result = sandbox_run(rota, "--dir", str(checked), "--", "touch", str(marker))
     assert_error(result, USAGE, "usage")
     assert not marker.exists()
 
 
 def test_sandbox_run_does_not_need_the_hub(
-    orch: Call, checked: Path, monkeypatch: pytest.MonkeyPatch
+    rota: Call, checked: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.delenv("ORCH_HUB")
-    code, data = sandbox_run(orch, "--dir", str(checked), "--", "true")
+    monkeypatch.delenv("ROTA_HUB")
+    code, data = sandbox_run(rota, "--dir", str(checked), "--", "true")
     assert code == 0, data
 
 
 def test_sandbox_run_refuses_a_directory_that_is_not_a_linked_worktree(
-    orch: Call, repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    rota: Call, repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("ORCH_TARGET", TARGET)
+    monkeypatch.setenv("ROTA_TARGET", TARGET)
     marker = tmp_path / "ran"
     plain = tmp_path / "plain"
     plain.mkdir()
     for directory in (repo, plain):
-        result = sandbox_run(orch, "--dir", str(directory), "--", "touch", str(marker))
+        result = sandbox_run(rota, "--dir", str(directory), "--", "touch", str(marker))
         assert_error(result, USAGE, "refused")
     assert not marker.exists()
 
 
 def test_sandbox_run_does_not_touch_the_state_database(
-    orch: Call, env: Env, checked: Path
+    rota: Call, env: Env, checked: Path
 ) -> None:
-    code, data = sandbox_run(orch, "--dir", str(checked), "--", "true")
+    code, data = sandbox_run(rota, "--dir", str(checked), "--", "true")
     assert code == 0, data
-    assert not config.state_db_path(env.orch_home).exists()
+    assert not config.state_db_path(env.rota_home).exists()
     assert not env.paths.todo.exists()
 
 
 # _start_selfcheck (m-selfcheck-cli)
 
 
-def test_start_selfcheck_spawns_a_detached_orch(
+def test_start_selfcheck_spawns_a_detached_rota(
     env: Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     calls: list[tuple[list[str], dict[str, object]]] = []
@@ -5468,22 +5468,22 @@ def test_start_selfcheck_spawns_a_detached_orch(
         return object()
 
     monkeypatch.setattr(subprocess, "Popen", popen)
-    monkeypatch.setattr(cli_module, "_which_absolute", lambda name: Path("/abs/orch"))
-    env.orch_home.mkdir(parents=True, exist_ok=True)
-    cli_module._start_selfcheck(env.orch_home, env.hub)
+    monkeypatch.setattr(cli_module, "_which_absolute", lambda name: Path("/abs/rota"))
+    env.rota_home.mkdir(parents=True, exist_ok=True)
+    cli_module._start_selfcheck(env.rota_home, env.hub)
     [(argv, kwargs)] = calls
-    assert argv == ["/abs/orch", "selfcheck"]
+    assert argv == ["/abs/rota", "selfcheck"]
     assert kwargs["stdin"] is subprocess.DEVNULL
     assert kwargs["stderr"] is subprocess.STDOUT
     assert kwargs["start_new_session"] is True
     log = kwargs["stdout"]
-    assert Path(log.name) == env.orch_home / "selfcheck.log"  # type: ignore[attr-defined]
+    assert Path(log.name) == env.rota_home / "selfcheck.log"  # type: ignore[attr-defined]
     assert "a" in log.mode  # type: ignore[attr-defined]
     assert log.closed  # type: ignore[attr-defined]
     environ = kwargs["env"]
     assert isinstance(environ, dict)
-    assert environ["ORCH_HUB"] == str(env.hub)
-    assert environ["ORCH_HOME"] == str(env.orch_home)
+    assert environ["ROTA_HUB"] == str(env.hub)
+    assert environ["ROTA_HOME"] == str(env.rota_home)
     assert environ["HOME"] == str(env.home)
 
 
@@ -5491,13 +5491,13 @@ def test_start_selfcheck_appends_to_the_log(
     env: Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(subprocess, "Popen", lambda argv, **kwargs: object())
-    monkeypatch.setattr(cli_module, "_which_absolute", lambda name: Path("/abs/orch"))
-    write(env.orch_home / "selfcheck.log", "earlier\n")
-    cli_module._start_selfcheck(env.orch_home, env.hub)
-    assert (env.orch_home / "selfcheck.log").read_text(encoding="utf-8") == "earlier\n"
+    monkeypatch.setattr(cli_module, "_which_absolute", lambda name: Path("/abs/rota"))
+    write(env.rota_home / "selfcheck.log", "earlier\n")
+    cli_module._start_selfcheck(env.rota_home, env.hub)
+    assert (env.rota_home / "selfcheck.log").read_text(encoding="utf-8") == "earlier\n"
 
 
-# orch selfcheck (m-selfcheck-cli)
+# rota selfcheck (m-selfcheck-cli)
 
 CLAUDE_REPORT = ClaudeReport(
     "up_to_date", "latest", "2.1.319", "2.1.319", None, (), (), False, None
@@ -5511,7 +5511,7 @@ CODEX_REPORT = CodexReport(
 
 @pytest.fixture
 def selfcheckable(env: Env, monkeypatch: pytest.MonkeyPatch) -> None:
-    write(env.orch_home / "config", AGENTS_CONFIG)
+    write(env.rota_home / "config", AGENTS_CONFIG)
     fake_current(monkeypatch)
     fake_codex_current(monkeypatch)
     fake_run_codex(monkeypatch)
@@ -5549,10 +5549,10 @@ ROLLED_BACK = SwitchReport(
 
 @pytest.mark.usefixtures("selfcheckable")
 def test_selfcheck_runs_claude_and_checks_the_version(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     run = fake_run_claude(monkeypatch)
-    code, data = orch("selfcheck")
+    code, data = rota("selfcheck")
     assert code == 0, data
     assert data == {
         "ok": True,
@@ -5563,25 +5563,25 @@ def test_selfcheck_runs_claude_and_checks_the_version(
     }
     [call] = run
     assert call["args"] == ()
-    assert (call["hub"], call["orch_home"], call["home"]) == (
+    assert (call["hub"], call["rota_home"], call["home"]) == (
         env.hub,
-        env.orch_home,
+        env.rota_home,
         env.home,
     )
     assert isinstance(call["settings"], config.Config)
     assert call["settings"].claude_path == Path(CLAUDE_BIN)  # type: ignore[attr-defined]
     now = call["now"]
     assert isinstance(now, datetime) and now.utcoffset() is not None
-    assert set(call) == {"args", "hub", "orch_home", "home", "settings", "now"}
+    assert set(call) == {"args", "hub", "rota_home", "home", "settings", "now"}
 
 
 @pytest.mark.usefixtures("selfcheckable")
 def test_selfcheck_reports_an_error_with_exit_20(
-    orch: Call, monkeypatch: pytest.MonkeyPatch
+    rota: Call, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     report = ClaudeReport("error", "state", None, None, None, (), (), False, None)
     fake_run_claude(monkeypatch, report)
-    code, data = orch("selfcheck")
+    code, data = rota("selfcheck")
     assert code == 20
     assert data["ok"] is False
     assert data["error"] == "selfcheck_error"
@@ -5594,27 +5594,27 @@ def test_selfcheck_reports_an_error_with_exit_20(
 @pytest.mark.usefixtures("selfcheckable")
 @pytest.mark.parametrize("status", ["busy", "unverified", "failed", "ready"])
 def test_selfcheck_other_statuses_exit_zero(
-    orch: Call, monkeypatch: pytest.MonkeyPatch, status: str
+    rota: Call, monkeypatch: pytest.MonkeyPatch, status: str
 ) -> None:
     report = ClaudeReport(status, None, "2.1.319", None, None, (), (), False, None)
     fake_run_claude(monkeypatch, report)
-    code, data = orch("selfcheck")
+    code, data = rota("selfcheck")
     assert code == 0, data
     assert data["claude"]["status"] == status  # type: ignore[index]
 
 
 @pytest.mark.usefixtures("selfcheckable")
 def test_selfcheck_pauses_on_an_unverified_version_and_notifies_once(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     fake_run_claude(monkeypatch)
     fake_current(monkeypatch, CurrentCheck("mismatch", "version", "2.1.319"))
     sent = fake_send(monkeypatch)
-    code, data = orch("selfcheck")
+    code, data = rota("selfcheck")
     assert code == 0, data
     assert data["paused"] == ["agent_unverified"]
     assert pause_rows(env) == [("agent_unverified", "claude=mismatch:version")]
-    orch("selfcheck")
+    rota("selfcheck")
     assert [(c["args"], c["target"]) for c in sent] == [
         (("agent_unverified",), "claude")
     ]
@@ -5622,26 +5622,26 @@ def test_selfcheck_pauses_on_an_unverified_version_and_notifies_once(
 
 @pytest.mark.usefixtures("selfcheckable")
 def test_selfcheck_lifts_the_pause_after_bootstrap(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     fake_run_claude(monkeypatch)
     fake_send(monkeypatch)
     fake_current(monkeypatch, CurrentCheck("no_record", None, None))
-    assert orch("selfcheck")[1]["paused"] == ["agent_unverified"]
+    assert rota("selfcheck")[1]["paused"] == ["agent_unverified"]
     fake_current(monkeypatch)
-    assert orch("selfcheck")[1]["paused"] == []
+    assert rota("selfcheck")[1]["paused"] == []
     assert pause_rows(env) == []
 
 
 def test_selfcheck_without_agent_paths_pauses_without_checking(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     fake_run_claude(monkeypatch)
     fake_run_codex(monkeypatch)
     sent = fake_send(monkeypatch)
     current = fake_current(monkeypatch)
     codex_current = fake_codex_current(monkeypatch)
-    code, data = orch("selfcheck")
+    code, data = rota("selfcheck")
     assert code == 0, data
     not_configured = {"status": "error", "reason": "not_configured", "version": None}
     assert data["current"] == {"claude": not_configured, "codex": not_configured}
@@ -5657,23 +5657,23 @@ def test_selfcheck_without_agent_paths_pauses_without_checking(
     ]
 
 
-def test_selfcheck_needs_the_hub(orch: Call, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_selfcheck_needs_the_hub(rota: Call, monkeypatch: pytest.MonkeyPatch) -> None:
     run = fake_run_claude(monkeypatch)
     codex = fake_run_codex(monkeypatch)
-    monkeypatch.delenv("ORCH_HUB")
-    assert_error(orch("selfcheck"), USAGE, "usage")
+    monkeypatch.delenv("ROTA_HUB")
+    assert_error(rota("selfcheck"), USAGE, "usage")
     assert run == [] and codex == []
 
 
 @pytest.mark.usefixtures("selfcheckable")
 @pytest.mark.parametrize("args", [("--apply",), ("--apply", "claude")])
 def test_selfcheck_apply_switches_claude(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch, args: tuple[str, ...]
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch, args: tuple[str, ...]
 ) -> None:
     apply = fake_switch(monkeypatch, "apply_claude", APPLIED)
     run = fake_run_claude(monkeypatch)
     codex = fake_run_codex(monkeypatch)
-    code, data = orch("selfcheck", *args)
+    code, data = rota("selfcheck", *args)
     assert code == 0, data
     assert data == {
         "ok": True,
@@ -5682,11 +5682,11 @@ def test_selfcheck_apply_switches_claude(
         "paused": [],
     }
     [call] = apply
-    assert set(call) == {"args", "hub", "orch_home", "home", "now"}
-    assert (call["args"], call["hub"], call["orch_home"], call["home"]) == (
+    assert set(call) == {"args", "hub", "rota_home", "home", "now"}
+    assert (call["args"], call["hub"], call["rota_home"], call["home"]) == (
         (),
         env.hub,
-        env.orch_home,
+        env.rota_home,
         env.home,
     )
     assert run == [] and codex == []
@@ -5694,30 +5694,30 @@ def test_selfcheck_apply_switches_claude(
 
 @pytest.mark.usefixtures("selfcheckable")
 def test_selfcheck_rollback_reports_the_hold_example(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     rollback = fake_switch(monkeypatch, "rollback_claude", ROLLED_BACK)
-    code, data = orch("selfcheck", "--rollback", "claude")
+    code, data = rota("selfcheck", "--rollback", "claude")
     assert code == 0, data
     assert data["switch"] == ROLLED_BACK.to_json()
     assert data["current"] == CURRENTS_OK
     assert data["switch"]["hold"] == "claude@2.1.326"  # type: ignore[index]
     [call] = rollback
-    assert set(call) == {"args", "orch_home", "home", "now"}
-    assert (call["orch_home"], call["home"]) == (env.orch_home, env.home)
+    assert set(call) == {"args", "rota_home", "home", "now"}
+    assert (call["rota_home"], call["home"]) == (env.rota_home, env.home)
 
 
 @pytest.mark.usefixtures("selfcheckable")
 def test_a_switch_lifts_the_pause(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     fake_run_claude(monkeypatch)
     fake_send(monkeypatch)
     fake_current(monkeypatch, CurrentCheck("mismatch", "path", "2.1.319"))
-    orch("selfcheck")
+    rota("selfcheck")
     fake_current(monkeypatch)
     fake_switch(monkeypatch, "apply_claude", APPLIED)
-    assert orch("selfcheck", "--apply")[1]["paused"] == []
+    assert rota("selfcheck", "--apply")[1]["paused"] == []
     assert pause_rows(env) == []
 
 
@@ -5727,12 +5727,12 @@ def test_a_switch_lifts_the_pause(
     [(("--apply",), "apply_claude"), (("--rollback", "claude"), "rollback_claude")],
 )
 def test_a_refused_switch_exits_64_without_checking(
-    orch: Call, monkeypatch: pytest.MonkeyPatch, args: tuple[str, ...], name: str
+    rota: Call, monkeypatch: pytest.MonkeyPatch, args: tuple[str, ...], name: str
 ) -> None:
     report = SwitchReport("refused", "link", "2.1.319", None, None, ())
     fake_switch(monkeypatch, name, report)
     current = fake_current(monkeypatch)
-    code, data = orch("selfcheck", *args)
+    code, data = rota("selfcheck", *args)
     assert code == USAGE
     assert data == {
         "ok": False,
@@ -5744,10 +5744,10 @@ def test_a_refused_switch_exits_64_without_checking(
 
 
 @pytest.mark.usefixtures("selfcheckable")
-def test_a_busy_switch_exits_20(orch: Call, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_a_busy_switch_exits_20(rota: Call, monkeypatch: pytest.MonkeyPatch) -> None:
     report = SwitchReport("busy", None, None, None, None, ())
     fake_switch(monkeypatch, "apply_claude", report)
-    code, data = orch("selfcheck", "--apply")
+    code, data = rota("selfcheck", "--apply")
     assert code == 20
     assert data == {
         "ok": False,
@@ -5758,10 +5758,10 @@ def test_a_busy_switch_exits_20(orch: Call, monkeypatch: pytest.MonkeyPatch) -> 
 
 
 @pytest.mark.usefixtures("selfcheckable")
-def test_a_switch_error_exits_20(orch: Call, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_a_switch_error_exits_20(rota: Call, monkeypatch: pytest.MonkeyPatch) -> None:
     report = SwitchReport("error", "link_write", "2.1.319", None, None, ())
     fake_switch(monkeypatch, "rollback_claude", report)
-    code, data = orch("selfcheck", "--rollback", "claude")
+    code, data = rota("selfcheck", "--rollback", "claude")
     assert code == 20
     assert data == {
         "ok": False,
@@ -5787,7 +5787,7 @@ def fake_codex_switch(
 
 @pytest.mark.usefixtures("selfcheckable")
 def test_selfcheck_apply_codex_switches_codex(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     apply = fake_codex_switch(monkeypatch, "apply_codex", CODEX_APPLIED)
     rollback = fake_codex_switch(monkeypatch, "rollback_codex", CODEX_ROLLED_BACK)
@@ -5795,7 +5795,7 @@ def test_selfcheck_apply_codex_switches_codex(
     claude_rollback = fake_switch(monkeypatch, "rollback_claude", ROLLED_BACK)
     run = fake_run_claude(monkeypatch)
     codex = fake_run_codex(monkeypatch)
-    code, data = orch("selfcheck", "--apply", "codex")
+    code, data = rota("selfcheck", "--apply", "codex")
     assert code == 0, data
     assert data == {
         "ok": True,
@@ -5804,11 +5804,11 @@ def test_selfcheck_apply_codex_switches_codex(
         "paused": [],
     }
     [call] = apply
-    assert set(call) == {"args", "hub", "orch_home", "home", "now"}
-    assert (call["args"], call["hub"], call["orch_home"], call["home"]) == (
+    assert set(call) == {"args", "hub", "rota_home", "home", "now"}
+    assert (call["args"], call["hub"], call["rota_home"], call["home"]) == (
         (),
         env.hub,
-        env.orch_home,
+        env.rota_home,
         env.home,
     )
     assert rollback == [] and claude_apply == [] and claude_rollback == []
@@ -5817,21 +5817,21 @@ def test_selfcheck_apply_codex_switches_codex(
 
 @pytest.mark.usefixtures("selfcheckable")
 def test_selfcheck_rollback_codex_reports_the_hold_example(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     apply = fake_codex_switch(monkeypatch, "apply_codex", CODEX_APPLIED)
     rollback = fake_codex_switch(monkeypatch, "rollback_codex", CODEX_ROLLED_BACK)
     claude_rollback = fake_switch(monkeypatch, "rollback_claude", ROLLED_BACK)
-    code, data = orch("selfcheck", "--rollback", "codex")
+    code, data = rota("selfcheck", "--rollback", "codex")
     assert code == 0, data
     assert data["switch"] == CODEX_ROLLED_BACK.to_json()
     assert data["current"] == CURRENTS_OK
     assert data["switch"]["hold"] == "codex@0.170.0"  # type: ignore[index]
     [call] = rollback
-    assert set(call) == {"args", "orch_home", "home", "now"}
-    assert (call["args"], call["orch_home"], call["home"]) == (
+    assert set(call) == {"args", "rota_home", "home", "now"}
+    assert (call["args"], call["rota_home"], call["home"]) == (
         (),
-        env.orch_home,
+        env.rota_home,
         env.home,
     )
     assert apply == [] and claude_rollback == []
@@ -5846,12 +5846,12 @@ def test_selfcheck_rollback_codex_reports_the_hold_example(
     ],
 )
 def test_a_refused_codex_switch_exits_64_without_checking(
-    orch: Call, monkeypatch: pytest.MonkeyPatch, args: tuple[str, ...], name: str
+    rota: Call, monkeypatch: pytest.MonkeyPatch, args: tuple[str, ...], name: str
 ) -> None:
     report = SwitchReport("refused", "config", "0.160.0", None, None, ())
     fake_codex_switch(monkeypatch, name, report)
     current = fake_current(monkeypatch)
-    code, data = orch("selfcheck", *args)
+    code, data = rota("selfcheck", *args)
     assert code == USAGE
     assert data == {
         "ok": False,
@@ -5877,7 +5877,7 @@ def test_a_refused_codex_switch_exits_64_without_checking(
     ],
 )
 def test_a_codex_switch_that_cannot_finish_exits_20(
-    orch: Call,
+    rota: Call,
     monkeypatch: pytest.MonkeyPatch,
     status: str,
     reason: str | None,
@@ -5887,7 +5887,7 @@ def test_a_codex_switch_that_cannot_finish_exits_20(
 ) -> None:
     report = SwitchReport(status, reason, "0.160.0", None, None, ())
     fake_codex_switch(monkeypatch, "apply_codex", report)
-    assert orch("selfcheck", "--apply", "codex") == (
+    assert rota("selfcheck", "--apply", "codex") == (
         code,
         {"ok": False, "error": error, "message": message, "switch": report.to_json()},
     )
@@ -5895,18 +5895,18 @@ def test_a_codex_switch_that_cannot_finish_exits_20(
 
 @pytest.mark.usefixtures("selfcheckable")
 def test_a_codex_switch_lifts_the_pause(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     fake_run_claude(monkeypatch)
     fake_run_codex(monkeypatch)
     fake_send(monkeypatch)
     fake_current(monkeypatch)
     fake_codex_current(monkeypatch, CurrentCheck("mismatch", "path", "0.160.0"))
-    orch("selfcheck")
+    rota("selfcheck")
     assert pause_rows(env) != []
     fake_codex_current(monkeypatch, CODEX_OK)
     fake_codex_switch(monkeypatch, "rollback_codex", CODEX_ROLLED_BACK)
-    assert orch("selfcheck", "--rollback", "codex")[1]["paused"] == []
+    assert rota("selfcheck", "--rollback", "codex")[1]["paused"] == []
     assert pause_rows(env) == []
 
 
@@ -5921,15 +5921,15 @@ def test_a_codex_switch_lifts_the_pause(
     ],
 )
 def test_bad_selfcheck_arguments_are_usage_errors(
-    orch: Call, monkeypatch: pytest.MonkeyPatch, args: tuple[str, ...]
+    rota: Call, monkeypatch: pytest.MonkeyPatch, args: tuple[str, ...]
 ) -> None:
     apply = fake_switch(monkeypatch, "apply_claude", APPLIED)
     run = fake_run_claude(monkeypatch)
-    assert_error(orch("selfcheck", *args), USAGE, "usage")
+    assert_error(rota("selfcheck", *args), USAGE, "usage")
     assert apply == [] and run == []
 
 
-# Codex in orch open, orch selfcheck (m-selfcheck-codex-cli)
+# Codex in rota open, rota selfcheck (m-selfcheck-codex-cli)
 
 CODEX_NO_RECORD_WARNING = (
     "Codex 지금 버전 기록이 없어 새 배분을 멈췄습니다. "
@@ -5937,19 +5937,19 @@ CODEX_NO_RECORD_WARNING = (
 )
 CODEX_PATH_WARNINGS = [
     "Codex가 마지막 전환 기록과 다릅니다(path). 새 배분을 멈췄습니다.",
-    "~/.orch/config의 [agents] codex가 ~/.orch/bin/codex를 가리키는지 확인하세요.",
+    "~/.rota/config의 [agents] codex가 ~/.rota/bin/codex를 가리키는지 확인하세요.",
 ]
 
 
 @pytest.mark.usefixtures("openable")
 def test_open_checks_the_configured_codex_path(
-    orch: Call, env: Env, terminals: list[FakeTerminal], monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, terminals: list[FakeTerminal], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     codex_current = fake_codex_current(monkeypatch)
-    code, data = orch("open", TARGET)
+    code, data = rota("open", TARGET)
     assert code == 0, data
     assert codex_current == [
-        {"args": (), "orch_home": env.orch_home, "codex_path": Path(CODEX_BIN)}
+        {"args": (), "rota_home": env.rota_home, "codex_path": Path(CODEX_BIN)}
     ]
     assert data["warnings"] == []
     assert pause_rows(env) == []
@@ -5957,11 +5957,11 @@ def test_open_checks_the_configured_codex_path(
 
 @pytest.mark.usefixtures("openable")
 def test_open_pauses_and_notifies_for_codex_alone(
-    orch: Call, env: Env, terminals: list[FakeTerminal], monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, terminals: list[FakeTerminal], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     fake_codex_current(monkeypatch, CurrentCheck("no_record", None, None))
     sent = fake_send(monkeypatch)
-    code, data = orch("open", TARGET)
+    code, data = rota("open", TARGET)
     assert code == 0, data
     assert data["warnings"] == [CODEX_NO_RECORD_WARNING]
     assert pause_rows(env) == [("agent_unverified", "codex=no_record")]
@@ -5972,12 +5972,12 @@ def test_open_pauses_and_notifies_for_codex_alone(
 
 @pytest.mark.usefixtures("openable")
 def test_open_names_both_agents_in_order(
-    orch: Call, env: Env, terminals: list[FakeTerminal], monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, terminals: list[FakeTerminal], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     fake_current(monkeypatch, CurrentCheck("no_record", None, None))
     fake_codex_current(monkeypatch, CurrentCheck("mismatch", "path", "0.160.0"))
     sent = fake_send(monkeypatch)
-    code, data = orch("open", TARGET)
+    code, data = rota("open", TARGET)
     assert code == 0, data
     assert data["warnings"] == [NO_RECORD_WARNING, *CODEX_PATH_WARNINGS]
     assert pause_rows(env) == [
@@ -5990,12 +5990,12 @@ def test_open_names_both_agents_in_order(
 
 @pytest.mark.usefixtures("openable")
 def test_open_without_a_codex_path_does_not_check_codex(
-    orch: Call, env: Env, terminals: list[FakeTerminal], monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, terminals: list[FakeTerminal], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    write(env.orch_home / "config", f'[agents]\nclaude = "{CLAUDE_BIN}"\n')
+    write(env.rota_home / "config", f'[agents]\nclaude = "{CLAUDE_BIN}"\n')
     codex_current = fake_codex_current(monkeypatch)
     fake_send(monkeypatch)
-    code, data = orch("open", TARGET)
+    code, data = rota("open", TARGET)
     assert code == 0, data
     assert codex_current == []
     assert pause_rows(env) == [("agent_unverified", "codex=error:not_configured")]
@@ -6003,23 +6003,23 @@ def test_open_without_a_codex_path_does_not_check_codex(
 
 @pytest.mark.usefixtures("openable")
 def test_open_lifts_the_pause_only_when_both_agents_are_verified(
-    orch: Call, env: Env, terminals: list[FakeTerminal], monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, terminals: list[FakeTerminal], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     fake_send(monkeypatch)
     fake_codex_current(monkeypatch, CurrentCheck("mismatch", "path", "0.160.0"))
-    orch("open", TARGET)
+    rota("open", TARGET)
     open_options(terminals)["exists"] = True
     fake_current(monkeypatch, CurrentCheck("ok", None, "2.1.326"))
-    orch("open", TARGET)
+    rota("open", TARGET)
     assert pause_rows(env) == [("agent_unverified", "codex=mismatch:path")]
     fake_codex_current(monkeypatch)
-    orch("open", TARGET)
+    rota("open", TARGET)
     assert pause_rows(env) == []
 
 
 @pytest.mark.usefixtures("selfcheckable")
 def test_selfcheck_runs_codex_after_claude_with_the_same_time(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     order: list[str] = []
 
@@ -6037,14 +6037,14 @@ def test_selfcheck_runs_codex_after_claude_with_the_same_time(
     codex_calls: list[dict[str, object]] = []
     monkeypatch.setattr(selfcheck, "run_claude", claude)
     monkeypatch.setattr(selfcheck_codex, "run_codex", codex)
-    code, data = orch("selfcheck")
+    code, data = rota("selfcheck")
     assert code == 0, data
     assert order == ["claude", "codex"]
     [call] = codex_calls
-    assert set(call) == {"hub", "orch_home", "home", "settings", "now"}
-    assert (call["hub"], call["orch_home"], call["home"]) == (
+    assert set(call) == {"hub", "rota_home", "home", "settings", "now"}
+    assert (call["hub"], call["rota_home"], call["home"]) == (
         env.hub,
-        env.orch_home,
+        env.rota_home,
         env.home,
     )
     assert call["settings"].codex_path == Path(CODEX_BIN)  # type: ignore[attr-defined]
@@ -6054,12 +6054,12 @@ def test_selfcheck_runs_codex_after_claude_with_the_same_time(
 
 @pytest.mark.usefixtures("selfcheckable")
 def test_a_codex_selfcheck_error_exits_20(
-    orch: Call, monkeypatch: pytest.MonkeyPatch
+    rota: Call, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     fake_run_claude(monkeypatch)
     report = CodexReport("error", "io", None, None, None, (), (), False, None)
     fake_run_codex(monkeypatch, report)
-    code, data = orch("selfcheck")
+    code, data = rota("selfcheck")
     assert code == 20
     assert data["ok"] is False
     assert data["error"] == "selfcheck_error"
@@ -6074,12 +6074,12 @@ def test_a_codex_selfcheck_error_exits_20(
     "status", ["busy", "unverified", "unknown", "up_to_date", "not_automated"]
 )
 def test_other_codex_statuses_exit_zero(
-    orch: Call, monkeypatch: pytest.MonkeyPatch, status: str
+    rota: Call, monkeypatch: pytest.MonkeyPatch, status: str
 ) -> None:
     fake_run_claude(monkeypatch)
     report = CodexReport(status, None, None, None, None, (), (), False, None)
     fake_run_codex(monkeypatch, report)
-    code, data = orch("selfcheck")
+    code, data = rota("selfcheck")
     assert code == 0, data
     assert data["ok"] is True
     assert data["codex"]["status"] == status  # type: ignore[index]
@@ -6087,12 +6087,12 @@ def test_other_codex_statuses_exit_zero(
 
 @pytest.mark.usefixtures("selfcheckable")
 def test_selfcheck_pauses_for_codex_and_lifts_after_the_bootstrap(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     fake_run_claude(monkeypatch)
     sent = fake_send(monkeypatch)
     fake_codex_current(monkeypatch, CurrentCheck("no_record", None, None))
-    code, data = orch("selfcheck")
+    code, data = rota("selfcheck")
     assert code == 0, data
     assert data["paused"] == ["agent_unverified"]
     assert data["current"] == {
@@ -6101,13 +6101,13 @@ def test_selfcheck_pauses_for_codex_and_lifts_after_the_bootstrap(
     }
     assert pause_rows(env) == [("agent_unverified", "codex=no_record")]
     fake_codex_current(monkeypatch)
-    assert orch("selfcheck")[1]["paused"] == []
+    assert rota("selfcheck")[1]["paused"] == []
     assert [(c["args"], c["target"]) for c in sent] == [
         (("agent_unverified",), "codex")
     ]
 
 
-# orch show (schemas/cli/show.v1.json)
+# rota show (schemas/cli/show.v1.json)
 
 
 def show_schema_errors(data: dict[str, object]) -> list[str]:
@@ -6120,13 +6120,13 @@ def show_schema_errors(data: dict[str, object]) -> list[str]:
     return [error.message for error in validator.iter_errors(data)]
 
 
-def test_show_prints_the_task_record_with_schema_version(orch: Call, env: Env) -> None:
+def test_show_prints_the_task_record_with_schema_version(rota: Call, env: Env) -> None:
     insert(env, pr_url=URL)
     paths = env.paths
     write(paths.results / f"{TASK}.json", json.dumps({"task_id": TASK}))
     write(paths.reviews / f"{TASK}.json", review_text())
     write(paths.triage_path(TASK), "# triage\n")
-    code, data = orch("show", TASK)
+    code, data = rota("show", TASK)
     assert code == 0, data
     assert list(data) == [
         "ok",
@@ -6153,10 +6153,10 @@ def test_show_prints_the_task_record_with_schema_version(orch: Call, env: Env) -
 
 
 def test_show_of_a_prepared_task_matches_the_schema(
-    orch: Call, env: Env, target: None
+    rota: Call, env: Env, target: None
 ) -> None:
-    worktree = prepare(orch, env)
-    code, data = orch("show", TASK)
+    worktree = prepare(rota, env)
+    code, data = rota("show", TASK)
     assert code == 0, data
     assert show_schema_errors(data) == []
     task = data["task"]
@@ -6172,10 +6172,10 @@ def test_show_of_a_prepared_task_matches_the_schema(
 
 
 def test_show_of_a_run_task_lists_the_run_and_its_log(
-    orch: Call, env: Env, target: None
+    rota: Call, env: Env, target: None
 ) -> None:
-    worktree = judge(orch, env)
-    code, data = orch("show", TASK)
+    worktree = judge(rota, env)
+    code, data = rota("show", TASK)
     assert code == 0, data
     assert show_schema_errors(data) == []
     runs = data["runs"]
@@ -6187,10 +6187,10 @@ def test_show_of_a_run_task_lists_the_run_and_its_log(
 
 
 def test_show_of_a_gated_task_lists_its_gates(
-    orch: Call, env: Env, target: None
+    rota: Call, env: Env, target: None
 ) -> None:
-    make_ready(orch, env)
-    code, data = orch("show", TASK)
+    make_ready(rota, env)
+    code, data = rota("show", TASK)
     assert code == 0, data
     assert show_schema_errors(data) == []
     gates = data["gates"]
@@ -6203,8 +6203,8 @@ def test_show_of_a_gated_task_lists_its_gates(
     assert data["task"]["state"] == "ready"
 
 
-def test_show_of_an_unknown_task_is_refused_with_schema_version(orch: Call) -> None:
-    result = orch("show", "nope")
+def test_show_of_an_unknown_task_is_refused_with_schema_version(rota: Call) -> None:
+    result = rota("show", "nope")
     assert_error(result, USAGE, "refused")
     data = result[1]
     assert list(data)[:2] == ["ok", "schema_version"]
@@ -6213,38 +6213,38 @@ def test_show_of_an_unknown_task_is_refused_with_schema_version(orch: Call) -> N
 
 
 def test_show_of_another_targets_task_is_refused(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     insert(env)
-    monkeypatch.setenv("ORCH_TARGET", "other")
-    result = orch("show", TASK)
+    monkeypatch.setenv("ROTA_TARGET", "other")
+    result = rota("show", TASK)
     assert_error(result, USAGE, "refused")
     assert result[1]["schema_version"] == 1
     assert show_schema_errors(result[1]) == []
 
 
 def test_show_works_in_the_task_target_session(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     insert(env)
-    monkeypatch.setenv("ORCH_TARGET", TARGET)
-    code, data = orch("show", TASK)
+    monkeypatch.setenv("ROTA_TARGET", TARGET)
+    code, data = rota("show", TASK)
     assert code == 0, data
 
 
 def test_show_needs_neither_the_hub_nor_a_registered_target(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     insert(env)
-    monkeypatch.delenv("ORCH_HUB")
-    code, data = orch("show", TASK)
+    monkeypatch.delenv("ROTA_HUB")
+    code, data = rota("show", TASK)
     assert code == 0, data
     assert data["spec"] is None
 
 
-def test_show_changes_no_task_state(orch: Call, env: Env) -> None:
+def test_show_changes_no_task_state(rota: Call, env: Env) -> None:
     insert(env, state=TaskState.JUDGING)
-    code, _ = orch("show", TASK)
+    code, _ = rota("show", TASK)
     assert code == 0
     conn = connect(env)
     try:
@@ -6256,13 +6256,13 @@ def test_show_changes_no_task_state(orch: Call, env: Env) -> None:
         conn.close()
 
 
-def test_other_commands_still_omit_schema_version_in_errors(orch: Call) -> None:
-    result = orch("close", "nope", unchecked=True)
+def test_other_commands_still_omit_schema_version_in_errors(rota: Call) -> None:
+    result = rota("close", "nope", unchecked=True)
     assert_error(result, USAGE, "refused")
     assert "schema_version" not in result[1]
 
 
-# orch events (schemas/cli/events.v2.json)
+# rota events (schemas/cli/events.v2.json)
 
 
 def events_schema_errors(data: dict[str, object]) -> list[str]:
@@ -6312,14 +6312,14 @@ def add_events(env: Env) -> None:
             TASK,
             TaskState.PREPARED,
             TaskState.RESERVED,
-            actor="orch",
+            actor="rota",
             note="메모",
         )
         store.transition(
-            conn, "other-y", TaskState.PREPARED, TaskState.QUEUED, actor="orch"
+            conn, "other-y", TaskState.PREPARED, TaskState.QUEUED, actor="rota"
         )
         store.transition(
-            conn, TASK, TaskState.RESERVED, TaskState.RUNNING, actor="orch"
+            conn, TASK, TaskState.RESERVED, TaskState.RUNNING, actor="rota"
         )
     finally:
         conn.close()
@@ -6379,7 +6379,7 @@ def test_events_prints_wait_lines_in_the_same_stream(
         assert events_schema_errors(line) == []
     assert lines[0]["task_id"] is None
     assert lines[0]["session_id"] == "session-1"
-    monkeypatch.setenv("ORCH_TARGET", TARGET)
+    monkeypatch.setenv("ROTA_TARGET", TARGET)
     code, lines = run_events(capsys)
     assert [(e["id"], e["kind"]) for e in lines] == [
         (1, "transition"),
@@ -6407,13 +6407,13 @@ def test_an_events_internal_error_carries_version_2(
 def test_other_contract_errors_keep_version_1(
     env: Env, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    code, data = orch_show_missing(capsys)
+    code, data = rota_show_missing(capsys)
     assert code != 0
     assert data["ok"] is False
     assert data["schema_version"] == 1
 
 
-def orch_show_missing(
+def rota_show_missing(
     capsys: pytest.CaptureFixture[str],
 ) -> tuple[int, dict[str, object]]:
     code = main(["show", "no-such-task"])
@@ -6463,7 +6463,7 @@ def test_events_in_a_session_shows_only_the_session_target(
     env: Env, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     add_events(env)
-    monkeypatch.setenv("ORCH_TARGET", TARGET)
+    monkeypatch.setenv("ROTA_TARGET", TARGET)
     code, lines = run_events(capsys)
     assert code == 0
     assert [e["id"] for e in lines] == [1, 3]
@@ -6476,7 +6476,7 @@ def test_events_target_other_than_the_session_is_refused(
     env: Env, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     add_events(env)
-    monkeypatch.setenv("ORCH_TARGET", TARGET)
+    monkeypatch.setenv("ROTA_TARGET", TARGET)
     code, lines = run_events(capsys, "--target", "other")
     assert code == USAGE
     assert len(lines) == 1
@@ -6523,7 +6523,7 @@ def test_events_needs_no_hub(
     env: Env, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     add_events(env)
-    monkeypatch.delenv("ORCH_HUB")
+    monkeypatch.delenv("ROTA_HUB")
     code, lines = run_events(capsys)
     assert code == 0
     assert [e["id"] for e in lines] == [1, 2, 3]
@@ -6553,7 +6553,7 @@ def test_events_restores_the_sigterm_handler(
 
     def early(signum: int, frame: object) -> None:
         called.append(signum)
-        raise RuntimeError("SIGTERM arrived before orch events handled it")
+        raise RuntimeError("SIGTERM arrived before rota events handled it")
 
     previous = signal.signal(signal.SIGTERM, early)
     try:
@@ -6574,11 +6574,11 @@ def test_events_restores_the_sigterm_handler(
         signal.signal(signal.SIGTERM, previous)
 
 
-# orch events in a real process: --follow, signals and a closed pipe
+# rota events in a real process: --follow, signals and a closed pipe
 
 EVENTS_PROCESS = (
     "import signal; signal.signal(signal.SIGINT, signal.default_int_handler); "
-    "from orch.cli import main; raise SystemExit(main())"
+    "from rota.cli import main; raise SystemExit(main())"
 )
 
 
@@ -6647,7 +6647,7 @@ def test_follow_prints_new_events_and_ends_on_a_signal(env: Env, signame: str) -
         conn = connect(env)
         try:
             store.transition(
-                conn, TASK, TaskState.RUNNING, TaskState.JUDGING, actor="orch"
+                conn, TASK, TaskState.RUNNING, TaskState.JUDGING, actor="rota"
             )
         finally:
             conn.close()
@@ -6671,7 +6671,7 @@ def test_a_closed_pipe_ends_events_quietly(env: Env) -> None:
     try:
         conn.executemany(
             "INSERT INTO events (task_id, from_state, to_state, actor, note, at)"
-            " VALUES (?, 'prepared', 'queued', 'orch', ?, 'x')",
+            " VALUES (?, 'prepared', 'queued', 'rota', ?, 'x')",
             [(TASK, "n" * 200) for _ in range(3000)],
         )
     finally:
@@ -6711,21 +6711,21 @@ def assert_versioned(data: dict[str, object]) -> None:
     assert data["schema_version"] == 1
 
 
-def test_status_of_a_new_home_matches_the_contract(orch: Call) -> None:
-    code, data = orch("status")
+def test_status_of_a_new_home_matches_the_contract(rota: Call) -> None:
+    code, data = rota("status")
     assert code == 0, data
     assert_versioned(data)
     assert contract_errors("status", data) == []
 
 
 def test_status_with_tasks_chains_and_pauses_matches_the_contract(
-    orch: Call, env: Env
+    rota: Call, env: Env
 ) -> None:
     insert(env, "with-pr", pr_url=URL)
     add_blocked_chain(env, TARGET, "mine")
     add_pauses(env, "disk")
-    assert orch("next")[0] == 0
-    code, data = orch("status")
+    assert rota("next")[0] == 0
+    code, data = rota("status")
     assert code == 0, data
     assert_versioned(data)
     assert len(data["tasks"]) == 3  # type: ignore[arg-type]
@@ -6734,18 +6734,18 @@ def test_status_with_tasks_chains_and_pauses_matches_the_contract(
     assert contract_errors("status", data) == []
 
 
-def test_status_usage_error_matches_the_contract(orch: Call) -> None:
-    result = orch("status", "--bogus")
+def test_status_usage_error_matches_the_contract(rota: Call) -> None:
+    result = rota("status", "--bogus")
     assert_error(result, USAGE, "usage")
     assert_versioned(result[1])
     assert contract_errors("status", result[1]) == []
 
 
-def test_status_without_an_absolute_orch_home_is_a_versioned_usage_error(
-    orch: Call, monkeypatch: pytest.MonkeyPatch
+def test_status_without_an_absolute_rota_home_is_a_versioned_usage_error(
+    rota: Call, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("ORCH_HOME", "relative")
-    result = orch("status")
+    monkeypatch.setenv("ROTA_HOME", "relative")
+    result = rota("status")
     assert_error(result, USAGE, "usage")
     assert_versioned(result[1])
     assert contract_errors("status", result[1]) == []
@@ -6753,13 +6753,13 @@ def test_status_without_an_absolute_orch_home_is_a_versioned_usage_error(
 
 @pytest.mark.parametrize("error", [RuntimeError("boom"), KeyboardInterrupt()])
 def test_status_internal_errors_match_the_contract(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch, error: BaseException
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch, error: BaseException
 ) -> None:
     def broken(*args: object, **kwargs: object) -> object:
         raise error
 
     monkeypatch.setattr(store, "list_tasks", broken)
-    result = orch("status")
+    result = rota("status")
     assert_error(result, INTERNAL, "internal")
     assert_versioned(result[1])
     assert contract_errors("status", result[1]) == []
@@ -6777,13 +6777,13 @@ def test_status_human_output_is_unchanged(
 
 @pytest.mark.usefixtures("target")
 def test_doctor_success_matches_the_contract(
-    orch: Call, monkeypatch: pytest.MonkeyPatch
+    rota: Call, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     check = DoctorCheck(
         target=TARGET, item="disk", level=CheckLevel.WARN, detail="low", at="t"
     )
     fake_doctor(monkeypatch, DoctorReport(checks=(check,), paused=("disk",)))
-    code, data = orch("doctor")
+    code, data = rota("doctor")
     assert code == 0, data
     assert_versioned(data)
     assert contract_errors("doctor", data) == []
@@ -6794,24 +6794,24 @@ def test_doctor_success_matches_the_contract(
 
 @pytest.mark.usefixtures("target")
 def test_doctor_with_gc_matches_the_contract(
-    orch: Call, monkeypatch: pytest.MonkeyPatch
+    rota: Call, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     gc_report = GcReport(dry_run=False, removed_files=("a",))
     fake_doctor(monkeypatch, DoctorReport(gc=gc_report))
-    code, data = orch("doctor")
+    code, data = rota("doctor")
     assert code == 0, data
     assert_versioned(data)
     assert contract_errors("doctor", data) == []
 
 
 def test_doctor_internal_error_keeps_the_report_and_matches_the_contract(
-    orch: Call, monkeypatch: pytest.MonkeyPatch
+    rota: Call, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     check = DoctorCheck(
         target="", item="network", level=CheckLevel.OK, detail=None, at="t"
     )
     fake_doctor(monkeypatch, DoctorReport(checks=(check,), errors=("disk OSError",)))
-    result = orch("doctor")
+    result = rota("doctor")
     assert_error(result, INTERNAL, "internal")
     data = result[1]
     assert_versioned(data)
@@ -6820,21 +6820,21 @@ def test_doctor_internal_error_keeps_the_report_and_matches_the_contract(
 
 
 def test_doctor_without_the_hub_is_a_versioned_usage_error(
-    orch: Call, monkeypatch: pytest.MonkeyPatch
+    rota: Call, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.delenv("ORCH_HUB")
-    result = orch("doctor")
+    monkeypatch.delenv("ROTA_HUB")
+    result = rota("doctor")
     assert_error(result, USAGE, "usage")
     assert_versioned(result[1])
     assert contract_errors("doctor", result[1]) == []
 
 
 def test_doctor_refusal_matches_the_contract(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    write(env.orch_home / "config", "[doctor]\ndisk_warn_gb = 1\ndisk_fail_gb = 5\n")
+    write(env.rota_home / "config", "[doctor]\ndisk_warn_gb = 1\ndisk_fail_gb = 5\n")
     fake_doctor(monkeypatch)
-    result = orch("doctor")
+    result = rota("doctor")
     assert_error(result, USAGE, "refused")
     assert_versioned(result[1])
     assert contract_errors("doctor", result[1]) == []
@@ -6842,13 +6842,13 @@ def test_doctor_refusal_matches_the_contract(
 
 @pytest.mark.usefixtures("target")
 def test_doctor_unexpected_errors_match_the_contract(
-    orch: Call, monkeypatch: pytest.MonkeyPatch
+    rota: Call, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     def broken(conn: sqlite3.Connection, **kwargs: object) -> DoctorReport:
         raise KeyboardInterrupt
 
     monkeypatch.setattr(doctor, "run_doctor", broken)
-    result = orch("doctor")
+    result = rota("doctor")
     assert_error(result, INTERNAL, "internal")
     assert_versioned(result[1])
     assert contract_errors("doctor", result[1]) == []
@@ -6859,13 +6859,13 @@ def test_doctor_unexpected_errors_match_the_contract(
     [("next",), ("gc", "--bogus"), ("selfcheck", "--bogus"), ("track", "status", "-x")],
 )
 def test_commands_outside_the_contract_stay_unversioned(
-    orch: Call, args: tuple[str, ...]
+    rota: Call, args: tuple[str, ...]
 ) -> None:
-    _, data = orch(*args)
+    _, data = rota(*args)
     assert "schema_version" not in data
 
 
-# orch explore (technical design 4.16, ADR 0029)
+# rota explore (technical design 4.16, ADR 0029)
 
 
 EXPLORE_ID = "q1"
@@ -6881,8 +6881,8 @@ def explore_answer(env: Env, monkeypatch: pytest.MonkeyPatch, value: object) -> 
     path = env.drafts / "answer.json"
     text = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)
     write(path, text)
-    monkeypatch.setenv("ORCH_FAKE_SCENARIO", "explore_answer")
-    monkeypatch.setenv("ORCH_FAKE_ANSWER_FILE", str(path))
+    monkeypatch.setenv("ROTA_FAKE_SCENARIO", "explore_answer")
+    monkeypatch.setenv("ROTA_FAKE_ANSWER_FILE", str(path))
 
 
 def valid_explore_answer(eid: str = EXPLORE_ID) -> dict[str, object]:
@@ -6909,12 +6909,12 @@ def explore_files(env: Env, n: int = 1) -> dict[str, str]:
 
 @pytest.mark.usefixtures("target")
 def test_explore_saves_a_checked_answer(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     question = explore_question(env)
     explore_answer(env, monkeypatch, valid_explore_answer())
-    monkeypatch.setenv("ORCH_TARGET", TARGET)
-    code, data = orch("explore", str(question))
+    monkeypatch.setenv("ROTA_TARGET", TARGET)
+    code, data = rota("explore", str(question))
     assert code == 0, data
     assert data == {
         "ok": True,
@@ -6933,12 +6933,12 @@ def test_explore_saves_a_checked_answer(
 
 @pytest.mark.usefixtures("target")
 def test_explore_changes_no_task_state(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     def status() -> tuple[int, dict[str, object]]:
         # elapsed_sec follows the wall clock and can move by a second between
         # the two calls on a slow machine; the task state is what must not move.
-        code, data = orch("status")
+        code, data = rota("status")
         for task in data["tasks"]:
             task.pop("elapsed_sec")
         return code, data
@@ -6947,23 +6947,23 @@ def test_explore_changes_no_task_state(
     before = status()
     explore_question(env)
     explore_answer(env, monkeypatch, valid_explore_answer())
-    monkeypatch.setenv("ORCH_TARGET", TARGET)
-    code, data = orch("explore", str(explore_question(env)))
+    monkeypatch.setenv("ROTA_TARGET", TARGET)
+    code, data = rota("explore", str(explore_question(env)))
     assert code == 0, data
     assert status() == before
 
 
 @pytest.mark.usefixtures("target")
 def test_explore_reads_a_worktree_given_with_dir(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     worktree = env.paths.worktrees / "feat-x"
     write(worktree / "only.py", "x = 1\n")
     value = valid_explore_answer()
     value["claims"][0]["path"] = "only.py"
     explore_answer(env, monkeypatch, value)
-    monkeypatch.setenv("ORCH_TARGET", TARGET)
-    code, data = orch("explore", str(explore_question(env)), "--dir", str(worktree))
+    monkeypatch.setenv("ROTA_TARGET", TARGET)
+    code, data = rota("explore", str(explore_question(env)), "--dir", str(worktree))
     assert code == 0, data
     assert data["outcome"] == "saved"
 
@@ -6978,16 +6978,16 @@ def test_explore_reads_a_worktree_given_with_dir(
     ],
 )
 def test_explore_reports_runs_that_saved_nothing(
-    orch: Call,
+    rota: Call,
     env: Env,
     monkeypatch: pytest.MonkeyPatch,
     scenario: str,
     outcome: str,
     code: int,
 ) -> None:
-    monkeypatch.setenv("ORCH_FAKE_SCENARIO", scenario)
-    monkeypatch.setenv("ORCH_TARGET", TARGET)
-    result = orch("explore", str(explore_question(env)))
+    monkeypatch.setenv("ROTA_FAKE_SCENARIO", scenario)
+    monkeypatch.setenv("ROTA_TARGET", TARGET)
+    result = rota("explore", str(explore_question(env)))
     assert result[0] == code, result
     data = result[1]
     assert (data["ok"], data["outcome"]) == (False, outcome)
@@ -6997,11 +6997,11 @@ def test_explore_reports_runs_that_saved_nothing(
 
 @pytest.mark.usefixtures("target")
 def test_explore_reports_an_invalid_answer(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     explore_answer(env, monkeypatch, valid_explore_answer("q2"))
-    monkeypatch.setenv("ORCH_TARGET", TARGET)
-    code, data = orch("explore", str(explore_question(env)))
+    monkeypatch.setenv("ROTA_TARGET", TARGET)
+    code, data = rota("explore", str(explore_question(env)))
     assert code == 20, data
     assert data == {
         "ok": False,
@@ -7037,11 +7037,11 @@ def valid_task_draft(eid: str = EXPLORE_ID) -> dict[str, object]:
 
 @pytest.mark.usefixtures("target")
 def test_explore_saves_a_task_draft_with_form_task(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     explore_answer(env, monkeypatch, valid_task_draft())
-    monkeypatch.setenv("ORCH_TARGET", TARGET)
-    code, data = orch("explore", str(explore_question(env)), "--form", "task")
+    monkeypatch.setenv("ROTA_TARGET", TARGET)
+    code, data = rota("explore", str(explore_question(env)), "--form", "task")
     assert code == 0, data
     assert data == {
         "ok": True,
@@ -7060,11 +7060,11 @@ def test_explore_saves_a_task_draft_with_form_task(
 
 @pytest.mark.usefixtures("target")
 def test_explore_with_form_investigate_refuses_a_task_draft(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     explore_answer(env, monkeypatch, valid_task_draft())
-    monkeypatch.setenv("ORCH_TARGET", TARGET)
-    code, data = orch("explore", str(explore_question(env)), "--form", "investigate")
+    monkeypatch.setenv("ROTA_TARGET", TARGET)
+    code, data = rota("explore", str(explore_question(env)), "--form", "investigate")
     assert code == 20, data
     assert (data["ok"], data["form"], data["outcome"]) == (
         False,
@@ -7076,11 +7076,11 @@ def test_explore_with_form_investigate_refuses_a_task_draft(
 
 @pytest.mark.usefixtures("target")
 def test_explore_without_form_refuses_a_task_draft(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     explore_answer(env, monkeypatch, valid_task_draft())
-    monkeypatch.setenv("ORCH_TARGET", TARGET)
-    code, data = orch("explore", str(explore_question(env)))
+    monkeypatch.setenv("ROTA_TARGET", TARGET)
+    code, data = rota("explore", str(explore_question(env)))
     assert code == 20, data
     assert (data["form"], data["outcome"]) == ("answer", "invalid")
 
@@ -7088,18 +7088,18 @@ def test_explore_without_form_refuses_a_task_draft(
 @pytest.mark.usefixtures("target")
 @pytest.mark.parametrize("form", ["draft", "TASK", ""])
 def test_explore_refuses_an_unknown_form(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch, form: str
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch, form: str
 ) -> None:
     explore_answer(env, monkeypatch, valid_task_draft())
-    monkeypatch.setenv("ORCH_TARGET", TARGET)
-    result = orch("explore", str(explore_question(env)), "--form", form)
+    monkeypatch.setenv("ROTA_TARGET", TARGET)
+    result = rota("explore", str(explore_question(env)), "--form", form)
     assert_error(result, USAGE, "usage")
     assert not (env.paths.logs / "explore").exists()
 
 
 @pytest.mark.usefixtures("target")
 def test_explore_is_busy_at_the_a_lane_limit(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     root = env.paths.root / "explore"
     root.mkdir(parents=True, exist_ok=True)
@@ -7110,8 +7110,8 @@ def test_explore_is_busy_at_the_a_lane_limit(
             fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
             handles.append(handle)
         explore_answer(env, monkeypatch, valid_explore_answer())
-        monkeypatch.setenv("ORCH_TARGET", TARGET)
-        code, data = orch("explore", str(explore_question(env)))
+        monkeypatch.setenv("ROTA_TARGET", TARGET)
+        code, data = rota("explore", str(explore_question(env)))
     finally:
         for handle in handles:
             handle.close()
@@ -7133,32 +7133,32 @@ def test_explore_is_busy_at_the_a_lane_limit(
 
 @pytest.mark.usefixtures("target")
 def test_explore_refuses_a_bad_question_or_dir(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    monkeypatch.setenv("ORCH_TARGET", TARGET)
+    monkeypatch.setenv("ROTA_TARGET", TARGET)
     bad = env.paths.root / "explore" / "Bad.md"
     write(bad, "질문\n")
-    assert_error(orch("explore", str(bad)), USAGE, "refused")
+    assert_error(rota("explore", str(bad)), USAGE, "refused")
     outside = tmp_path / "elsewhere"
     outside.mkdir()
     assert_error(
-        orch("explore", str(explore_question(env)), "--dir", str(outside)),
+        rota("explore", str(explore_question(env)), "--dir", str(outside)),
         USAGE,
         "refused",
     )
     assert not (env.paths.logs / "explore").exists()
 
 
-def test_explore_needs_orch_target(orch: Call, env: Env) -> None:
-    assert_error(orch("explore", str(explore_question(env))), USAGE, "usage")
+def test_explore_needs_rota_target(rota: Call, env: Env) -> None:
+    assert_error(rota("explore", str(explore_question(env))), USAGE, "usage")
 
 
 @pytest.mark.usefixtures("target")
 def test_explore_refuses_an_unregistered_target(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("ORCH_TARGET", "unknown")
-    assert_error(orch("explore", str(explore_question(env))), USAGE, "refused")
+    monkeypatch.setenv("ROTA_TARGET", "unknown")
+    assert_error(rota("explore", str(explore_question(env))), USAGE, "refused")
 
 
 @pytest.mark.parametrize(
@@ -7166,12 +7166,12 @@ def test_explore_refuses_an_unregistered_target(
     [("explore",), ("explore", "a.md", "b.md"), ("explore", "a.md", "--dir")],
 )
 def test_explore_bad_arguments_are_a_usage_error(
-    orch: Call, args: tuple[str, ...]
+    rota: Call, args: tuple[str, ...]
 ) -> None:
-    assert_error(orch(*args), USAGE, "usage")
+    assert_error(rota(*args), USAGE, "usage")
 
 
-# orch roadmap (m-p5-roadmap, schemas/cli/roadmap.v1.json)
+# rota roadmap (m-p5-roadmap, schemas/cli/roadmap.v1.json)
 
 ROADMAP = """schema_version = 1
 
@@ -7210,14 +7210,14 @@ def insert_milestone_task(
 
 @pytest.mark.usefixtures("target")
 def test_roadmap_reports_the_session_targets_progress(
-    orch: Call, env: Env, repo: Path, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, repo: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     commit = push_roadmap(repo)
     insert_milestone_task(env, "done-1", TaskState.CLOSED, "M19")
     insert_milestone_task(env, "open-1", TaskState.PR_OPEN, "M19")
     insert_milestone_task(env, "elsewhere", TaskState.CLOSED, "M77")
-    monkeypatch.setenv("ORCH_TARGET", TARGET)
-    code, data = orch("roadmap")
+    monkeypatch.setenv("ROTA_TARGET", TARGET)
+    code, data = rota("roadmap")
     assert code == 0, data
     assert contract_errors("roadmap", data) == []
     assert list(data)[:2] == ["ok", "schema_version"]
@@ -7237,56 +7237,56 @@ def test_roadmap_reports_the_session_targets_progress(
 
 @pytest.mark.usefixtures("target")
 def test_roadmap_takes_the_target_option_outside_a_session(
-    orch: Call, repo: Path
+    rota: Call, repo: Path
 ) -> None:
     push_roadmap(repo)
-    code, data = orch("roadmap", "--target", TARGET)
+    code, data = rota("roadmap", "--target", TARGET)
     assert code == 0, data
     assert data["target"] == TARGET
     assert contract_errors("roadmap", data) == []
 
 
-def test_roadmap_without_a_target_is_no_target(orch: Call) -> None:
-    code, data = orch("roadmap")
+def test_roadmap_without_a_target_is_no_target(rota: Call) -> None:
+    code, data = rota("roadmap")
     assert code == USAGE
     assert data["error"] == "no_target"
     assert data["schema_version"] == 1
     assert contract_errors("roadmap", data) == []
 
 
-def test_roadmap_for_an_unregistered_target_is_unknown_target(orch: Call) -> None:
-    code, data = orch("roadmap", "--target", "nobody")
+def test_roadmap_for_an_unregistered_target_is_unknown_target(rota: Call) -> None:
+    code, data = rota("roadmap", "--target", "nobody")
     assert code == USAGE
     assert data["error"] == "unknown_target"
     assert contract_errors("roadmap", data) == []
 
 
 def test_roadmap_for_another_target_than_the_session_is_refused(
-    orch: Call, monkeypatch: pytest.MonkeyPatch
+    rota: Call, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("ORCH_TARGET", TARGET)
-    assert_error(orch("roadmap", "--target", "other"), USAGE, "refused")
+    monkeypatch.setenv("ROTA_TARGET", TARGET)
+    assert_error(rota("roadmap", "--target", "other"), USAGE, "refused")
 
 
 @pytest.mark.parametrize("name", ["bad/name", ""])
-def test_roadmap_with_a_bad_target_name_is_a_usage_error(orch: Call, name: str) -> None:
-    code, data = orch("roadmap", "--target", name)
+def test_roadmap_with_a_bad_target_name_is_a_usage_error(rota: Call, name: str) -> None:
+    code, data = rota("roadmap", "--target", name)
     assert_error((code, data), USAGE, "usage")
     assert data["schema_version"] == 1
 
 
-def test_roadmap_needs_the_hub(orch: Call, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("ORCH_HUB")
-    monkeypatch.setenv("ORCH_TARGET", TARGET)
-    assert_error(orch("roadmap"), USAGE, "usage")
+def test_roadmap_needs_the_hub(rota: Call, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("ROTA_HUB")
+    monkeypatch.setenv("ROTA_TARGET", TARGET)
+    assert_error(rota("roadmap"), USAGE, "usage")
 
 
 @pytest.mark.usefixtures("target")
 def test_roadmap_without_the_file_is_no_roadmap(
-    orch: Call, monkeypatch: pytest.MonkeyPatch
+    rota: Call, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("ORCH_TARGET", TARGET)
-    code, data = orch("roadmap")
+    monkeypatch.setenv("ROTA_TARGET", TARGET)
+    code, data = rota("roadmap")
     assert code == USAGE
     assert data["error"] == "no_roadmap"
     assert contract_errors("roadmap", data) == []
@@ -7294,11 +7294,11 @@ def test_roadmap_without_the_file_is_no_roadmap(
 
 @pytest.mark.usefixtures("target")
 def test_an_invalid_roadmap_lists_its_problems(
-    orch: Call, repo: Path, monkeypatch: pytest.MonkeyPatch
+    rota: Call, repo: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     push_roadmap(repo, ROADMAP.replace('status = "current"', 'status = "soon"'))
-    monkeypatch.setenv("ORCH_TARGET", TARGET)
-    code, data = orch("roadmap")
+    monkeypatch.setenv("ROTA_TARGET", TARGET)
+    code, data = rota("roadmap")
     assert code == USAGE
     assert data["error"] == "invalid_roadmap"
     assert data["problems"] == [{"where": "phase[0].status", "reason": "status"}]
@@ -7307,7 +7307,7 @@ def test_an_invalid_roadmap_lists_its_problems(
 
 @pytest.mark.usefixtures("target")
 def test_roadmap_does_not_fetch(
-    orch: Call, repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    rota: Call, repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     pushed = push_roadmap(repo)
     other = tmp_path / "other-clone"
@@ -7315,13 +7315,13 @@ def test_roadmap_does_not_fetch(
     write(other / "docs" / "roadmap.toml", ROADMAP.replace("M19", "M20"))
     git(other, "commit", "-qam", "newer")
     git(other, "push", "-q", "origin", "main")
-    monkeypatch.setenv("ORCH_TARGET", TARGET)
-    code, data = orch("roadmap")
+    monkeypatch.setenv("ROTA_TARGET", TARGET)
+    code, data = rota("roadmap")
     assert code == 0, data
     assert data["commit"] == pushed
 
 
-# orch versions (m-p5-versions, schemas/cli/versions.v1.json)
+# rota versions (m-p5-versions, schemas/cli/versions.v1.json)
 
 
 FAKE_BINARY_TIMEOUT_SEC = 120
@@ -7339,7 +7339,7 @@ def versions_setup(env: Env, monkeypatch: pytest.MonkeyPatch) -> None:
     codex = fake_binary(bin_dir / "codex", "codex-cli 0.171.0")
     fake_binary(bin_dir / "tmux", "tmux 3.8")
     write(
-        env.orch_home / "config", f'[agents]\nclaude = "{claude}"\ncodex = "{codex}"\n'
+        env.rota_home / "config", f'[agents]\nclaude = "{claude}"\ncodex = "{codex}"\n'
     )
     monkeypatch.setenv("PATH", str(bin_dir))
     # Under concurrent full suites a fresh fake binary took up to 30 s to answer
@@ -7348,90 +7348,90 @@ def versions_setup(env: Env, monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_versions_reports_configured_binaries_and_the_contract(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     versions_setup(env, monkeypatch)
-    code, data = orch("versions")
+    code, data = rota("versions")
     assert code == 0, data
     assert contract_errors("versions", data) == []
     assert list(data)[:2] == ["ok", "schema_version"]
     assert data["agents"]["claude"]["installed"] == "2.1.330"  # type: ignore[index]
     assert data["agents"]["codex"]["installed"] == "0.171.0"  # type: ignore[index]
     assert data["tools"]["tmux"]["installed"] == "3.8"  # type: ignore[index]
-    assert data["orch"] == {  # the env hub is not a git clone
-        "installed": importlib.metadata.version("orch"),
+    assert data["rota"] == {  # the env hub is not a git clone
+        "installed": importlib.metadata.version("rota"),
         "latest": None,
     }
-    assert not config.state_db_path(env.orch_home).exists()
+    assert not config.state_db_path(env.rota_home).exists()
 
 
 def test_versions_without_tmux_on_path_reports_it_unknown(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     versions_setup(env, monkeypatch)
     (env.home / "fakebin" / "tmux").unlink()
-    code, data = orch("versions")
+    code, data = rota("versions")
     assert code == 0, data
     assert data["tools"]["tmux"]["installed"] is None  # type: ignore[index]
     assert data["tools"]["tmux"]["differs"] is None  # type: ignore[index]
 
 
 def test_versions_without_agent_paths_reports_them_unknown(
-    orch: Call, env: Env
+    rota: Call, env: Env
 ) -> None:
-    code, data = orch("versions")
+    code, data = rota("versions")
     assert code == 0, data
     assert contract_errors("versions", data) == []
     for agent in ("claude", "codex"):
         assert data["agents"][agent]["installed"] is None  # type: ignore[index]
 
 
-def test_versions_with_a_bad_config_is_a_config_error(orch: Call, env: Env) -> None:
-    write(env.orch_home / "config", "[agents]\nclaude = 5\n")
-    code, data = orch("versions")
+def test_versions_with_a_bad_config_is_a_config_error(rota: Call, env: Env) -> None:
+    write(env.rota_home / "config", "[agents]\nclaude = 5\n")
+    code, data = rota("versions")
     assert (code, data["error"], data["schema_version"]) == (USAGE, "config", 1)
     assert contract_errors("versions", data) == []
 
 
-def test_versions_with_bad_pins_is_a_config_error(orch: Call, env: Env) -> None:
+def test_versions_with_bad_pins_is_a_config_error(rota: Call, env: Env) -> None:
     pins = env.hub / "config" / "pins.toml"
     pins.unlink()
     write(pins, "[claude]\nversion = 1\n")
-    code, data = orch("versions")
+    code, data = rota("versions")
     assert (code, data["error"], data["schema_version"]) == (USAGE, "config", 1)
     assert contract_errors("versions", data) == []
 
 
-def test_versions_needs_the_hub(orch: Call, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("ORCH_HUB")
-    code, data = orch("versions")
+def test_versions_needs_the_hub(rota: Call, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("ROTA_HUB")
+    code, data = rota("versions")
     assert_error((code, data), USAGE, "usage")
     assert data["schema_version"] == 1
 
 
 def test_versions_hands_its_inputs_to_build_report(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     versions_setup(env, monkeypatch)
     calls: list[dict[str, object]] = []
 
     def fake(**kwargs: object) -> dict[str, object]:
         calls.append(kwargs)
-        return {"agents": {}, "orch": {}, "tools": {}}
+        return {"agents": {}, "rota": {}, "tools": {}}
 
     monkeypatch.setattr(versions, "build_report", fake)
-    code, data = orch("versions")
+    code, data = rota("versions")
     assert code == 0, data
     [call] = calls
-    assert call["orch_home"] == env.orch_home
+    assert call["rota_home"] == env.rota_home
     assert call["hub"] == env.hub
     assert call["claude_path"] == env.home / "fakebin" / "claude"
     assert call["codex_path"] == env.home / "fakebin" / "codex"
     assert call["tmux_path"] == env.home / "fakebin" / "tmux"
-    assert call["orch_version"] == importlib.metadata.version("orch")
+    assert call["rota_version"] == importlib.metadata.version("rota")
 
 
-# doctor staleness in orch status (B46, m-doctor-stale)
+# doctor staleness in rota status (B46, m-doctor-stale)
 
 
 def record_doctor_run(env: Env, at: datetime) -> None:
@@ -7449,17 +7449,17 @@ def record_doctor_run(env: Env, at: datetime) -> None:
         conn.close()
 
 
-def test_status_reports_a_doctor_that_never_ran(orch: Call) -> None:
-    code, data = orch("status")
+def test_status_reports_a_doctor_that_never_ran(rota: Call) -> None:
+    code, data = rota("status")
     assert code == 0, data
     assert data["doctor"] == {"last_at": None, "stale": True}
     assert contract_errors("status", data) == []
 
 
-def test_status_reports_a_recent_doctor_run(orch: Call, env: Env) -> None:
+def test_status_reports_a_recent_doctor_run(rota: Call, env: Env) -> None:
     at = datetime.now(UTC) - timedelta(minutes=5)
     record_doctor_run(env, at)
-    code, data = orch("status")
+    code, data = rota("status")
     assert code == 0, data
     assert data["doctor"] == {"last_at": at.isoformat(), "stale": False}
     assert contract_errors("status", data) == []
@@ -7491,7 +7491,7 @@ def test_status_human_has_no_doctor_line_after_a_recent_run(
     assert lines[0].startswith(f"{TASK} pr_open")
 
 
-def test_status_survives_an_unreadable_doctor_run(orch: Call, env: Env) -> None:
+def test_status_survives_an_unreadable_doctor_run(rota: Call, env: Env) -> None:
     conn = connect(env)
     try:
         store.record_doctor_check(
@@ -7499,7 +7499,7 @@ def test_status_survives_an_unreadable_doctor_run(orch: Call, env: Env) -> None:
         )
     finally:
         conn.close()
-    code, data = orch("status")
+    code, data = rota("status")
     assert code == 0, data
     assert data["doctor"] == {"last_at": None, "stale": True}
     assert contract_errors("status", data) == []
@@ -7523,7 +7523,7 @@ def record_codex_model(env: Env, model: str | None) -> None:
         "format": 1,
         "agents": {"codex": {"current": current, "previous": None, "candidate": None}},
     }
-    write(env.orch_home / "agents.json", json.dumps(state))
+    write(env.rota_home / "agents.json", json.dumps(state))
 
 
 def codex_spec(model: str, *, lane: str = "B") -> str:
@@ -7537,18 +7537,18 @@ def codex_spec(model: str, *, lane: str = "B") -> str:
 
 
 @pytest.mark.usefixtures("target")
-def test_prepare_takes_the_recorded_codex_model(orch: Call, env: Env) -> None:
+def test_prepare_takes_the_recorded_codex_model(rota: Call, env: Env) -> None:
     record_codex_model(env, "gpt-6.2-sol")
-    code, data = orch("prepare", str(draft(env, codex_spec("gpt-6.2-sol"))))
+    code, data = rota("prepare", str(draft(env, codex_spec("gpt-6.2-sol"))))
     assert code == 0, data
     assert data["state"] == "prepared"
 
 
 @pytest.mark.usefixtures("target")
 @pytest.mark.parametrize("lane", ["B", "D"])
-def test_prepare_refuses_another_codex_model(orch: Call, env: Env, lane: str) -> None:
+def test_prepare_refuses_another_codex_model(rota: Call, env: Env, lane: str) -> None:
     record_codex_model(env, "gpt-6.2-sol")
-    result = orch(
+    result = rota(
         "prepare", str(draft(env, codex_spec("gpt-6.1-sol", lane=lane))), unchecked=True
     )
     assert_error(result, USAGE, "refused")
@@ -7558,43 +7558,43 @@ def test_prepare_refuses_another_codex_model(orch: Call, env: Env, lane: str) ->
 
 
 @pytest.mark.usefixtures("target")
-def test_a_record_without_a_model_means_the_pins_default(orch: Call, env: Env) -> None:
+def test_a_record_without_a_model_means_the_pins_default(rota: Call, env: Env) -> None:
     record_codex_model(env, None)
-    result = orch("prepare", str(draft(env, codex_spec("gpt-6.2-sol"))), unchecked=True)
+    result = rota("prepare", str(draft(env, codex_spec("gpt-6.2-sol"))), unchecked=True)
     assert_error(result, USAGE, "refused")
     assert "gpt-6.1-sol" in str(result[1]["message"])
-    code, data = orch("prepare", str(draft(env, codex_spec("gpt-6.1-sol"))))
+    code, data = rota("prepare", str(draft(env, codex_spec("gpt-6.1-sol"))))
     assert code == 0, data
 
 
 @pytest.mark.usefixtures("target")
-def test_an_unreadable_record_refuses_a_codex_prepare(orch: Call, env: Env) -> None:
-    write(env.orch_home / "agents.json", "{not json")
-    result = orch("prepare", str(draft(env, codex_spec("gpt-6.1-sol"))), unchecked=True)
+def test_an_unreadable_record_refuses_a_codex_prepare(rota: Call, env: Env) -> None:
+    write(env.rota_home / "agents.json", "{not json")
+    result = rota("prepare", str(draft(env, codex_spec("gpt-6.1-sol"))), unchecked=True)
     assert_error(result, USAGE, "refused")
     assert not (env.paths.tasks / f"{TASK}.md").exists()
 
 
 @pytest.mark.usefixtures("target")
 def test_a_claude_spec_is_not_compared_with_the_codex_record(
-    orch: Call, env: Env
+    rota: Call, env: Env
 ) -> None:
     record_codex_model(env, "gpt-6.2-sol")
-    code, data = orch("prepare", str(draft(env, spec_text(lane="C"))))
+    code, data = rota("prepare", str(draft(env, spec_text(lane="C"))))
     assert code == 0, data
 
 
 @pytest.mark.usefixtures("target")
 def test_explore_runs_codex_with_the_recorded_model(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     record_codex_model(env, "gpt-6.2-sol")
     question = explore_question(env)
     args_file = env.home / "explore-args.json"
-    monkeypatch.setenv("ORCH_FAKE_SCENARIO", "review_args")
-    monkeypatch.setenv("ORCH_FAKE_ARGS_FILE", str(args_file))
-    monkeypatch.setenv("ORCH_TARGET", TARGET)
-    orch("explore", str(question))
+    monkeypatch.setenv("ROTA_FAKE_SCENARIO", "review_args")
+    monkeypatch.setenv("ROTA_FAKE_ARGS_FILE", str(args_file))
+    monkeypatch.setenv("ROTA_TARGET", TARGET)
+    rota("explore", str(question))
     argv = json.loads(args_file.read_text(encoding="utf-8"))["argv"]
     assert argv[argv.index("-m") + 1] == "gpt-6.2-sol"
     assert "model_reasoning_effort=medium" in argv
@@ -7602,20 +7602,20 @@ def test_explore_runs_codex_with_the_recorded_model(
 
 @pytest.mark.usefixtures("target")
 def test_an_unreadable_record_refuses_explore(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    write(env.orch_home / "agents.json", "{not json")
+    write(env.rota_home / "agents.json", "{not json")
     question = explore_question(env)
-    monkeypatch.setenv("ORCH_TARGET", TARGET)
-    assert_error(orch("explore", str(question)), USAGE, "refused")
+    monkeypatch.setenv("ROTA_TARGET", TARGET)
+    assert_error(rota("explore", str(question)), USAGE, "refused")
 
 
 def test_versions_reports_the_models_of_the_records(
-    orch: Call, env: Env, monkeypatch: pytest.MonkeyPatch
+    rota: Call, env: Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     versions_setup(env, monkeypatch)
     record_codex_model(env, "gpt-6.2-sol")
-    code, data = orch("versions")
+    code, data = rota("versions")
     assert code == 0, data
     agents = data["agents"]
     assert agents["codex"]["models"] == {"model": "gpt-6.2-sol", "source": "record"}
@@ -7643,13 +7643,13 @@ def record_settings_writes(
 
 @pytest.mark.usefixtures("openable")
 def test_open_writes_the_session_settings_just_before_the_main_session(
-    orch: Call,
+    rota: Call,
     env: Env,
     terminals: list[FakeTerminal],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     writes = record_settings_writes(monkeypatch, terminals)
-    code, data = orch("open", TARGET)
+    code, data = rota("open", TARGET)
     assert code == 0, data
     assert writes == [(env.hub, env.paths.root)]
     assert [call[0] for call in terminals[0].calls[:3]] == [
@@ -7666,19 +7666,19 @@ def test_open_writes_the_session_settings_just_before_the_main_session(
 
 @pytest.mark.usefixtures("openable")
 def test_reattaching_writes_no_session_settings(
-    orch: Call, env: Env, terminals: list[FakeTerminal]
+    rota: Call, env: Env, terminals: list[FakeTerminal]
 ) -> None:
     open_options(terminals)["exists"] = True
-    code, data = orch("open", TARGET)
+    code, data = rota("open", TARGET)
     assert code == 0, data
     assert not (env.paths.root / "claude-settings.json").exists()
 
 
 @pytest.mark.usefixtures("openable")
 def test_open_refuses_hub_settings_that_are_not_an_object(
-    orch: Call, env: Env, terminals: list[FakeTerminal]
+    rota: Call, env: Env, terminals: list[FakeTerminal]
 ) -> None:
     write(env.hub / "config" / "settings.json", "[]\n")
-    assert_error(orch("open", TARGET), USAGE, "refused")
+    assert_error(rota("open", TARGET), USAGE, "refused")
     assert all(call[0] != "open" for t in terminals for call in t.calls)
     assert not (env.paths.root / "claude-settings.json").exists()

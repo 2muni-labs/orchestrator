@@ -1,4 +1,4 @@
-"""orch pr and orch update rerun the target setup (m-pr-setup-after-rebase)."""
+"""rota pr and rota update rerun the target setup (m-pr-setup-after-rebase)."""
 # ruff: noqa: F811 - fixtures imported from test_prflow are used as parameters
 
 import sqlite3
@@ -6,10 +6,10 @@ from pathlib import Path
 
 import pytest
 
-from orch import gate, store
-from orch.config import Target
-from orch.models import Gate, TaskState
-from orch.prflow import PullRequestFlowError
+from rota import gate, store
+from rota.config import Target
+from rota.models import Gate, TaskState
+from rota.prflow import PullRequestFlowError
 from test_prflow import (  # noqa: F401 - fixtures used by name
     TASK,
     FakeGitHub,
@@ -81,7 +81,7 @@ def order_of(order: Path) -> list[str]:
     return order.read_text(encoding="utf-8").split()
 
 
-# orch pr
+# rota pr
 
 
 def test_open_runs_the_setup_on_the_rebased_head_before_the_tests(
@@ -280,7 +280,7 @@ def test_a_fix_whose_setup_fails_is_refused_and_stays_open(
     assert hub.comments == []
 
 
-# orch update
+# rota update
 
 
 def test_update_runs_the_setup_on_the_merge_before_the_gates(

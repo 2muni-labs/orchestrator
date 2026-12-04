@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/2muni-labs/orchestrator/schemas/cli/events.v2.json",
-  "title": "orch events line",
-  "description": "One line of orch events (JSON Lines): a task state transition or the start or end of an input wait in a main session. An error is printed as one error object instead. Version 2: kind and session_id added; task_id, from_state and to_state are null on wait lines. Fields may be added within this version and readers must ignore fields they do not know (technical design 4.13).",
+  "$id": "https://github.com/2muni-labs/rota/schemas/cli/events.v2.json",
+  "title": "rota events line",
+  "description": "One line of rota events (JSON Lines): a task state transition or the start or end of an input wait in a main session. An error is printed as one error object instead. Version 2: kind and session_id added; task_id, from_state and to_state are null on wait lines. Fields may be added within this version and readers must ignore fields they do not know (technical design 4.13).",
   "oneOf": [
     {
       "type": "object",

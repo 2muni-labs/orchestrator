@@ -9,7 +9,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 CONTRACT = ROOT / "schemas" / "cli"
-PIPELINE = ROOT / "src" / "orch"
+PIPELINE = ROOT / "src" / "rota"
 # (command, version). Only the current version of each command is kept;
 # events.v1.json was removed in 0.25.0 (technical design 4.13, ADR 0030).
 SCHEMAS = (
@@ -88,7 +88,7 @@ def workspace_imports(source: str, module: str) -> list[str]:
             names = [node.args[0].value]
         for name in names:
             parts = name.split(".")
-            if parts[0] == WORKSPACE or parts[:2] == ["orch", WORKSPACE]:
+            if parts[0] == WORKSPACE or parts[:2] == ["rota", WORKSPACE]:
                 found.append(name)
                 break
     return found
@@ -97,18 +97,18 @@ def workspace_imports(source: str, module: str) -> list[str]:
 @pytest.mark.parametrize(
     ("source", "module"),
     [
-        ("import workspace\n", "orch.cli"),
-        ("import workspace.server as s\n", "orch.cli"),
-        ("from workspace import server\n", "orch.cli"),
-        ("from workspace.server import app\n", "orch.cli"),
-        ("from orch.workspace import app\n", "orch.cli"),
-        ("from orch import workspace\n", "orch.cli"),
-        ("from . import workspace\n", "orch.cli"),
-        ("from .workspace import app\n", "orch.cli"),
-        ("from ..workspace import app\n", "orch.lanes.codex"),
-        ("import importlib\nimportlib.import_module('workspace.server')\n", "orch.x"),
-        ("__import__('workspace')\n", "orch.x"),
-        ("def f():\n    import workspace\n", "orch.x"),
+        ("import workspace\n", "rota.cli"),
+        ("import workspace.server as s\n", "rota.cli"),
+        ("from workspace import server\n", "rota.cli"),
+        ("from workspace.server import app\n", "rota.cli"),
+        ("from rota.workspace import app\n", "rota.cli"),
+        ("from rota import workspace\n", "rota.cli"),
+        ("from . import workspace\n", "rota.cli"),
+        ("from .workspace import app\n", "rota.cli"),
+        ("from ..workspace import app\n", "rota.lanes.codex"),
+        ("import importlib\nimportlib.import_module('workspace.server')\n", "rota.x"),
+        ("__import__('workspace')\n", "rota.x"),
+        ("def f():\n    import workspace\n", "rota.x"),
     ],
 )
 def test_the_scanner_finds_workspace_imports(source: str, module: str) -> None:
@@ -119,7 +119,7 @@ def test_the_scanner_finds_workspace_imports(source: str, module: str) -> None:
     "source",
     [
         "import json\n",
-        "from orch import store, workspaces_note\n",
+        "from rota import store, workspaces_note\n",
         "from . import store\n",
         "workspace = 'x'\n",
         "import workspacex\n",
@@ -127,7 +127,7 @@ def test_the_scanner_finds_workspace_imports(source: str, module: str) -> None:
     ],
 )
 def test_the_scanner_ignores_other_imports(source: str) -> None:
-    assert workspace_imports(source, "orch.cli") == []
+    assert workspace_imports(source, "rota.cli") == []
 
 
 def test_pipeline_modules_never_import_workspace_code() -> None:

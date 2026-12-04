@@ -9,8 +9,8 @@ from pathlib import Path
 
 import pytest
 
-from orch import github
-from orch.github import (
+from rota import github
+from rota.github import (
     CheckResult,
     Comparison,
     GitHubError,
@@ -29,12 +29,12 @@ from orch.github import (
     required_checks,
     review_state,
 )
-from orch.redact import ResidualPathError, SecretFoundError
+from rota.redact import ResidualPathError, SecretFoundError
 
 # Assembled at run time so that no path or token of this shape is in the repository.
 FAKE_HOME = Path("/", "Users", "tester")
-FAKE_ORCH = FAKE_HOME / ".orch"
-REDACT = {"home": FAKE_HOME, "orch_home": FAKE_ORCH}
+FAKE_ROTA = FAKE_HOME / ".rota"
+REDACT = {"home": FAKE_HOME, "rota_home": FAKE_ROTA}
 TOKEN = "gh" + "s_" + "t0ken" * 8
 URL = "https://github.com/owner/sample/pull/7"
 
@@ -180,7 +180,7 @@ def test_create_refuses_an_unexpected_answer(gh: FakeGh, stdout: str) -> None:
 
 
 def test_title_and_body_go_through_redact(gh: FakeGh) -> None:
-    worktree = FAKE_ORCH / "sample" / "worktrees" / "feat-x" / "src" / "a.py"
+    worktree = FAKE_ROTA / "sample" / "worktrees" / "feat-x" / "src" / "a.py"
     create(title=f"Fix {FAKE_HOME}/x", body=f"See {worktree}")
     assert str(FAKE_HOME) not in gh.calls()[0][gh.calls()[0].index("--title") + 1]
     assert str(FAKE_HOME) not in gh.stdin()
@@ -470,17 +470,17 @@ def test_nothing_is_logged_or_printed_with_the_token(
 def test_module_imports_only_the_standard_library_and_redact() -> None:
     tree = ast.parse(Path(github.__file__).read_text(encoding="utf-8"))
     imported: set[str] = set()
-    orch_modules: set[str] = set()
+    rota_modules: set[str] = set()
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
             imported.update(alias.name.split(".")[0] for alias in node.names)
         elif isinstance(node, ast.ImportFrom):
             assert node.level == 0 and node.module is not None
             imported.add(node.module.split(".")[0])
-            if node.module.startswith("orch"):
-                orch_modules.add(node.module)
-    assert imported - {"orch"} <= sys.stdlib_module_names
-    assert orch_modules == {"orch.redact"}
+            if node.module.startswith("rota"):
+                rota_modules.add(node.module)
+    assert imported - {"rota"} <= sys.stdlib_module_names
+    assert rota_modules == {"rota.redact"}
 
 
 def test_commands_have_no_merge_subcommand() -> None:
@@ -1882,7 +1882,7 @@ def edit_body(**overrides: object) -> None:
 
 
 def test_edit_runs_the_exact_command_with_a_redacted_body(gh: FakeGh) -> None:
-    worktree = FAKE_ORCH / "sample" / "worktrees" / "feat-x" / "src" / "a.py"
+    worktree = FAKE_ROTA / "sample" / "worktrees" / "feat-x" / "src" / "a.py"
     edit_body(body=f"See {worktree}")
     assert gh.calls() == [["pr", "edit", URL, "--body-file", "-"]]
     assert gh.stdin().startswith("See ")
@@ -1934,9 +1934,9 @@ def test_a_failing_edit_raises(gh: FakeGh) -> None:
         edit_body()
 
 
-# get_release (orch upgrade, ADR 0033). Answers shaped like gh 2.102.0 on 2026-11-29.
+# get_release (rota upgrade, ADR 0033). Answers shaped like gh 2.102.0 on 2026-11-29.
 
-RELEASE_REPO = "2muni-labs/orchestrator"
+RELEASE_REPO = "2muni-labs/rota"
 
 
 def release_json(**overrides: object) -> dict:

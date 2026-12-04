@@ -11,7 +11,7 @@ build/
 dist/
 
 # Sub-agent result file, moved out of the worktree by the main agent
-.orch-result.json
+.rota-result.json
 
 # Secrets must never be committed
 .env

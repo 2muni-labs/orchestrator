@@ -8,14 +8,14 @@ from pathlib import Path
 
 import pytest
 
-from orch import config, plans, render, store, tracking
-from orch.models import Grade, Lane, Task, TaskState
-from orch.render import PlanEntry
-from orch.tracking import Project
+from rota import config, plans, render, store, tracking
+from rota.models import Grade, Lane, Task, TaskState
+from rota.render import PlanEntry
+from rota.tracking import Project
 
-TARGET = "orchestrator"
+TARGET = "rota"
 OTHER = "alpha"
-REPO = "2muni-labs/orchestrator"
+REPO = "2muni-labs/rota"
 ISSUE = f"https://github.com/{REPO}/issues/"
 PULL = f"https://github.com/{REPO}/pull/"
 G05_URL = "https://github.com/orgs/2muni-labs/projects/7"
@@ -44,10 +44,10 @@ def tracking_data() -> dict:
         "target": TARGET,
         "repository": REPO,
         "projects": {
-            "G01": {"title": "orch 01", "url": G01_URL},
-            "G05": {"title": "orch 05 — 파이프라인", "url": G05_URL},
+            "G01": {"title": "rota 01", "url": G01_URL},
+            "G05": {"title": "rota 05 — 파이프라인", "url": G05_URL},
             "G07": {
-                "title": "orch 07",
+                "title": "rota 07",
                 "url": "https://github.com/orgs/2muni-labs/projects/9",
             },
         },
@@ -97,30 +97,30 @@ def import_data(conn: sqlite3.Connection, folder: Path, data: dict) -> None:
     tracking.import_file(conn, path, target=data["target"], at="t0")
 
 
-def spec(orch_home: Path, task_id: str, body: str, target: str = TARGET) -> None:
-    path = config.target_paths(orch_home, target).tasks / f"{task_id}.md"
+def spec(rota_home: Path, task_id: str, body: str, target: str = TARGET) -> None:
+    path = config.target_paths(rota_home, target).tasks / f"{task_id}.md"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(f'+++\nid = "{task_id}"\n+++\n\n{body}', encoding="utf-8")
 
 
 @pytest.fixture
-def orch_home(tmp_path: Path) -> Path:
+def rota_home(tmp_path: Path) -> Path:
     return tmp_path / "runtime"
 
 
 @pytest.fixture
-def conn(tmp_path: Path, orch_home: Path) -> sqlite3.Connection:
-    connection = store.connect(config.state_db_path(orch_home))
+def conn(tmp_path: Path, rota_home: Path) -> sqlite3.Connection:
+    connection = store.connect(config.state_db_path(rota_home))
     import_data(connection, tmp_path, tracking_data())
     return connection
 
 
-def plan_dir(orch_home: Path, target: str = TARGET) -> Path:
-    return config.target_paths(orch_home, target).plans
+def plan_dir(rota_home: Path, target: str = TARGET) -> Path:
+    return config.target_paths(rota_home, target).plans
 
 
-def read_plan(orch_home: Path, key: str) -> str:
-    return (plan_dir(orch_home) / f"{key}.md").read_text(encoding="utf-8")
+def read_plan(rota_home: Path, key: str) -> str:
+    return (plan_dir(rota_home) / f"{key}.md").read_text(encoding="utf-8")
 
 
 def add(conn: sqlite3.Connection, *tasks: Task) -> dict[str, Task]:
@@ -134,16 +134,16 @@ def project(conn: sqlite3.Connection, key: str) -> Project:
 
 
 def test_no_tracking_for_the_target_writes_nothing(
-    orch_home: Path, tmp_path: Path
+    rota_home: Path, tmp_path: Path
 ) -> None:
-    connection = store.connect(config.state_db_path(orch_home))
+    connection = store.connect(config.state_db_path(rota_home))
     add(connection, make_task("m-x", TaskState.QUEUED, "2026-11-18T01:00:00+00:00"))
-    assert plans.refresh_plans(connection, orch_home, TARGET, NOW) == ((), ())
-    assert not plan_dir(orch_home).exists()
+    assert plans.refresh_plans(connection, rota_home, TARGET, NOW) == ((), ())
+    assert not plan_dir(rota_home).exists()
 
 
 def test_open_groups_get_a_file_from_render(
-    conn: sqlite3.Connection, orch_home: Path
+    conn: sqlite3.Connection, rota_home: Path
 ) -> None:
     tasks = add(
         conn,
@@ -161,13 +161,13 @@ def test_open_groups_get_a_file_from_render(
             "m-else", TaskState.RUNNING, "2026-11-18T00:00:00+00:00", target=OTHER
         ),
     )
-    spec(orch_home, "m-render", "# Planning\n\n- 작업 우선도: P1\n")
-    spec(orch_home, "m-render-2", "- 작업 우선도: P0\n")
+    spec(rota_home, "m-render", "# Planning\n\n- 작업 우선도: P1\n")
+    spec(rota_home, "m-render-2", "- 작업 우선도: P0\n")
 
-    written, removed = plans.refresh_plans(conn, orch_home, TARGET, NOW)
+    written, removed = plans.refresh_plans(conn, rota_home, TARGET, NOW)
 
     assert (written, removed) == (("G01", "G05"), ())
-    assert sorted(p.name for p in plan_dir(orch_home).iterdir()) == [
+    assert sorted(p.name for p in plan_dir(rota_home).iterdir()) == [
         "G01.md",
         "G05.md",
     ]
@@ -188,18 +188,18 @@ def test_open_groups_get_a_file_from_render(
         ),
     ]
     expected = render.plan_text(project(conn, "G05"), g05, own, NOW)
-    assert read_plan(orch_home, "G05") == expected
+    assert read_plan(rota_home, "G05") == expected
     assert "- m-render\n" in expected
     g01 = [
         PlanEntry(record=records["B03"], tasks=(), priority=None, issue_closed=False)
     ]
-    assert read_plan(orch_home, "G01") == render.plan_text(
+    assert read_plan(rota_home, "G01") == render.plan_text(
         project(conn, "G01"), g01, own, NOW
     )
 
 
 def test_ties_on_the_update_time_go_by_task_id(
-    conn: sqlite3.Connection, orch_home: Path
+    conn: sqlite3.Connection, rota_home: Path
 ) -> None:
     same = "2026-11-18T01:00:00+00:00"
     add(
@@ -207,24 +207,24 @@ def test_ties_on_the_update_time_go_by_task_id(
         make_task("m-render-2", TaskState.QUEUED, same),
         make_task("m-render", TaskState.CLOSED, same),
     )
-    spec(orch_home, "m-render-2", "- 작업 우선도: P3\n")
-    spec(orch_home, "m-render", "- 작업 우선도: P0\n")
-    plans.refresh_plans(conn, orch_home, TARGET, NOW)
-    text = read_plan(orch_home, "G05")
+    spec(rota_home, "m-render-2", "- 작업 우선도: P3\n")
+    spec(rota_home, "m-render", "- 작업 우선도: P0\n")
+    plans.refresh_plans(conn, rota_home, TARGET, NOW)
+    text = read_plan(rota_home, "G05")
     assert "| P3 | m-render |" in text
     assert "m-render closed L2/B, m-render-2 queued L2/B" in text
 
 
 @pytest.mark.parametrize("case", ["missing", "not_utf8", "directory", "no_line"])
 def test_an_unreadable_spec_gives_no_priority(
-    conn: sqlite3.Connection, orch_home: Path, case: str
+    conn: sqlite3.Connection, rota_home: Path, case: str
 ) -> None:
     add(
         conn,
         make_task("m-render", TaskState.QUEUED, "2026-11-18T01:00:00+00:00"),
         make_task("m-done", TaskState.CLOSED, "2026-11-18T03:00:00+00:00"),
     )
-    path = config.target_paths(orch_home, TARGET).tasks / "m-render.md"
+    path = config.target_paths(rota_home, TARGET).tasks / "m-render.md"
     path.parent.mkdir(parents=True, exist_ok=True)
     if case == "not_utf8":
         path.write_bytes(b"- \xff\xfe P1\n")
@@ -232,20 +232,20 @@ def test_an_unreadable_spec_gives_no_priority(
         path.mkdir()
     elif case == "no_line":
         path.write_text("# Planning\n\n- 작업 우선도: 높음\n", encoding="utf-8")
-    assert plans.refresh_plans(conn, orch_home, TARGET, NOW)[0] == ("G01", "G05")
-    assert "| - | m-render |" in read_plan(orch_home, "G05")
+    assert plans.refresh_plans(conn, rota_home, TARGET, NOW)[0] == ("G01", "G05")
+    assert "| - | m-render |" in read_plan(rota_home, "G05")
 
 
 def test_a_closed_group_loses_its_file_and_others_stay(
-    conn: sqlite3.Connection, orch_home: Path, tmp_path: Path
+    conn: sqlite3.Connection, rota_home: Path, tmp_path: Path
 ) -> None:
-    folder = plan_dir(orch_home)
+    folder = plan_dir(rota_home)
     folder.mkdir(parents=True)
     for name in ("G07.md", "notes.md", "G99.md", "G01.txt"):
         (folder / name).write_text("keep", encoding="utf-8")
     add(conn, make_task("m-done", TaskState.CLOSED, "2026-11-18T03:00:00+00:00"))
 
-    assert plans.refresh_plans(conn, orch_home, TARGET, NOW) == (
+    assert plans.refresh_plans(conn, rota_home, TARGET, NOW) == (
         ("G01", "G05"),
         ("G07",),
     )
@@ -260,25 +260,25 @@ def test_a_closed_group_loses_its_file_and_others_stay(
 
 
 def test_a_missing_file_of_a_closed_group_is_not_reported(
-    conn: sqlite3.Connection, orch_home: Path
+    conn: sqlite3.Connection, rota_home: Path
 ) -> None:
     add(conn, make_task("m-done", TaskState.CLOSED, "2026-11-18T03:00:00+00:00"))
-    assert plans.refresh_plans(conn, orch_home, TARGET, NOW)[1] == ()
+    assert plans.refresh_plans(conn, rota_home, TARGET, NOW)[1] == ()
 
 
 def test_a_task_record_whose_tasks_are_not_in_the_db_stays_open(
-    conn: sqlite3.Connection, orch_home: Path
+    conn: sqlite3.Connection, rota_home: Path
 ) -> None:
     # done-task names m-done, which has no row: the record counts as having no task.
-    assert plans.refresh_plans(conn, orch_home, TARGET, NOW) == (
+    assert plans.refresh_plans(conn, rota_home, TARGET, NOW) == (
         ("G01", "G05", "G07"),
         (),
     )
-    assert "- 작업 미등록: done-task\n" in read_plan(orch_home, "G07")
+    assert "- 작업 미등록: done-task\n" in read_plan(rota_home, "G07")
 
 
 def test_harness_and_manual_records_close_by_local_evidence(
-    conn: sqlite3.Connection, orch_home: Path
+    conn: sqlite3.Connection, rota_home: Path
 ) -> None:
     tracking.save_verified(
         conn,
@@ -293,31 +293,31 @@ def test_harness_and_manual_records_close_by_local_evidence(
         make_task("m-render", TaskState.CLOSED, "2026-11-18T01:00:00+00:00"),
         make_task("m-done", TaskState.CLOSED, "2026-11-18T03:00:00+00:00"),
     )
-    (plan_dir(orch_home)).mkdir(parents=True)
-    (plan_dir(orch_home) / "G01.md").write_text("old", encoding="utf-8")
+    (plan_dir(rota_home)).mkdir(parents=True)
+    (plan_dir(rota_home) / "G01.md").write_text("old", encoding="utf-8")
 
-    assert plans.refresh_plans(conn, orch_home, TARGET, NOW) == (
+    assert plans.refresh_plans(conn, rota_home, TARGET, NOW) == (
         ("G05",),
         ("G01",),
     )
-    text = read_plan(orch_home, "G05")
+    text = read_plan(rota_home, "G05")
     assert "| h-docs |" not in text and "| m-render |" not in text
     assert "- 작업 미등록: m-empty\n" in text
 
 
 def test_a_cancelled_manual_record_closes_its_group(
-    conn: sqlite3.Connection, orch_home: Path
+    conn: sqlite3.Connection, rota_home: Path
 ) -> None:
-    plan_dir(orch_home).mkdir(parents=True)
-    (plan_dir(orch_home) / "G01.md").write_text("old", encoding="utf-8")
+    plan_dir(rota_home).mkdir(parents=True)
+    (plan_dir(rota_home) / "G01.md").write_text("old", encoding="utf-8")
     tracking.cancel_record(conn, target=TARGET, record_id="B03", at="t1")
-    written, removed = plans.refresh_plans(conn, orch_home, TARGET, NOW)
+    written, removed = plans.refresh_plans(conn, rota_home, TARGET, NOW)
     assert "G01" not in written and removed == ("G01",)
-    assert not (plan_dir(orch_home) / "G01.md").exists()
+    assert not (plan_dir(rota_home) / "G01.md").exists()
 
 
 def test_an_open_harness_issue_keeps_the_record(
-    conn: sqlite3.Connection, orch_home: Path
+    conn: sqlite3.Connection, rota_home: Path
 ) -> None:
     tracking.save_verified(
         conn,
@@ -326,12 +326,12 @@ def test_an_open_harness_issue_keeps_the_record(
         verified={"issue_state": "open"},
         at="t1",
     )
-    plans.refresh_plans(conn, orch_home, TARGET, NOW)
-    assert "| - | h-docs |" in read_plan(orch_home, "G05")
+    plans.refresh_plans(conn, rota_home, TARGET, NOW)
+    assert "| - | h-docs |" in read_plan(rota_home, "G05")
 
 
 def test_targets_are_kept_apart(
-    conn: sqlite3.Connection, orch_home: Path, tmp_path: Path
+    conn: sqlite3.Connection, rota_home: Path, tmp_path: Path
 ) -> None:
     other = tracking_data()
     other.update(target=OTHER, repository="2muni-labs/alpha", tasks={}, aliases={})
@@ -341,13 +341,13 @@ def test_targets_are_kept_apart(
     import_data(conn, tmp_path, other)
     add(conn, make_task("m-render", TaskState.QUEUED, "2026-11-18T01:00:00+00:00"))
 
-    assert plans.refresh_plans(conn, orch_home, OTHER, NOW) == (("G01",), ())
-    text = (plan_dir(orch_home, OTHER) / "G01.md").read_text(encoding="utf-8")
+    assert plans.refresh_plans(conn, rota_home, OTHER, NOW) == (("G01",), ())
+    text = (plan_dir(rota_home, OTHER) / "G01.md").read_text(encoding="utf-8")
     assert "| a-1 |" in text and "m-render" not in text
-    assert not plan_dir(orch_home).exists()
+    assert not plan_dir(rota_home).exists()
 
 
-def test_refresh_changes_no_state(conn: sqlite3.Connection, orch_home: Path) -> None:
+def test_refresh_changes_no_state(conn: sqlite3.Connection, rota_home: Path) -> None:
     add(conn, make_task("m-render", TaskState.QUEUED, "2026-11-18T01:00:00+00:00"))
     tables = [
         row[0]
@@ -360,12 +360,12 @@ def test_refresh_changes_no_state(conn: sqlite3.Connection, orch_home: Path) -> 
         return {t: conn.execute(f"SELECT * FROM {t}").fetchall() for t in tables}
 
     before = dump()
-    plans.refresh_plans(conn, orch_home, TARGET, NOW)
+    plans.refresh_plans(conn, rota_home, TARGET, NOW)
     assert dump() == before
 
 
 def test_the_file_is_written_through_render(
-    conn: sqlite3.Connection, orch_home: Path, monkeypatch: pytest.MonkeyPatch
+    conn: sqlite3.Connection, rota_home: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     calls: list[Path] = []
     real = render.write_todo
@@ -376,8 +376,8 @@ def test_the_file_is_written_through_render(
 
     add(conn, make_task("m-done", TaskState.CLOSED, "2026-11-18T03:00:00+00:00"))
     monkeypatch.setattr(render, "write_todo", spy)
-    plans.refresh_plans(conn, orch_home, TARGET, NOW)
-    assert calls == [plan_dir(orch_home) / "G01.md", plan_dir(orch_home) / "G05.md"]
+    plans.refresh_plans(conn, rota_home, TARGET, NOW)
+    assert calls == [plan_dir(rota_home) / "G01.md", plan_dir(rota_home) / "G05.md"]
 
 
 def test_plans_sends_nothing() -> None:
@@ -393,7 +393,7 @@ def test_plans_sends_nothing() -> None:
         "socket",
         "urllib",
         "http",
-        "orch.github",
-        "orch.credentials",
-        "orch.tracksync",
+        "rota.github",
+        "rota.credentials",
+        "rota.tracksync",
     }

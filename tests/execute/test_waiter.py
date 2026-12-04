@@ -7,9 +7,9 @@ from pathlib import Path
 
 import pytest
 
-from orch import github, store, waiter
-from orch.config import Target
-from orch.github import (
+from rota import github, store, waiter
+from rota.config import Target
+from rota.github import (
     CheckResult,
     Comparison,
     GitHubError,
@@ -17,8 +17,8 @@ from orch.github import (
     RequiredChecks,
     ReviewState,
 )
-from orch.models import Effort, Grade, Lane, Task, TaskState
-from orch.waiter import MergeCheckError, MergeWaitError, Outcome, wait_for_merge
+from rota.models import Effort, Grade, Lane, Task, TaskState
+from rota.waiter import MergeCheckError, MergeWaitError, Outcome, wait_for_merge
 
 TASK = "feat-x"
 URL = "https://github.com/owner/sample/pull/7"
@@ -34,7 +34,7 @@ TARGET = Target(
     setup_command="true",
     test_command="true",
     lint_command="true",
-    safety_paths=("config/**", "src/orch/github.py"),
+    safety_paths=("config/**", "src/rota/github.py"),
 )
 WAITABLE = {TaskState.PR_OPEN, TaskState.CONFLICT}
 
@@ -105,7 +105,7 @@ class Tokens:
 
 
 class Hub:
-    """Stands in for the github calls of orch wait and records them in order."""
+    """Stands in for the github calls of rota wait and records them in order."""
 
     def __init__(self, monkeypatch: pytest.MonkeyPatch) -> None:
         self.states: list[ReviewState | GitHubError] = []
@@ -125,7 +125,7 @@ class Hub:
         monkeypatch.setattr(github, "remove_label", self.remove_label)
 
         def unexpected(**options: object) -> None:
-            pytest.fail("orch wait must not call pull_request_status")
+            pytest.fail("rota wait must not call pull_request_status")
 
         monkeypatch.setattr(github, "pull_request_status", unexpected)
 
@@ -168,7 +168,7 @@ class Hub:
 
 
 class Notes:
-    """Records the events orch wait asks to notify."""
+    """Records the events rota wait asks to notify."""
 
     def __init__(self) -> None:
         self.events: list[str] = []
@@ -754,7 +754,7 @@ def test_a_check_that_is_not_required_is_ignored(
         (Grade.L1, ("src/app.py",), False, "verify-light"),
         (Grade.L2, ("src/app.py", "docs/a.md"), False, "verify-light"),
         (Grade.L2, (), False, "verify-light"),
-        (Grade.L2, ("src/orch/github.py",), False, "verify-deep"),
+        (Grade.L2, ("src/rota/github.py",), False, "verify-deep"),
         (Grade.L2, ("src/app.py", "config/main.md"), False, "verify-deep"),
         (Grade.L2, ("src/app.py",), True, "verify-deep"),
         (Grade.L3, ("src/app.py",), False, "verify-deep"),
@@ -921,7 +921,7 @@ def test_several_notifications_are_each_sent_once_in_order(
     assert report.notified == ("user_wait", "changes_requested_again")
 
 
-# A pull request without a task: orch wait --pr
+# A pull request without a task: rota wait --pr
 
 
 @pytest.mark.parametrize(

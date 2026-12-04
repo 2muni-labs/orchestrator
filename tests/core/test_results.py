@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from orch import results
-from orch.models import (
+from rota import results
+from rota.models import (
     Coverage,
     FailureReason,
     Finding,
@@ -17,8 +17,8 @@ from orch.models import (
     Reviewer,
     Severity,
 )
-from orch.models import Verdict as ReviewVerdict
-from orch.results import (
+from rota.models import Verdict as ReviewVerdict
+from rota.results import (
     MAX_REPORT_BYTES,
     SUMMARY_LIMIT,
     ReportError,
@@ -44,11 +44,11 @@ VALID_RESULT = {
     "status": "DONE",
     "failure_reason": None,
     "summary": "구현을 마쳤습니다.",
-    "changed_paths": ["src/orch/results.py"],
+    "changed_paths": ["src/rota/results.py"],
     "out_of_scope_changes": [],
     "verification": {"command": ".venv/bin/python -m pytest", "passed": True},
     "unresolved": [],
-    "log_path": "~/.orch/hub/logs/m4-results.log",
+    "log_path": "~/.rota/hub/logs/m4-results.log",
 }
 
 VALID_REVIEW = {
@@ -56,7 +56,7 @@ VALID_REVIEW = {
     "reviewer": "claude-reviewer",
     "verdict": "PASS",
     "findings": [
-        {"severity": "P2", "path": "src/orch/a.py", "summary": "구조 개선."},
+        {"severity": "P2", "path": "src/rota/a.py", "summary": "구조 개선."},
         {"severity": "P3", "path": "tests/", "summary": "취향."},
     ],
 }
@@ -109,12 +109,12 @@ def test_parse_result_returns_every_field() -> None:
         status=Outcome.DONE,
         failure_reason=None,
         summary="구현을 마쳤습니다.",
-        changed_paths=("src/orch/results.py",),
+        changed_paths=("src/rota/results.py",),
         out_of_scope_changes=(),
         verification_command=".venv/bin/python -m pytest",
         verification_passed=True,
         unresolved=(),
-        log_path="~/.orch/hub/logs/m4-results.log",
+        log_path="~/.rota/hub/logs/m4-results.log",
     )
 
 
@@ -382,7 +382,7 @@ def places(tmp_path: Path) -> tuple[Path, Path, Path]:
     worktree = tmp_path / "wt"
     worktree.mkdir()
     return (
-        worktree / ".orch-result.json",
+        worktree / ".rota-result.json",
         tmp_path / "results" / f"{TASK}.json",
         tmp_path / "logs" / f"{TASK}.rejected-result.json",
     )
@@ -456,7 +456,7 @@ def test_parse_review_returns_the_model() -> None:
         reviewer=Reviewer.CLAUDE_REVIEWER,
         verdict=ReviewVerdict.PASS,
         findings=(
-            Finding(severity=Severity.P2, path="src/orch/a.py", summary="구조 개선."),
+            Finding(severity=Severity.P2, path="src/rota/a.py", summary="구조 개선."),
             Finding(severity=Severity.P3, path="tests/", summary="취향."),
         ),
     )
@@ -524,7 +524,7 @@ def test_finding_path_must_be_repository_relative(path: str) -> None:
         parse_review(changed(VALID_REVIEW, findings=[finding]), TASK)
 
 
-@pytest.mark.parametrize("path", ["tests/", "m4-results.diff", "src/orch/기술 설계.md"])
+@pytest.mark.parametrize("path", ["tests/", "m4-results.diff", "src/rota/기술 설계.md"])
 def test_finding_paths_that_are_allowed(path: str) -> None:
     finding = {"severity": "P2", "path": path, "summary": "s"}
     review = parse_review(changed(VALID_REVIEW, findings=[finding]), TASK)
@@ -532,8 +532,8 @@ def test_finding_paths_that_are_allowed(path: str) -> None:
 
 
 COVERAGE = [
-    {"path": "src/orch/b.py", "checked": "save와 호출자"},
-    {"path": "src/orch/기술 설계.md", "checked": "불변식"},
+    {"path": "src/rota/b.py", "checked": "save와 호출자"},
+    {"path": "src/rota/기술 설계.md", "checked": "불변식"},
 ]
 
 
@@ -611,15 +611,15 @@ def test_load_review_missing_or_malformed_raises(tmp_path: Path) -> None:
 
 def test_module_imports_only_the_standard_library_and_models() -> None:
     tree = ast.parse(Path(results.__file__).read_text(encoding="utf-8"))
-    orch_imports = {
+    rota_imports = {
         node.module
         for node in ast.walk(tree)
         if isinstance(node, ast.ImportFrom)
         and node.module
-        and node.module.split(".")[0] == "orch"
+        and node.module.split(".")[0] == "rota"
     }
-    assert orch_imports == {"orch.models"}
+    assert rota_imports == {"rota.models"}
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
             for alias in node.names:
-                assert alias.name.split(".")[0] != "orch"
+                assert alias.name.split(".")[0] != "rota"

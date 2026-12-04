@@ -9,8 +9,8 @@ from pathlib import Path
 
 import pytest
 
-from orch import sandbox
-from orch.sandbox import (
+from rota import sandbox
+from rota.sandbox import (
     CODEX_DENY_FILES,
     CODEX_SQLITE_PATTERN,
     CODEX_TLS_SERVICES,
@@ -184,8 +184,8 @@ def test_the_profile_lets_codex_read_its_home(codex_home: Path) -> None:
 @pytest.mark.parametrize(
     "line",
     [
-        '  (subpath (string-append (param "HOME") "/.orch/secrets"))\n',
-        '  (literal (string-append (param "HOME") "/.orch/config"))\n',
+        '  (subpath (string-append (param "HOME") "/.rota/secrets"))\n',
+        '  (literal (string-append (param "HOME") "/.rota/config"))\n',
         '  (subpath (string-append (param "HOME") "/.ssh"))\n',
         '  (subpath (string-append (param "HOME") "/.claude"))\n',
         '  (subpath (string-append (param "HOME") "/Library/Keychains"))\n',

@@ -14,9 +14,9 @@ import pytest
 
 import test_selfcheck_codex as runs
 import test_selfcheck_codex_switch as switches
-from orch import selfcheck
-from orch.selfcheck import SelfcheckError, SwitchReport
-from orch.selfcheck_codex import (
+from rota import selfcheck
+from rota.selfcheck import SelfcheckError, SwitchReport
+from rota.selfcheck_codex import (
     MODELS_TIMEOUT_SEC,
     REQUIRED_EFFORTS,
     current_model,
@@ -50,8 +50,8 @@ NEW_FIRST = models_json(model_entry(NEW_MODEL, 1), model_entry(OLD_MODEL, 2))
 @pytest.fixture
 def run_world(tmp_path: Path) -> runs.World:
     home = tmp_path / "home"
-    (home / ".orch" / "secrets").mkdir(parents=True)
-    w = runs.World(tmp_path, runs.make_hub(tmp_path), tmp_path / "orch", home)
+    (home / ".rota" / "secrets").mkdir(parents=True)
+    w = runs.World(tmp_path, runs.make_hub(tmp_path), tmp_path / "rota", home)
     w.publish(runs.PAGE_ONE, runs.PAGE_TWO)
     w.publish_sums("0.160.0", "0.170.0", "0.171.0")
     return w

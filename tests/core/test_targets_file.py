@@ -5,14 +5,14 @@ from pathlib import Path
 
 import pytest
 
-from orch.redact import ResidualPathError, redact
+from rota.redact import ResidualPathError, redact
 
 TARGETS_FILE = Path(__file__).resolve().parents[2] / "targets.toml"
 
 # Values that cannot appear in a real file, so redact replaces nothing and only its
 # residual path check applies. A real home would be replaced, hiding the leak.
-_NO_HOME = Path("/nonexistent-orch-test-home")
-_NO_ORCH_HOME = Path("/nonexistent-orch-test-runtime")
+_NO_HOME = Path("/nonexistent-rota-test-home")
+_NO_ROTA_HOME = Path("/nonexistent-rota-test-runtime")
 
 
 def check_targets_text(text: str, home: Path) -> None:
@@ -25,7 +25,7 @@ def check_targets_text(text: str, home: Path) -> None:
     assert str(home) not in text, "text contains the home path"
     encoded = str(home).replace("/", "-")
     assert encoded not in text, "text contains the encoded home path"
-    redact(text, home=_NO_HOME, orch_home=_NO_ORCH_HOME)
+    redact(text, home=_NO_HOME, rota_home=_NO_ROTA_HOME)
 
 
 def _entry(path: str, setup_command: str = "uv sync --frozen") -> str:
@@ -41,7 +41,7 @@ def _entry(path: str, setup_command: str = "uv sync --frozen") -> str:
 
 
 def test_repository_targets_file_has_no_personal_home_path() -> None:
-    """A missing file passes: the hub registers no target until orch target add runs."""
+    """A missing file passes: the hub registers no target until rota target add runs."""
     if TARGETS_FILE.exists():
         check_targets_text(TARGETS_FILE.read_text(encoding="utf-8"), Path.home())
 

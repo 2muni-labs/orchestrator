@@ -10,8 +10,8 @@ from pathlib import Path
 
 import pytest
 
-from orch import gate, sandbox
-from orch.sandbox import SandboxError
+from rota import gate, sandbox
+from rota.sandbox import SandboxError
 from sandbox_env import FAKE_SANDBOX_EXEC, REAL_SANDBOX_EXEC, real_sandbox_reason
 
 
@@ -119,11 +119,11 @@ def test_the_executable_is_read_at_call_time(monkeypatch: pytest.MonkeyPatch) ->
 @pytest.mark.parametrize(
     "environ",
     [
-        {"ORCH_FAKE_SANDBOX_EXEC": "/fake/sandbox-exec"},
-        {"ORCH_FAKE_SANDBOX_EXEC": "/fake/sandbox-exec", "ORCH_FAKE_AGENTS": "0"},
-        {"ORCH_FAKE_SANDBOX_EXEC": "/fake/sandbox-exec", "ORCH_FAKE_AGENTS": "true"},
-        {"ORCH_FAKE_SANDBOX_EXEC": "", "ORCH_FAKE_AGENTS": "1"},
-        {"ORCH_FAKE_AGENTS": "1"},
+        {"ROTA_FAKE_SANDBOX_EXEC": "/fake/sandbox-exec"},
+        {"ROTA_FAKE_SANDBOX_EXEC": "/fake/sandbox-exec", "ROTA_FAKE_AGENTS": "0"},
+        {"ROTA_FAKE_SANDBOX_EXEC": "/fake/sandbox-exec", "ROTA_FAKE_AGENTS": "true"},
+        {"ROTA_FAKE_SANDBOX_EXEC": "", "ROTA_FAKE_AGENTS": "1"},
+        {"ROTA_FAKE_AGENTS": "1"},
     ],
 )
 def test_the_stand_in_is_ignored_outside_fake_agent_mode(
@@ -134,17 +134,17 @@ def test_the_stand_in_is_ignored_outside_fake_agent_mode(
 
 
 def test_fake_agent_mode_may_name_a_stand_in() -> None:
-    environ = {"ORCH_FAKE_AGENTS": "1", "ORCH_FAKE_SANDBOX_EXEC": "/fake/sandbox-exec"}
+    environ = {"ROTA_FAKE_AGENTS": "1", "ROTA_FAKE_SANDBOX_EXEC": "/fake/sandbox-exec"}
     assert sandbox.executable(environ) == "/fake/sandbox-exec"
 
 
 def test_the_executable_reads_the_process_environment_by_default(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setenv("ORCH_FAKE_AGENTS", "1")
-    monkeypatch.setenv("ORCH_FAKE_SANDBOX_EXEC", "/fake/sandbox-exec")
+    monkeypatch.setenv("ROTA_FAKE_AGENTS", "1")
+    monkeypatch.setenv("ROTA_FAKE_SANDBOX_EXEC", "/fake/sandbox-exec")
     assert sandbox.executable() == "/fake/sandbox-exec"
-    monkeypatch.delenv("ORCH_FAKE_AGENTS")
+    monkeypatch.delenv("ROTA_FAKE_AGENTS")
     monkeypatch.setattr(sandbox, "SANDBOX_EXEC", "/usr/bin/sandbox-exec")
     assert sandbox.executable() == "/usr/bin/sandbox-exec"
 

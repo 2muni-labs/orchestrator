@@ -1,4 +1,4 @@
-"""TODO.md and orch watch through a real orch process."""
+"""TODO.md and rota watch through a real rota process."""
 
 from conftest import TARGET, Sandbox
 
@@ -6,7 +6,7 @@ TASK = "todo-task"
 
 
 def todo(sandbox: Sandbox) -> str:
-    return (sandbox.orch_home / TARGET / "TODO.md").read_text(encoding="utf-8")
+    return (sandbox.rota_home / TARGET / "TODO.md").read_text(encoding="utf-8")
 
 
 def test_todo_follows_the_flow_and_stays_in_the_runtime_directory(
@@ -41,7 +41,7 @@ def test_watch_once_draws_the_board_without_a_token_or_a_state_change(
     calls = len(sandbox.gh_calls())
     before = todo(sandbox)
 
-    result = sandbox.orch("watch", "--once")
+    result = sandbox.rota("watch", "--once")
 
     assert result.code == 0, result
     assert f"| {TASK} |" in result.stdout

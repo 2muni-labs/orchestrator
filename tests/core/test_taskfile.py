@@ -2,8 +2,8 @@ from pathlib import Path
 
 import pytest
 
-from orch.models import Effort, Grade, Lane
-from orch.taskfile import TaskFileError, TaskSpec, check_modify, load_task, parse_task
+from rota.models import Effort, Grade, Lane
+from rota.taskfile import TaskFileError, TaskSpec, check_modify, load_task, parse_task
 
 BODY = "\n# Purpose\n\n본문 +++ 그대로\n"
 
@@ -195,11 +195,11 @@ def test_paths_must_stay_inside_the_repository(key: str, value: str) -> None:
 
 
 def test_read_accepts_spaces_non_ascii_and_test_paths() -> None:
-    value = '["docs/design/기술 설계.md", "tests/**", "src/orch/**"]'
+    value = '["docs/design/기술 설계.md", "tests/**", "src/rota/**"]'
     assert parse_task(spec_text(read=value)).read == (
         "docs/design/기술 설계.md",
         "tests/**",
-        "src/orch/**",
+        "src/rota/**",
     )
 
 
@@ -372,7 +372,7 @@ SHARED = ("uv.lock", "migrations/", ".claude/**")
 @pytest.mark.parametrize(
     "glob",
     [
-        "src/orch/config.py",
+        "src/rota/config.py",
         "src/**",
         "src/*/x.py",
         "src/**/x.py",

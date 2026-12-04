@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from orch import prflow, render
-from orch.models import (
+from rota import prflow, render
+from rota.models import (
     CheckLevel,
     DoctorCheck,
     Finding,
@@ -23,7 +23,7 @@ from orch.models import (
     TaskState,
     Verdict,
 )
-from orch.render import (
+from rota.render import (
     DOCTOR_STALE_AFTER,
     PlanEntry,
     build_body,
@@ -41,8 +41,8 @@ from orch.render import (
     todo_text,
     write_todo,
 )
-from orch.scheduler import BlockedChain
-from orch.tracking import Project, Record
+from rota.scheduler import BlockedChain
+from rota.tracking import Project, Record
 
 NOW = datetime(2026, 11, 5, 12, 0, 0, tzinfo=UTC)
 SHA = "318f3dd" + "0" * 33
@@ -55,7 +55,7 @@ def ago(seconds: int) -> str:
 def make_task(**overrides: object) -> Task:
     values: dict[str, object] = {
         "id": "feat-x",
-        "target": "orchestrator",
+        "target": "rota",
         "title": "Add x",
         "grade": Grade.L2,
         "lane": Lane.B,
@@ -363,7 +363,7 @@ def make_review(verdict: Verdict, *severities: Severity) -> Review:
 def packet(**overrides: object) -> str:
     values: dict[str, object] = {
         "body": spec_body("Add x. It is small."),
-        "modify": ("src/orch/render.py", "src/orch/prflow.py"),
+        "modify": ("src/rota/render.py", "src/rota/prflow.py"),
         "gates": [gate_row(Gate.G1, True), gate_row(Gate.G2, True)],
         "review": None,
     }
@@ -451,7 +451,7 @@ def test_packet_has_the_fixed_format() -> None:
         "- grade: L2\n"
         "- lane: B\n"
         "- purpose: Add x. It is small.\n"
-        "- modify: `src/orch/render.py`, `src/orch/prflow.py`\n"
+        "- modify: `src/rota/render.py`, `src/rota/prflow.py`\n"
         "- gates: G1 passed, G2 passed, G3 passed\n"
         "- review: not required"
     )
@@ -553,11 +553,11 @@ def test_render_sends_nothing_and_imports_only_what_it_may() -> None:
             names.update(alias.name for alias in node.names)
         elif isinstance(node, ast.ImportFrom) and node.module:
             names.add(node.module)
-    assert {name for name in names if name.startswith("orch")} <= {
-        "orch.models",
-        "orch.review",
-        "orch.scheduler",
-        "orch.tracking",
+    assert {name for name in names if name.startswith("rota")} <= {
+        "rota.models",
+        "rota.review",
+        "rota.scheduler",
+        "rota.tracking",
     }
     assert not names & {"subprocess", "socket", "urllib", "http"}
 
@@ -589,8 +589,8 @@ def test_plan_priority(body: str, expected: str | None) -> None:
 # Plan files: open records
 
 PROJECT_URL = "https://github.com/orgs/2muni-labs/projects/7"
-ISSUE = "https://github.com/2muni-labs/orchestrator/issues/"
-PULL = "https://github.com/2muni-labs/orchestrator/pull/"
+ISSUE = "https://github.com/2muni-labs/rota/issues/"
+PULL = "https://github.com/2muni-labs/rota/pull/"
 
 
 def make_record(record_id: str, owner: str = "task", **overrides: object) -> Record:
@@ -657,7 +657,7 @@ def test_manual_and_aggregate_records_follow_acceptance(owner: str) -> None:
 
 # Plan files: text
 
-PLAN_PROJECT = Project(key="G05", title="orch 05 — 파이프라인", url=PROJECT_URL)
+PLAN_PROJECT = Project(key="G05", title="rota 05 — 파이프라인", url=PROJECT_URL)
 
 
 def plan_fixture() -> tuple[list[PlanEntry], dict[str, Task]]:
@@ -739,7 +739,7 @@ PLAN_HEAD = f"""# 계획: G05
 {NOTICE}
 
 생성 시각: 2026-11-05T12:00:00+00:00
-그룹: orch 05 — 파이프라인 ({PROJECT_URL})
+그룹: rota 05 — 파이프라인 ({PROJECT_URL})
 
 ## 열린 기록
 
@@ -815,7 +815,7 @@ def test_plan_text_takes_the_record_pr_when_the_last_task_has_none() -> None:
 def test_plan_text_leaves_out_paths_and_bodies() -> None:
     entries, tasks_by_id = plan_fixture()
     text = plan_text(PLAN_PROJECT, entries, tasks_by_id, NOW)
-    assert "/Users/" not in text and ".orch" not in text
+    assert "/Users/" not in text and ".rota" not in text
     assert "worktree" not in text
 
 

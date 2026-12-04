@@ -1,4 +1,4 @@
-"""Check that a test's state-changing orch call asks for an allowed transition.
+"""Check that a test's state-changing rota call asks for an allowed transition.
 
 A stub fails before it reaches a refused transition, so a test that expects a
 transition the state machine forbids would otherwise pass review and fail only
@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-from orch.models import TaskState, can_transition
+from rota.models import TaskState, can_transition
 
 # Where each state-changing command with a task id may move the task.
 DESTINATIONS: dict[str, frozenset[TaskState]] = {
@@ -57,7 +57,7 @@ def check_transition(args: Sequence[str], state: str | None) -> None:
     if not any(can_transition(current, new) for new in DESTINATIONS[command]):
         wanted = ", ".join(sorted(DESTINATIONS[command]))
         pytest.fail(
-            f"허용되지 않는 전이: {task_id} {current} -> {wanted} (orch {command}). "
+            f"허용되지 않는 전이: {task_id} {current} -> {wanted} (rota {command}). "
             "거부를 기대하거나 가짜 구현을 쓰는 호출이면 unchecked=True로 표시하세요.",
             pytrace=False,
         )

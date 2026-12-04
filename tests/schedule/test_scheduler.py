@@ -12,10 +12,10 @@ from pathlib import Path
 
 import pytest
 
-from orch import scheduler, store
-from orch.config import Limits
-from orch.models import Grade, Lane, Task, TaskState
-from orch.scheduler import (
+from rota import scheduler, store
+from rota.config import Limits
+from rota.models import Grade, Lane, Task, TaskState
+from rota.scheduler import (
     BlockedChain,
     Decision,
     DispatchError,
@@ -26,7 +26,7 @@ from orch.scheduler import (
     globs_overlap,
     try_reserve,
 )
-from orch.store import (
+from rota.store import (
     StateMismatchError,
     TaskNotFoundError,
     connect,
@@ -35,7 +35,7 @@ from orch.store import (
     list_locks,
     transition,
 )
-from orch.taskfile import TaskSpec
+from rota.taskfile import TaskSpec
 
 NOW = datetime(2026, 11, 4, 12, 0, tzinfo=UTC)
 LIMITS = Limits(total=3, lane_b=2)
@@ -1074,7 +1074,7 @@ def test_concurrent_next_calls_reserve_each_task_once(
 # Conventions
 
 
-def test_module_imports_only_the_standard_library_and_orch() -> None:
+def test_module_imports_only_the_standard_library_and_rota() -> None:
     tree = ast.parse(Path(scheduler.__file__).read_text(encoding="utf-8"))
     imported: set[str] = set()
     for node in ast.walk(tree):
@@ -1083,7 +1083,7 @@ def test_module_imports_only_the_standard_library_and_orch() -> None:
         elif isinstance(node, ast.ImportFrom):
             assert node.level == 0 and node.module is not None
             imported.add(node.module.split(".")[0])
-    assert imported - {"orch"} <= sys.stdlib_module_names
+    assert imported - {"rota"} <= sys.stdlib_module_names
     assert "subprocess" not in imported
 
 
@@ -1221,7 +1221,7 @@ def test_only_queued_and_blocked_tasks_are_listed(
 
 
 def test_a_dependency_cycle_ends(conn: sqlite3.Connection) -> None:
-    """orch prepare prevents cycles, but a damaged database must not hang status."""
+    """rota prepare prevents cycles, but a damaged database must not hang status."""
     add_task(conn, "a", TaskState.QUEUED, depends_on=("b",))
     add_task(conn, "b", TaskState.QUEUED, depends_on=("a",))
     assert blocked_chains(conn) == ()

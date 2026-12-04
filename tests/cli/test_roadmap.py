@@ -7,9 +7,9 @@ from pathlib import Path
 
 import pytest
 
-from orch import roadmap, store
-from orch.models import Effort, Grade, Lane, Task, TaskState
-from orch.roadmap import Milestone, Phase, Problem, Roadmap, RoadmapError
+from rota import roadmap, store
+from rota.models import Effort, Grade, Lane, Task, TaskState
+from rota.roadmap import Milestone, Phase, Problem, Roadmap, RoadmapError
 
 GOOD = """
 schema_version = 1

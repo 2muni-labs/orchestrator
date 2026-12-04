@@ -8,10 +8,10 @@ from typing import NoReturn
 
 import pytest
 
-from orch import lanes, runner
-from orch.config import TargetPaths
-from orch.models import FailureReason, Outcome, TaskState
-from orch.results import load_result
+from rota import lanes, runner
+from rota.config import TargetPaths
+from rota.models import FailureReason, Outcome, TaskState
+from rota.results import load_result
 from test_runner import (  # noqa: F401 - fixtures used by name
     CHANGED,
     PROXY_START_SUMMARY,
@@ -59,7 +59,7 @@ def test_a_codex_home_mismatch_reports_the_lane_error(
         paths,
         home,
         "env_values",
-        ORCH_FAKE_ENV_FILE=str(marker),
+        ROTA_FAKE_ENV_FILE=str(marker),
         CODEX_HOME=str(tmp_path / "elsewhere" / ".codex"),
     )
     assert result.status is Outcome.FAILED

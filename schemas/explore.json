@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "orch explore answer",
-  "description": "The final message of an orch explore run. orch also checks that explore_id equals the question id, that each path names a regular file inside --dir, and that each line is within that file.",
+  "title": "rota explore answer",
+  "description": "The final message of an rota explore run. rota also checks that explore_id equals the question id, that each path names a regular file inside --dir, and that each line is within that file.",
   "type": "object",
   "additionalProperties": false,
   "required": ["explore_id", "claims", "unresolved"],

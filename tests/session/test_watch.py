@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from orch import watch as watch_module
-from orch.watch import (
+from rota import watch as watch_module
+from rota.watch import (
     CLEAR_SCREEN,
     current_log,
     load_panel_map,
@@ -165,7 +165,7 @@ def test_the_module_imports_only_the_standard_library() -> None:
             names.update(alias.name for alias in node.names)
         elif isinstance(node, ast.ImportFrom) and node.module:
             names.add(node.module)
-    assert not {name for name in names if name.startswith("orch")}
+    assert not {name for name in names if name.startswith("rota")}
     assert not names & {"subprocess", "socket", "sqlite3"}
 
 

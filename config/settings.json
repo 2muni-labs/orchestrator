@@ -3,7 +3,7 @@
     "SessionStart": [
       {
         "hooks": [
-          { "type": "command", "command": "orch hook session-start", "timeout": 30 }
+          { "type": "command", "command": "rota hook session-start", "timeout": 30 }
         ]
       }
     ],
@@ -11,14 +11,14 @@
       {
         "matcher": "Bash",
         "hooks": [
-          { "type": "command", "command": "orch hook pre-bash || exit 2", "timeout": 10 }
+          { "type": "command", "command": "rota hook pre-bash || exit 2", "timeout": 10 }
         ]
       }
     ],
     "SubagentStop": [
       {
         "hooks": [
-          { "type": "command", "command": "orch hook subagent-stop", "timeout": 10 }
+          { "type": "command", "command": "rota hook subagent-stop", "timeout": 10 }
         ]
       }
     ],
@@ -26,58 +26,58 @@
       {
         "matcher": "permission_prompt|idle_prompt",
         "hooks": [
-          { "type": "command", "command": "orch hook notification", "timeout": 15 }
+          { "type": "command", "command": "rota hook notification", "timeout": 15 }
         ]
       }
     ],
     "PermissionRequest": [
       {
         "hooks": [
-          { "type": "command", "command": "orch hook permission-request", "timeout": 10 }
+          { "type": "command", "command": "rota hook permission-request", "timeout": 10 }
         ]
       }
     ],
     "PostToolUse": [
       {
         "hooks": [
-          { "type": "command", "command": "orch hook post-tool-use", "timeout": 10 }
+          { "type": "command", "command": "rota hook post-tool-use", "timeout": 10 }
         ]
       }
     ],
     "PostToolUseFailure": [
       {
         "hooks": [
-          { "type": "command", "command": "orch hook post-tool-use-failure", "timeout": 10 }
+          { "type": "command", "command": "rota hook post-tool-use-failure", "timeout": 10 }
         ]
       }
     ],
     "UserPromptSubmit": [
       {
         "hooks": [
-          { "type": "command", "command": "orch hook user-prompt-submit", "timeout": 10 }
+          { "type": "command", "command": "rota hook user-prompt-submit", "timeout": 10 }
         ]
       }
     ],
     "Stop": [
       {
         "hooks": [
-          { "type": "command", "command": "orch hook stop", "timeout": 10 }
+          { "type": "command", "command": "rota hook stop", "timeout": 10 }
         ]
       }
     ],
     "SessionEnd": [
       {
         "hooks": [
-          { "type": "command", "command": "orch hook session-end", "timeout": 10 }
+          { "type": "command", "command": "rota hook session-end", "timeout": 10 }
         ]
       }
     ]
   },
   "permissions": {
     "deny": [
-      "Read(~/.orch/secrets/**)",
-      "Grep(~/.orch/secrets/**)",
-      "Edit(~/.orch/secrets/**)"
+      "Read(~/.rota/secrets/**)",
+      "Grep(~/.rota/secrets/**)",
+      "Edit(~/.rota/secrets/**)"
     ]
   }
 }

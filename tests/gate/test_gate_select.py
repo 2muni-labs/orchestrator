@@ -6,9 +6,9 @@ from pathlib import Path
 
 import pytest
 
-from orch import store, testselect
-from orch.config import SelectConfig, SelectGroup, Target
-from orch.gate import (
+from rota import store, testselect
+from rota.config import SelectConfig, SelectGroup, Target
+from rota.gate import (
     GateReport,
     RunPlan,
     SuiteRun,
@@ -17,8 +17,8 @@ from orch.gate import (
     run_gates,
     run_tests,
 )
-from orch.models import Gate, Grade, TaskState
-from orch.testselect import Selection
+from rota.models import Gate, Grade, TaskState
+from rota.testselect import Selection
 from test_gate import (  # noqa: F401 - fixtures used by name
     MAIN,
     add_judged_task,
@@ -120,7 +120,7 @@ def test_a_full_selection_runs_everything_with_its_reasons(tmp_path: Path) -> No
 
 @pytest.mark.parametrize(
     "changed",
-    [["docs/a.md"], [], [".orch-result.json"], [".orch-result.json", "docs/b"]],
+    [["docs/a.md"], [], [".rota-result.json"], [".rota-result.json", "docs/b"]],
 )
 def test_no_selected_group_runs_everything(tmp_path: Path, changed: list[str]) -> None:
     assert plan_tests(groups_target(), Grade.L2, tmp_path, changed) == RunPlan(
@@ -266,7 +266,7 @@ def test_a_gate_report_has_no_suite_by_default() -> None:
     assert GateReport(passed=True).suite is None
 
 
-# The orch gate flow
+# The rota gate flow
 
 
 def suite(conn: sqlite3.Connection, name: Gate = Gate.G2) -> store.SuiteRecord | None:

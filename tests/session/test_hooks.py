@@ -9,9 +9,9 @@ from pathlib import Path
 
 import pytest
 
-from orch import hooks, store
-from orch.config import state_db_path
-from orch.hooks import (
+from rota import hooks, store
+from rota.config import state_db_path
+from rota.hooks import (
     handle_notification,
     handle_session_start,
     handle_subagent_stop,
@@ -19,7 +19,7 @@ from orch.hooks import (
     recover,
     summary,
 )
-from orch.models import CheckLevel, Grade, Lane, Run, Task, TaskState
+from rota.models import CheckLevel, Grade, Lane, Run, Task, TaskState
 
 NOW = datetime(2026, 11, 6, 12, 0, tzinfo=UTC)
 TOPIC = "abcdefghijklmnopqrstuvwxyz012345"
@@ -34,22 +34,22 @@ def no_network(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.fixture
-def orch_home(tmp_path: Path) -> Path:
-    return tmp_path / "home" / ".orch"
+def rota_home(tmp_path: Path) -> Path:
+    return tmp_path / "home" / ".rota"
 
 
 @pytest.fixture
-def environ(tmp_path: Path, orch_home: Path) -> dict[str, str]:
+def environ(tmp_path: Path, rota_home: Path) -> dict[str, str]:
     return {
         "HOME": str(tmp_path / "home"),
-        "ORCH_HOME": str(orch_home),
-        "ORCH_TARGET": "orchestrator",
+        "ROTA_HOME": str(rota_home),
+        "ROTA_TARGET": "rota",
     }
 
 
 @pytest.fixture
-def conn(orch_home: Path) -> Iterator[sqlite3.Connection]:
-    connection = store.connect(state_db_path(orch_home))
+def conn(rota_home: Path) -> Iterator[sqlite3.Connection]:
+    connection = store.connect(state_db_path(rota_home))
     # A doctor run at NOW keeps the summaries free of the stale doctor line.
     record_doctor_run(connection, NOW)
     yield connection
@@ -74,7 +74,7 @@ def add_task(
     task_id: str,
     state: TaskState,
     *,
-    target: str = "orchestrator",
+    target: str = "rota",
     pr_url: str | None = None,
 ) -> None:
     store.insert_task(
@@ -167,7 +167,7 @@ def test_recover_orphans_a_dead_run(conn: sqlite3.Connection) -> None:
         "SELECT from_state, to_state, actor, note, at FROM events WHERE task_id = 'a'"
         " ORDER BY rowid DESC LIMIT 1"
     ).fetchone()
-    assert event == ("running", "orphaned", "orch", "session-start", NOW.isoformat())
+    assert event == ("running", "orphaned", "rota", "session-start", NOW.isoformat())
 
 
 def test_recover_keeps_a_live_run(conn: sqlite3.Connection) -> None:
@@ -220,7 +220,7 @@ def test_recover_skips_a_task_that_moved_meanwhile(
     def finished_meanwhile(pid: int, started_at: str) -> bool:
         if store.get_task(conn, "a").state is TaskState.RUNNING:  # type: ignore[union-attr]
             store.transition(
-                conn, "a", TaskState.RUNNING, TaskState.JUDGING, actor="orch"
+                conn, "a", TaskState.RUNNING, TaskState.JUDGING, actor="rota"
             )
         return False
 
@@ -367,7 +367,7 @@ def test_recover_does_not_report_a_task_that_moved_meanwhile(
     add_run(conn, "a")
 
     def finished_meanwhile(pid: int, started_at: str) -> bool:
-        store.transition(conn, "a", TaskState.RUNNING, TaskState.JUDGING, actor="orch")
+        store.transition(conn, "a", TaskState.RUNNING, TaskState.JUDGING, actor="rota")
         return False
 
     seen, on_error = recorder()
@@ -424,9 +424,9 @@ def test_summary_lists_states_the_main_must_act_on(conn: sqlite3.Connection) -> 
     add_task(conn, "run", TaskState.RUNNING)
     add_task(conn, "done1", TaskState.CLOSED)
     add_task(conn, "other", TaskState.JUDGING, target="other")
-    text = summary(conn, target="orchestrator", orphaned=["orp"], now=NOW)
+    text = summary(conn, target="rota", orphaned=["orp"], now=NOW)
     assert text.splitlines() == [
-        "orch 복구 요약 (대상 orchestrator)",
+        "rota 복구 요약 (대상 rota)",
         "- j: judging",
         "- bl: blocked",
         "- orp: orphaned",
@@ -439,7 +439,7 @@ def test_summary_lists_states_the_main_must_act_on(conn: sqlite3.Connection) -> 
 def test_summary_is_empty_when_nothing_needs_action(conn: sqlite3.Connection) -> None:
     add_task(conn, "run", TaskState.RUNNING)
     add_task(conn, "other", TaskState.JUDGING, target="other")
-    assert summary(conn, target="orchestrator", orphaned=[], now=NOW) == ""
+    assert summary(conn, target="rota", orphaned=[], now=NOW) == ""
 
 
 def test_summary_lists_only_this_targets_new_orphans(
@@ -448,11 +448,9 @@ def test_summary_lists_only_this_targets_new_orphans(
     add_task(conn, "zz", TaskState.ORPHANED)
     add_task(conn, "x", TaskState.ORPHANED, target="other")
     add_task(conn, "a", TaskState.ORPHANED)
-    text = summary(
-        conn, target="orchestrator", orphaned=["zz", "x", "gone", "a"], now=NOW
-    )
+    text = summary(conn, target="rota", orphaned=["zz", "x", "gone", "a"], now=NOW)
     assert text.splitlines() == [
-        "orch 복구 요약 (대상 orchestrator)",
+        "rota 복구 요약 (대상 rota)",
         "- a: orphaned",
         "- zz: orphaned",
         "이번에 orphaned로 바꾼 작업: zz, a",
@@ -463,7 +461,7 @@ def test_summary_is_empty_when_only_another_target_was_orphaned(
     conn: sqlite3.Connection,
 ) -> None:
     add_task(conn, "x", TaskState.ORPHANED, target="other")
-    assert summary(conn, target="orchestrator", orphaned=["x"], now=NOW) == ""
+    assert summary(conn, target="rota", orphaned=["x"], now=NOW) == ""
 
 
 def test_summary_drops_the_line_when_no_new_orphan_is_this_targets(
@@ -471,15 +469,15 @@ def test_summary_drops_the_line_when_no_new_orphan_is_this_targets(
 ) -> None:
     add_task(conn, "j", TaskState.JUDGING)
     add_task(conn, "x", TaskState.ORPHANED, target="other")
-    text = summary(conn, target="orchestrator", orphaned=["x"], now=NOW)
-    assert text.splitlines() == ["orch 복구 요약 (대상 orchestrator)", "- j: judging"]
+    text = summary(conn, target="rota", orphaned=["x"], now=NOW)
+    assert text.splitlines() == ["rota 복구 요약 (대상 rota)", "- j: judging"]
 
 
 def test_summary_reports_a_doctor_that_never_ran(conn: sqlite3.Connection) -> None:
     conn.execute("DELETE FROM doctor_checks")
     conn.commit()
-    assert summary(conn, target="orchestrator", orphaned=[], now=NOW).splitlines() == [
-        "orch 복구 요약 (대상 orchestrator)",
+    assert summary(conn, target="rota", orphaned=[], now=NOW).splitlines() == [
+        "rota 복구 요약 (대상 rota)",
         "doctor 미실행 (마지막 실행: 없음)",
     ]
 
@@ -487,9 +485,9 @@ def test_summary_reports_a_doctor_that_never_ran(conn: sqlite3.Connection) -> No
 def test_summary_ends_with_a_stale_doctor_line(conn: sqlite3.Connection) -> None:
     add_task(conn, "j", TaskState.JUDGING)
     later = NOW + timedelta(minutes=30)
-    text = summary(conn, target="orchestrator", orphaned=[], now=later)
+    text = summary(conn, target="rota", orphaned=[], now=later)
     assert text.splitlines() == [
-        "orch 복구 요약 (대상 orchestrator)",
+        "rota 복구 요약 (대상 rota)",
         "- j: judging",
         f"doctor 미실행 (마지막 실행: {NOW.isoformat()})",
     ]
@@ -498,7 +496,7 @@ def test_summary_ends_with_a_stale_doctor_line(conn: sqlite3.Connection) -> None
 def test_summary_counts_a_doctor_run_of_any_target(conn: sqlite3.Connection) -> None:
     record_doctor_run(conn, NOW + timedelta(minutes=20), target="other")
     later = NOW + timedelta(minutes=40)
-    assert summary(conn, target="orchestrator", orphaned=[], now=later) == ""
+    assert summary(conn, target="rota", orphaned=[], now=later) == ""
 
 
 # handle_session_start
@@ -514,7 +512,7 @@ def test_session_start_outputs_additional_context(
     inner = value["hookSpecificOutput"]
     assert inner["hookEventName"] == "SessionStart"
     assert inner["additionalContext"] == summary(
-        conn, target="orchestrator", orphaned=["a"], now=NOW
+        conn, target="rota", orphaned=["a"], now=NOW
     )
     assert "\n" not in text.strip()
 
@@ -538,7 +536,7 @@ def test_session_start_reports_only_this_targets_orphans(
     text = handle_session_start("{}", environ, now=NOW, alive=dead)
     assert json.loads(text)["hookSpecificOutput"]["additionalContext"] == "\n".join(
         [
-            "orch 복구 요약 (대상 orchestrator)",
+            "rota 복구 요약 (대상 rota)",
             "- a: orphaned",
             "이번에 orphaned로 바꾼 작업: a",
         ]
@@ -551,7 +549,7 @@ def test_session_start_without_a_target_recovers_silently(
 ) -> None:
     add_task(conn, "a", TaskState.RUNNING)
     add_run(conn, "a")
-    del environ["ORCH_TARGET"]
+    del environ["ROTA_TARGET"]
     assert handle_session_start("{}", environ, now=NOW, alive=dead) == ""
     assert state(conn, "a") is TaskState.ORPHANED
 
@@ -563,19 +561,19 @@ def test_session_start_with_nothing_to_report(
 
 
 def test_session_start_does_not_create_a_database(
-    orch_home: Path, environ: dict[str, str]
+    rota_home: Path, environ: dict[str, str]
 ) -> None:
     assert handle_session_start("{}", environ, now=NOW, alive=dead) == ""
-    assert not orch_home.exists()
+    assert not rota_home.exists()
 
 
 def test_session_start_fails_open_and_logs(
-    orch_home: Path, environ: dict[str, str]
+    rota_home: Path, environ: dict[str, str]
 ) -> None:
-    orch_home.mkdir(parents=True)
-    state_db_path(orch_home).write_text("not a database")
+    rota_home.mkdir(parents=True)
+    state_db_path(rota_home).write_text("not a database")
     assert handle_session_start("{}", environ, now=NOW, alive=dead) == ""
-    line = (orch_home / "hooks.log").read_text()
+    line = (rota_home / "hooks.log").read_text()
     assert line.startswith(f"{NOW.isoformat()} session-start ")
     assert line.endswith("\n")
     assert len(line.splitlines()) == 1
@@ -583,7 +581,7 @@ def test_session_start_fails_open_and_logs(
 
 
 def test_session_start_logs_each_recovery_failure_and_still_summarises(
-    conn: sqlite3.Connection, orch_home: Path, environ: dict[str, str]
+    conn: sqlite3.Connection, rota_home: Path, environ: dict[str, str]
 ) -> None:
     add_task(conn, "a", TaskState.RUNNING)
     add_run(conn, "a", pid=1)
@@ -597,15 +595,15 @@ def test_session_start_logs_each_recovery_failure_and_still_summarises(
 
     text = handle_session_start("{}", environ, now=NOW, alive=alive)
     assert json.loads(text)["hookSpecificOutput"]["additionalContext"] == summary(
-        conn, target="orchestrator", orphaned=["bb"], now=NOW
+        conn, target="rota", orphaned=["bb"], now=NOW
     )
-    assert (orch_home / "hooks.log").read_text() == (
+    assert (rota_home / "hooks.log").read_text() == (
         f"{NOW.isoformat()} session-start a RuntimeError\n"
     )
 
 
 def test_session_start_logs_a_reservation_expiry_failure(
-    conn: sqlite3.Connection, orch_home: Path, environ: dict[str, str]
+    conn: sqlite3.Connection, rota_home: Path, environ: dict[str, str]
 ) -> None:
     add_task(conn, "a", TaskState.RUNNING)
     add_run(conn, "a")
@@ -617,9 +615,9 @@ def test_session_start_logs_a_reservation_expiry_failure(
     )
     text = handle_session_start("{}", environ, now=NOW, alive=dead)
     assert json.loads(text)["hookSpecificOutput"]["additionalContext"] == summary(
-        conn, target="orchestrator", orphaned=["a"], now=NOW
+        conn, target="rota", orphaned=["a"], now=NOW
     )
-    assert (orch_home / "hooks.log").read_text() == (
+    assert (rota_home / "hooks.log").read_text() == (
         f"{NOW.isoformat()} session-start reservations TypeError\n"
     )
 
@@ -627,51 +625,51 @@ def test_session_start_logs_a_reservation_expiry_failure(
 # handle_subagent_stop
 
 
-def subagents_log(orch_home: Path) -> Path:
-    return orch_home / "orchestrator" / "logs" / "subagents.log"
+def subagents_log(rota_home: Path) -> Path:
+    return rota_home / "rota" / "logs" / "subagents.log"
 
 
-def test_subagent_stop_appends_a_line(orch_home: Path, environ: dict[str, str]) -> None:
-    payload = {"agent_type": "orch-reviewer", "last_assistant_message": "PASS\nok"}
+def test_subagent_stop_appends_a_line(rota_home: Path, environ: dict[str, str]) -> None:
+    payload = {"agent_type": "rota-reviewer", "last_assistant_message": "PASS\nok"}
     assert handle_subagent_stop(json.dumps(payload), environ, now=NOW) == ""
     handle_subagent_stop(json.dumps(payload), environ, now=NOW)
-    assert subagents_log(orch_home).read_text() == (
-        f"{NOW.isoformat()} orch-reviewer PASS ok\n" * 2
+    assert subagents_log(rota_home).read_text() == (
+        f"{NOW.isoformat()} rota-reviewer PASS ok\n" * 2
     )
 
 
 def test_subagent_stop_truncates_and_cleans(
-    orch_home: Path, environ: dict[str, str]
+    rota_home: Path, environ: dict[str, str]
 ) -> None:
     message = "\x1b[31m\t" + "x" * 600
     payload = {"agent_type": "bad type!", "last_assistant_message": message}
     handle_subagent_stop(json.dumps(payload), environ, now=NOW)
-    line = subagents_log(orch_home).read_text()
+    line = subagents_log(rota_home).read_text()
     expected = (" [31m " + "x" * 600)[:500]
     assert line == f"{NOW.isoformat()} unknown {expected}\n"
 
 
 def test_subagent_stop_tolerates_missing_fields(
-    orch_home: Path, environ: dict[str, str]
+    rota_home: Path, environ: dict[str, str]
 ) -> None:
     handle_subagent_stop(json.dumps({"last_assistant_message": 5}), environ, now=NOW)
-    assert subagents_log(orch_home).read_text() == f"{NOW.isoformat()} unknown \n"
+    assert subagents_log(rota_home).read_text() == f"{NOW.isoformat()} unknown \n"
 
 
 def test_subagent_stop_without_a_target_does_nothing(
-    orch_home: Path, environ: dict[str, str]
+    rota_home: Path, environ: dict[str, str]
 ) -> None:
-    environ["ORCH_TARGET"] = ""
+    environ["ROTA_TARGET"] = ""
     handle_subagent_stop('{"agent_type": "x"}', environ, now=NOW)
-    assert not orch_home.exists()
+    assert not rota_home.exists()
 
 
 def test_subagent_stop_fails_open_on_bad_json(
-    orch_home: Path, environ: dict[str, str]
+    rota_home: Path, environ: dict[str, str]
 ) -> None:
     assert handle_subagent_stop("not json", environ, now=NOW) == ""
     assert (
-        (orch_home / "hooks.log")
+        (rota_home / "hooks.log")
         .read_text()
         .startswith(f"{NOW.isoformat()} subagent-stop ")
     )
@@ -691,9 +689,9 @@ class Transport:
             raise self.error
 
 
-def write_config(orch_home: Path, text: str, mode: int = 0o600) -> None:
-    orch_home.mkdir(parents=True, exist_ok=True)
-    path = orch_home / "config"
+def write_config(rota_home: Path, text: str, mode: int = 0o600) -> None:
+    rota_home.mkdir(parents=True, exist_ok=True)
+    path = rota_home / "config"
     path.write_text(text)
     path.chmod(mode)
 
@@ -706,9 +704,9 @@ def permission(message: str = "Claude needs your permission to use Bash") -> str
 
 
 def test_permission_prompt_sends_input_wait(
-    orch_home: Path, environ: dict[str, str]
+    rota_home: Path, environ: dict[str, str]
 ) -> None:
-    write_config(orch_home, NTFY)
+    write_config(rota_home, NTFY)
     transport = Transport()
     assert (
         handle_notification(
@@ -721,14 +719,14 @@ def test_permission_prompt_sends_input_wait(
     assert url.endswith(TOPIC)
     text = body.decode()
     assert "input_wait" in text
-    assert "orchestrator" in text
+    assert "rota" in text
     assert "main" in text
     assert "rm -rf" not in text
     assert "secret-path" not in text
 
 
-def test_a_repeat_is_suppressed(orch_home: Path, environ: dict[str, str]) -> None:
-    write_config(orch_home, NTFY)
+def test_a_repeat_is_suppressed(rota_home: Path, environ: dict[str, str]) -> None:
+    write_config(rota_home, NTFY)
     transport = Transport()
     handle_notification(permission(), environ, now=NOW, transport=transport)
     handle_notification(
@@ -747,81 +745,81 @@ def test_a_repeat_is_suppressed(orch_home: Path, environ: dict[str, str]) -> Non
     ],
 )
 def test_other_notifications_are_ignored(
-    orch_home: Path, environ: dict[str, str], payload: dict[str, str]
+    rota_home: Path, environ: dict[str, str], payload: dict[str, str]
 ) -> None:
-    write_config(orch_home, NTFY)
+    write_config(rota_home, NTFY)
     transport = Transport()
     handle_notification(json.dumps(payload), environ, now=NOW, transport=transport)
     assert transport.calls == []
-    assert not (orch_home / "hooks.log").exists()
+    assert not (rota_home / "hooks.log").exists()
 
 
 def test_ignored_notifications_do_not_read_the_config(
-    orch_home: Path, environ: dict[str, str]
+    rota_home: Path, environ: dict[str, str]
 ) -> None:
-    write_config(orch_home, "not = [valid")
+    write_config(rota_home, "not = [valid")
     transport = Transport()
     handle_notification(
         '{"notification_type": "idle_prompt"}', environ, now=NOW, transport=transport
     )
-    assert not (orch_home / "hooks.log").exists()
+    assert not (rota_home / "hooks.log").exists()
 
 
-def test_no_target_sends_nothing(orch_home: Path, environ: dict[str, str]) -> None:
-    write_config(orch_home, NTFY)
-    del environ["ORCH_TARGET"]
+def test_no_target_sends_nothing(rota_home: Path, environ: dict[str, str]) -> None:
+    write_config(rota_home, NTFY)
+    del environ["ROTA_TARGET"]
     transport = Transport()
     handle_notification(permission(), environ, now=NOW, transport=transport)
     assert transport.calls == []
 
 
 def test_disabled_notifications_send_nothing(
-    orch_home: Path, environ: dict[str, str]
+    rota_home: Path, environ: dict[str, str]
 ) -> None:
-    write_config(orch_home, '[notify]\nmethod = "none"\n')
+    write_config(rota_home, '[notify]\nmethod = "none"\n')
     transport = Transport()
     handle_notification(permission(), environ, now=NOW, transport=transport)
     assert transport.calls == []
-    assert not (orch_home / "hooks.log").exists()
+    assert not (rota_home / "hooks.log").exists()
 
 
-def test_a_failed_send_is_logged(orch_home: Path, environ: dict[str, str]) -> None:
-    write_config(orch_home, NTFY)
+def test_a_failed_send_is_logged(rota_home: Path, environ: dict[str, str]) -> None:
+    write_config(rota_home, NTFY)
     transport = Transport(OSError("down"))
     assert (
         handle_notification(permission(), environ, now=NOW, transport=transport) == ""
     )
-    assert (orch_home / "hooks.log").read_text() == (
+    assert (rota_home / "hooks.log").read_text() == (
         f"{NOW.isoformat()} notification failed\n"
     )
 
 
-def test_open_permissions_are_logged(orch_home: Path, environ: dict[str, str]) -> None:
-    write_config(orch_home, NTFY, mode=0o644)
+def test_open_permissions_are_logged(rota_home: Path, environ: dict[str, str]) -> None:
+    write_config(rota_home, NTFY, mode=0o644)
     transport = Transport()
     handle_notification(permission(), environ, now=NOW, transport=transport)
     assert transport.calls == []
-    assert (orch_home / "hooks.log").read_text() == (
+    assert (rota_home / "hooks.log").read_text() == (
         f"{NOW.isoformat()} notification refused_permissions\n"
     )
 
 
-def test_a_broken_config_fails_open(orch_home: Path, environ: dict[str, str]) -> None:
-    write_config(orch_home, "not = [valid")
+def test_a_broken_config_fails_open(rota_home: Path, environ: dict[str, str]) -> None:
+    write_config(rota_home, "not = [valid")
     transport = Transport()
     assert (
         handle_notification(permission(), environ, now=NOW, transport=transport) == ""
     )
     assert transport.calls == []
-    log = (orch_home / "hooks.log").read_text()
+    log = (rota_home / "hooks.log").read_text()
     assert log.startswith(f"{NOW.isoformat()} notification ")
     assert TOPIC not in log
 
 
-def test_bad_json_fails_open(orch_home: Path, environ: dict[str, str]) -> None:
+def test_bad_json_fails_open(rota_home: Path, environ: dict[str, str]) -> None:
     assert handle_notification("[", environ, now=NOW, transport=Transport()) == ""
     assert (
-        (orch_home / "hooks.log")
+        (rota_home / "hooks.log")
         .read_text()
         .startswith(f"{NOW.isoformat()} notification ")
     )
@@ -843,14 +841,14 @@ def wait_rows(conn: sqlite3.Connection) -> list[tuple[object, ...]]:
     ).fetchall()
 
 
-def marker(orch_home: Path, session_id: str = SESSION) -> Path:
-    return orch_home / "orchestrator" / "waits" / session_id
+def marker(rota_home: Path, session_id: str = SESSION) -> Path:
+    return rota_home / "rota" / "waits" / session_id
 
 
 def start_row(note: str, at: datetime = NOW) -> tuple[object, ...]:
     return (
         "wait_start",
-        "orchestrator",
+        "rota",
         SESSION,
         None,
         None,
@@ -864,7 +862,7 @@ def start_row(note: str, at: datetime = NOW) -> tuple[object, ...]:
 def end_row(note: str, at: datetime) -> tuple[object, ...]:
     return (
         "wait_end",
-        "orchestrator",
+        "rota",
         SESSION,
         None,
         None,
@@ -887,24 +885,22 @@ def test_wait_constants_follow_the_design() -> None:
     }
 
 
-def test_waits_dir_is_under_the_target_runtime(orch_home: Path) -> None:
-    assert hooks.waits_dir(orch_home, "orchestrator") == (
-        orch_home / "orchestrator" / "waits"
-    )
+def test_waits_dir_is_under_the_target_runtime(rota_home: Path) -> None:
+    assert hooks.waits_dir(rota_home, "rota") == (rota_home / "rota" / "waits")
 
 
 def test_a_permission_request_starts_a_wait(
-    orch_home: Path, environ: dict[str, str], conn: sqlite3.Connection
+    rota_home: Path, environ: dict[str, str], conn: sqlite3.Connection
 ) -> None:
     output = hooks.handle_permission_request(hook_input(), environ, now=NOW)
     assert output == ""
     assert wait_rows(conn) == [start_row("permission_request")]
-    assert marker(orch_home).is_file()
-    assert not (orch_home / "hooks.log").exists()
+    assert marker(rota_home).is_file()
+    assert not (rota_home / "hooks.log").exists()
 
 
 def test_an_end_hook_closes_the_open_wait(
-    orch_home: Path, environ: dict[str, str], conn: sqlite3.Connection
+    rota_home: Path, environ: dict[str, str], conn: sqlite3.Connection
 ) -> None:
     later = NOW + timedelta(seconds=42)
     hooks.handle_permission_request(hook_input(), environ, now=NOW)
@@ -916,7 +912,7 @@ def test_an_end_hook_closes_the_open_wait(
         start_row("permission_request"),
         end_row("post_tool_use", later),
     ]
-    assert not marker(orch_home).exists()
+    assert not marker(rota_home).exists()
 
 
 @pytest.mark.parametrize("hook", list(hooks.END_HOOKS))
@@ -937,17 +933,17 @@ def test_an_end_without_an_open_wait_records_nothing(
 
 
 def test_an_end_without_an_open_wait_does_not_open_the_database(
-    orch_home: Path, environ: dict[str, str], monkeypatch: pytest.MonkeyPatch
+    rota_home: Path, environ: dict[str, str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    state_db_path(orch_home).parent.mkdir(parents=True, exist_ok=True)
-    state_db_path(orch_home).touch()
+    state_db_path(rota_home).parent.mkdir(parents=True, exist_ok=True)
+    state_db_path(rota_home).touch()
 
     def refuse(path: Path) -> sqlite3.Connection:
         raise AssertionError("state.db opened")
 
     monkeypatch.setattr(store, "connect", refuse)
     hooks.handle_wait_end(hook_input(), environ, hook="post-tool-use", now=NOW)
-    assert not (orch_home / "hooks.log").exists()
+    assert not (rota_home / "hooks.log").exists()
 
 
 def test_a_second_start_in_the_same_wait_records_nothing(
@@ -991,7 +987,7 @@ def test_a_new_wait_after_an_end_starts_again(
 
 
 def test_sessions_have_separate_waits(
-    orch_home: Path, environ: dict[str, str], conn: sqlite3.Connection
+    rota_home: Path, environ: dict[str, str], conn: sqlite3.Connection
 ) -> None:
     hooks.handle_permission_request(hook_input(), environ, now=NOW)
     hooks.handle_permission_request(hook_input("other-session"), environ, now=NOW)
@@ -1001,7 +997,7 @@ def test_sessions_have_separate_waits(
         ("wait_start", "other-session"),
         ("wait_end", "other-session"),
     ]
-    assert marker(orch_home).is_file()
+    assert marker(rota_home).is_file()
 
 
 @pytest.mark.parametrize(
@@ -1009,7 +1005,7 @@ def test_sessions_have_separate_waits(
     [None, "", 7, "has space", "../escape", "a/b", "x" * 129, "ünicode"],
 )
 def test_a_bad_session_id_records_nothing(
-    orch_home: Path,
+    rota_home: Path,
     environ: dict[str, str],
     conn: sqlite3.Connection,
     session_id: object,
@@ -1017,10 +1013,10 @@ def test_a_bad_session_id_records_nothing(
     hooks.handle_permission_request(hook_input(session_id), environ, now=NOW)
     hooks.handle_wait_end(hook_input(session_id), environ, hook="stop", now=NOW)
     assert wait_rows(conn) == []
-    assert not (orch_home / "orchestrator" / "waits").exists() or not any(
-        (orch_home / "orchestrator" / "waits").iterdir()
+    assert not (rota_home / "rota" / "waits").exists() or not any(
+        (rota_home / "rota" / "waits").iterdir()
     )
-    assert not (orch_home / "hooks.log").exists()
+    assert not (rota_home / "hooks.log").exists()
 
 
 def test_the_longest_session_id_is_accepted(
@@ -1032,25 +1028,25 @@ def test_the_longest_session_id_is_accepted(
 
 
 def test_no_target_records_nothing(
-    orch_home: Path, environ: dict[str, str], conn: sqlite3.Connection
+    rota_home: Path, environ: dict[str, str], conn: sqlite3.Connection
 ) -> None:
-    del environ["ORCH_TARGET"]
+    del environ["ROTA_TARGET"]
     hooks.handle_permission_request(hook_input(), environ, now=NOW)
     assert wait_rows(conn) == []
-    assert not (orch_home / "hooks.log").exists()
+    assert not (rota_home / "hooks.log").exists()
 
 
 def test_without_a_database_nothing_is_created(
-    orch_home: Path, environ: dict[str, str]
+    rota_home: Path, environ: dict[str, str]
 ) -> None:
     hooks.handle_permission_request(hook_input(), environ, now=NOW)
-    assert not state_db_path(orch_home).exists()
-    assert not marker(orch_home).exists()
-    assert not (orch_home / "hooks.log").exists()
+    assert not state_db_path(rota_home).exists()
+    assert not marker(rota_home).exists()
+    assert not (rota_home / "hooks.log").exists()
 
 
 def test_a_failed_start_write_removes_the_marker_and_logs(
-    orch_home: Path,
+    rota_home: Path,
     environ: dict[str, str],
     conn: sqlite3.Connection,
     monkeypatch: pytest.MonkeyPatch,
@@ -1060,14 +1056,14 @@ def test_a_failed_start_write_removes_the_marker_and_logs(
 
     monkeypatch.setattr(store, "record_wait", broken)
     assert hooks.handle_permission_request(hook_input(), environ, now=NOW) == ""
-    assert not marker(orch_home).exists()
-    assert (orch_home / "hooks.log").read_text() == (
+    assert not marker(rota_home).exists()
+    assert (rota_home / "hooks.log").read_text() == (
         f"{NOW.isoformat()} permission-request OperationalError\n"
     )
 
 
 def test_a_failed_end_write_is_logged_under_the_hook_name(
-    orch_home: Path,
+    rota_home: Path,
     environ: dict[str, str],
     conn: sqlite3.Connection,
     monkeypatch: pytest.MonkeyPatch,
@@ -1082,18 +1078,18 @@ def test_a_failed_end_write_is_logged_under_the_hook_name(
         hooks.handle_wait_end(hook_input(), environ, hook="user-prompt-submit", now=NOW)
         == ""
     )
-    assert (orch_home / "hooks.log").read_text() == (
+    assert (rota_home / "hooks.log").read_text() == (
         f"{NOW.isoformat()} user-prompt-submit OperationalError\n"
     )
 
 
 @pytest.mark.parametrize("text", ["[", "[]", "null"])
 def test_bad_wait_hook_input_fails_open_and_logs(
-    orch_home: Path, environ: dict[str, str], text: str
+    rota_home: Path, environ: dict[str, str], text: str
 ) -> None:
     assert hooks.handle_permission_request(text, environ, now=NOW) == ""
     assert hooks.handle_wait_end(text, environ, hook="stop", now=NOW) == ""
-    lines = (orch_home / "hooks.log").read_text().splitlines()
+    lines = (rota_home / "hooks.log").read_text().splitlines()
     assert [line.split()[1] for line in lines] == ["permission-request", "stop"]
 
 
@@ -1124,9 +1120,9 @@ def notification(kind: str, session_id: str = SESSION) -> str:
 
 
 def test_a_permission_prompt_sends_ntfy_and_starts_a_wait(
-    orch_home: Path, environ: dict[str, str], conn: sqlite3.Connection
+    rota_home: Path, environ: dict[str, str], conn: sqlite3.Connection
 ) -> None:
-    write_config(orch_home, NTFY)
+    write_config(rota_home, NTFY)
     transport = Transport()
     hooks.handle_notification(
         notification("permission_prompt"), environ, now=NOW, transport=transport
@@ -1136,16 +1132,16 @@ def test_a_permission_prompt_sends_ntfy_and_starts_a_wait(
 
 
 def test_an_idle_prompt_starts_a_wait_without_ntfy_or_config(
-    orch_home: Path, environ: dict[str, str], conn: sqlite3.Connection
+    rota_home: Path, environ: dict[str, str], conn: sqlite3.Connection
 ) -> None:
-    write_config(orch_home, "not = [valid")
+    write_config(rota_home, "not = [valid")
     transport = Transport()
     hooks.handle_notification(
         notification("idle_prompt"), environ, now=NOW, transport=transport
     )
     assert transport.calls == []
     assert wait_rows(conn) == [start_row("idle_prompt")]
-    assert not (orch_home / "hooks.log").exists()
+    assert not (rota_home / "hooks.log").exists()
 
 
 @pytest.mark.parametrize("kind", ["auth_success", "elicitation_dialog"])
@@ -1159,9 +1155,9 @@ def test_other_notifications_record_no_wait(
 
 
 def test_a_failed_send_still_starts_the_wait(
-    orch_home: Path, environ: dict[str, str], conn: sqlite3.Connection
+    rota_home: Path, environ: dict[str, str], conn: sqlite3.Connection
 ) -> None:
-    write_config(orch_home, NTFY)
+    write_config(rota_home, NTFY)
     hooks.handle_notification(
         notification("permission_prompt"),
         environ,
@@ -1169,15 +1165,15 @@ def test_a_failed_send_still_starts_the_wait(
         transport=Transport(OSError("down")),
     )
     assert wait_rows(conn) == [start_row("permission_prompt")]
-    assert (orch_home / "hooks.log").read_text() == (
+    assert (rota_home / "hooks.log").read_text() == (
         f"{NOW.isoformat()} notification failed\n"
     )
 
 
 def test_a_broken_config_still_starts_the_wait(
-    orch_home: Path, environ: dict[str, str], conn: sqlite3.Connection
+    rota_home: Path, environ: dict[str, str], conn: sqlite3.Connection
 ) -> None:
-    write_config(orch_home, "not = [valid")
+    write_config(rota_home, "not = [valid")
     hooks.handle_notification(
         notification("permission_prompt"), environ, now=NOW, transport=Transport()
     )
@@ -1185,12 +1181,12 @@ def test_a_broken_config_still_starts_the_wait(
 
 
 def test_a_failed_wait_still_sends_ntfy_and_logs(
-    orch_home: Path,
+    rota_home: Path,
     environ: dict[str, str],
     conn: sqlite3.Connection,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    write_config(orch_home, NTFY)
+    write_config(rota_home, NTFY)
 
     def broken(*args: object, **kwargs: object) -> int:
         raise sqlite3.OperationalError("locked")
@@ -1201,7 +1197,7 @@ def test_a_failed_wait_still_sends_ntfy_and_logs(
         notification("permission_prompt"), environ, now=NOW, transport=transport
     )
     assert len(transport.calls) == 1
-    assert (orch_home / "hooks.log").read_text() == (
+    assert (rota_home / "hooks.log").read_text() == (
         f"{NOW.isoformat()} notification wait OperationalError\n"
     )
 
@@ -1214,8 +1210,8 @@ def age(path: Path, days: float) -> None:
     os.utime(path, (stamp, stamp))
 
 
-def test_clean_wait_markers_removes_only_old_markers(orch_home: Path) -> None:
-    waits = hooks.waits_dir(orch_home, "orchestrator")
+def test_clean_wait_markers_removes_only_old_markers(rota_home: Path) -> None:
+    waits = hooks.waits_dir(rota_home, "rota")
     waits.mkdir(parents=True)
     old, fresh, edge = waits / "old", waits / "fresh", waits / "edge"
     for path in (old, fresh, edge):
@@ -1223,46 +1219,46 @@ def test_clean_wait_markers_removes_only_old_markers(orch_home: Path) -> None:
     age(old, 8)
     age(fresh, 1)
     age(edge, 6.9)
-    assert hooks.clean_wait_markers(orch_home, "orchestrator", now=NOW) == 1
+    assert hooks.clean_wait_markers(rota_home, "rota", now=NOW) == 1
     assert sorted(p.name for p in waits.iterdir()) == ["edge", "fresh"]
 
 
-def test_clean_wait_markers_without_a_directory_is_zero(orch_home: Path) -> None:
-    assert hooks.clean_wait_markers(orch_home, "orchestrator", now=NOW) == 0
+def test_clean_wait_markers_without_a_directory_is_zero(rota_home: Path) -> None:
+    assert hooks.clean_wait_markers(rota_home, "rota", now=NOW) == 0
 
 
-def test_clean_wait_markers_leaves_directories(orch_home: Path) -> None:
-    waits = hooks.waits_dir(orch_home, "orchestrator")
+def test_clean_wait_markers_leaves_directories(rota_home: Path) -> None:
+    waits = hooks.waits_dir(rota_home, "rota")
     (waits / "nested").mkdir(parents=True)
     age(waits / "nested", 30)
-    assert hooks.clean_wait_markers(orch_home, "orchestrator", now=NOW) == 0
+    assert hooks.clean_wait_markers(rota_home, "rota", now=NOW) == 0
     assert (waits / "nested").is_dir()
 
 
 def test_clean_wait_markers_records_no_wait_end(
-    orch_home: Path, environ: dict[str, str], conn: sqlite3.Connection
+    rota_home: Path, environ: dict[str, str], conn: sqlite3.Connection
 ) -> None:
     hooks.handle_permission_request(hook_input(), environ, now=NOW - timedelta(days=9))
-    age(marker(orch_home), 9)
-    hooks.clean_wait_markers(orch_home, "orchestrator", now=NOW)
+    age(marker(rota_home), 9)
+    hooks.clean_wait_markers(rota_home, "rota", now=NOW)
     assert [row[0] for row in wait_rows(conn)] == ["wait_start"]
-    assert not marker(orch_home).exists()
+    assert not marker(rota_home).exists()
 
 
 def test_session_start_cleans_markers_even_without_a_database(
-    orch_home: Path, environ: dict[str, str]
+    rota_home: Path, environ: dict[str, str]
 ) -> None:
-    waits = hooks.waits_dir(orch_home, "orchestrator")
+    waits = hooks.waits_dir(rota_home, "rota")
     waits.mkdir(parents=True)
     (waits / "old").touch()
     age(waits / "old", 8)
     assert handle_session_start("{}", environ, now=NOW) == ""
     assert not (waits / "old").exists()
-    assert not state_db_path(orch_home).exists()
+    assert not state_db_path(rota_home).exists()
 
 
 def test_session_start_logs_a_cleanup_failure_and_continues(
-    orch_home: Path,
+    rota_home: Path,
     environ: dict[str, str],
     conn: sqlite3.Connection,
     monkeypatch: pytest.MonkeyPatch,
@@ -1275,15 +1271,15 @@ def test_session_start_logs_a_cleanup_failure_and_continues(
     monkeypatch.setattr(hooks, "clean_wait_markers", broken)
     output = handle_session_start("{}", environ, now=NOW)
     assert "feat-a" in output
-    assert (orch_home / "hooks.log").read_text() == (
+    assert (rota_home / "hooks.log").read_text() == (
         f"{NOW.isoformat()} session-start waits PermissionError\n"
     )
 
 
 def test_session_start_without_a_target_cleans_nothing(
-    orch_home: Path, environ: dict[str, str], monkeypatch: pytest.MonkeyPatch
+    rota_home: Path, environ: dict[str, str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    del environ["ORCH_TARGET"]
+    del environ["ROTA_TARGET"]
     calls: list[object] = []
     monkeypatch.setattr(hooks, "clean_wait_markers", lambda *a, **k: calls.append(a))
     handle_session_start("{}", environ, now=NOW)
@@ -1331,7 +1327,7 @@ def test_session_start_reports_a_stale_doctor(
     text = handle_session_start("{}", environ, now=later, alive=dead)
     assert json.loads(text)["hookSpecificOutput"]["additionalContext"] == "\n".join(
         [
-            "orch 복구 요약 (대상 orchestrator)",
+            "rota 복구 요약 (대상 rota)",
             f"doctor 미실행 (마지막 실행: {NOW.isoformat()})",
         ]
     )
@@ -1356,8 +1352,8 @@ def test_summary_keeps_the_tasks_when_no_doctor_run_is_readable(
 ) -> None:
     add_task(conn, "j", TaskState.JUDGING)
     record_unreadable_doctor_runs(conn)
-    assert summary(conn, target="orchestrator", orphaned=[], now=NOW).splitlines() == [
-        "orch 복구 요약 (대상 orchestrator)",
+    assert summary(conn, target="rota", orphaned=[], now=NOW).splitlines() == [
+        "rota 복구 요약 (대상 rota)",
         "- j: judging",
         "doctor 미실행 (마지막 실행: 없음)",
     ]
@@ -1371,7 +1367,7 @@ def test_session_start_keeps_the_summary_with_an_unreadable_doctor_run(
     text = handle_session_start("{}", environ, now=NOW, alive=dead)
     assert json.loads(text)["hookSpecificOutput"]["additionalContext"] == "\n".join(
         [
-            "orch 복구 요약 (대상 orchestrator)",
+            "rota 복구 요약 (대상 rota)",
             "- j: judging",
             "doctor 미실행 (마지막 실행: 없음)",
         ]
@@ -1396,7 +1392,7 @@ def test_session_start_records_the_session_and_its_source(
     assert session_rows(conn) == [
         (
             "session_start",
-            "orchestrator",
+            "rota",
             "abc-123_X",
             "startup",
             "hook",
@@ -1454,16 +1450,16 @@ def test_session_start_records_even_unreadable_input(
 def test_session_start_without_a_target_records_nothing(
     conn: sqlite3.Connection, environ: dict[str, str]
 ) -> None:
-    del environ["ORCH_TARGET"]
+    del environ["ROTA_TARGET"]
     handle_session_start('{"session_id": "s"}', environ, now=NOW, alive=dead)
     assert session_rows(conn) == []
 
 
 def test_session_start_records_nothing_without_a_database(
-    orch_home: Path, environ: dict[str, str]
+    rota_home: Path, environ: dict[str, str]
 ) -> None:
     handle_session_start('{"session_id": "s"}', environ, now=NOW, alive=dead)
-    assert not state_db_path(orch_home).exists()
+    assert not state_db_path(rota_home).exists()
 
 
 def test_session_start_records_before_recovery(
@@ -1483,7 +1479,7 @@ def test_session_start_records_before_recovery(
 
 def test_a_failed_session_start_record_is_logged_and_the_summary_still_comes(
     conn: sqlite3.Connection,
-    orch_home: Path,
+    rota_home: Path,
     environ: dict[str, str],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -1496,7 +1492,7 @@ def test_a_failed_session_start_record_is_logged_and_the_summary_still_comes(
     monkeypatch.setattr(store, "record_main_event", broken)
     text = handle_session_start('{"session_id": "s"}', environ, now=NOW, alive=dead)
     assert json.loads(text)["hookSpecificOutput"]["additionalContext"] == summary(
-        conn, target="orchestrator", orphaned=["a"], now=NOW
+        conn, target="rota", orphaned=["a"], now=NOW
     )
-    log = (orch_home / "hooks.log").read_text()
+    log = (rota_home / "hooks.log").read_text()
     assert log == f"{NOW.isoformat()} session-start event OperationalError\n"

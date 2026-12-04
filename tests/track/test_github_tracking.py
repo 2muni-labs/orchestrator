@@ -1,7 +1,7 @@
 """Tests for the issue and Projects v2 calls in github.py (GitHub work tracking).
 
 Answers are shaped like the ones measured on gh 2.102.0 on 2026-11-18
-(~/.orch/orchestrator/measure/gh-track-api.md).
+(~/.rota/rota/measure/gh-track-api.md).
 """
 
 import json
@@ -10,8 +10,8 @@ from pathlib import Path
 
 import pytest
 
-from orch import github
-from orch.github import (
+from rota import github
+from rota.github import (
     ADD_ITEM_MUTATION,
     BLOCK_BEGIN,
     BLOCK_END,
@@ -24,7 +24,7 @@ from orch.github import (
     Project,
     ProjectItem,
 )
-from orch.redact import ResidualPathError, SecretFoundError
+from rota.redact import ResidualPathError, SecretFoundError
 from test_github import REDACT, TOKEN, FakeGh, error_chain_text
 
 REPO = "2muni-labs/orch-sample"
@@ -112,7 +112,7 @@ def test_issue_number_accepts_the_repository_in_any_case() -> None:
 @pytest.mark.parametrize(
     "url",
     [
-        "https://github.com/2muni-labs/orchestrator/issues/9",
+        "https://github.com/2muni-labs/rota/issues/9",
         f"https://github.com/{REPO}/pull/9",
         f"https://github.com/{REPO}/issues/0",
         f"https://github.com/{REPO}/issues/9/",
@@ -130,8 +130,8 @@ def test_issue_number_refuses_other_urls(url: str) -> None:
 def test_issue_number_matches_the_repository_literally() -> None:
     with pytest.raises(GitHubError):
         github.issue_number(
-            github="2muni-labs/orch.sample",
-            url="https://github.com/2muni-labs/orchXsample/issues/9",
+            github="2muni-labs/rota.sample",
+            url="https://github.com/2muni-labs/rotaXsample/issues/9",
         )
 
 
@@ -148,7 +148,7 @@ def test_project_number() -> None:
         "https://github.com/users/2muni-labs/projects/7",
         "https://github.com/orgs/2muni-labs/projects/0",
         "https://github.com/orgs/2muni-labs/projects/7/views/1",
-        "https://github.com/2muni-labs/orchestrator/projects/7",
+        "https://github.com/2muni-labs/rota/projects/7",
     ],
 )
 def test_project_number_refuses_other_urls(url: str) -> None:
@@ -299,7 +299,7 @@ def test_a_timeout_is_not_not_found(
             "Not an issue",
         ),
         (
-            {"html_url": "https://github.com/2muni-labs/orchestrator/issues/9"},
+            {"html_url": "https://github.com/2muni-labs/rota/issues/9"},
             "Unexpected repository",
         ),
         ({"html_url": f"https://github.com/{REPO}/issues/10"}, "Unexpected repository"),
@@ -405,7 +405,7 @@ def test_find_returns_nothing_for_no_match(gh: FakeGh) -> None:
 @pytest.mark.parametrize(
     "marker",
     [
-        "orch-task:a:b",
+        "rota-task:a:b",
         "<!-- orch-task:a -->",
         "<!-- orch-task:a:b c -->",
         f"{MARKER}\n",
@@ -464,7 +464,7 @@ def test_create_issue_posts_json_on_standard_input(gh: FakeGh) -> None:
 
 def test_create_issue_redacts_title_and_body(gh: FakeGh) -> None:
     answer(gh, issue_json())
-    path = REDACT["orch_home"] / "orchestrator" / "logs" / "a.log"
+    path = REDACT["rota_home"] / "rota" / "logs" / "a.log"
     create(title=f"see {path}", body=f"{MARKER}\nlog {path}")
     sent = stdin_json(gh)
     assert str(REDACT["home"]) not in sent["title"]
@@ -514,9 +514,7 @@ def test_create_issue_accepts_a_256_character_title(gh: FakeGh) -> None:
 
 
 def test_create_issue_refuses_an_issue_of_another_repository(gh: FakeGh) -> None:
-    answer(
-        gh, issue_json(html_url="https://github.com/2muni-labs/orchestrator/issues/9")
-    )
+    answer(gh, issue_json(html_url="https://github.com/2muni-labs/rota/issues/9"))
     with pytest.raises(GitHubError, match="Unexpected repository"):
         create()
 

@@ -12,11 +12,11 @@ from pathlib import Path
 
 import pytest
 
-from orch import gate, lanes, proxy, results, runner, store
-from orch.config import Config, Target, TargetPaths, target_paths
-from orch.gate import ScopeViolations
-from orch.gitops import GitError, create_worktree, fetch
-from orch.models import (
+from rota import gate, lanes, proxy, results, runner, store
+from rota.config import Config, Target, TargetPaths, target_paths
+from rota.gate import ScopeViolations
+from rota.gitops import GitError, create_worktree, fetch
+from rota.models import (
     Effort,
     FailureReason,
     Grade,
@@ -26,8 +26,8 @@ from orch.models import (
     Task,
     TaskState,
 )
-from orch.results import load_result
-from orch.runner import (
+from rota.results import load_result
+from rota.runner import (
     RunError,
     descendants,
     log_label,
@@ -36,7 +36,7 @@ from orch.runner import (
     run_task,
     stop_process,
 )
-from orch.store import StateMismatchError, connect, get_task, insert_task, latest_run
+from rota.store import StateMismatchError, connect, get_task, insert_task, latest_run
 from sandbox_env import FAKE_SANDBOX_EXEC
 
 HUB = Path(__file__).resolve().parents[2]
@@ -120,7 +120,7 @@ def home(tmp_path: Path) -> Path:
 
 @pytest.fixture
 def paths(home: Path) -> TargetPaths:
-    return target_paths(home / ".orch", "sample")
+    return target_paths(home / ".rota", "sample")
 
 
 @pytest.fixture
@@ -158,11 +158,11 @@ def make_env(home: Path, scenario: str, **extra: str) -> dict[str, str]:
         "PATH": os.environ["PATH"],
         "HOME": str(home),
         "CODEX_HOME": str(home / ".codex"),
-        "ORCH_HUB": str(HUB),
-        "ORCH_FAKE_AGENTS": "1",
-        "ORCH_FAKE_SANDBOX_EXEC": str(FAKE_SANDBOX_EXEC),
-        "ORCH_FAKE_PYTHON": sys.executable,
-        "ORCH_FAKE_SCENARIO": scenario,
+        "ROTA_HUB": str(HUB),
+        "ROTA_FAKE_AGENTS": "1",
+        "ROTA_FAKE_SANDBOX_EXEC": str(FAKE_SANDBOX_EXEC),
+        "ROTA_FAKE_PYTHON": sys.executable,
+        "ROTA_FAKE_SCENARIO": scenario,
         **extra,
     }
 
@@ -390,14 +390,14 @@ def test_the_report_moves_to_the_results_directory(
     conn: sqlite3.Connection, repo: Path, paths: TargetPaths, home: Path, worktree: Path
 ) -> None:
     result = run(conn, repo, paths, home, "success")
-    assert not (worktree / ".orch-result.json").exists()
+    assert not (worktree / ".rota-result.json").exists()
     assert load_result(paths.results / f"{TASK}.json", TASK) == result
 
 
 def test_a_leftover_report_does_not_count_as_this_run(
     conn: sqlite3.Connection, repo: Path, paths: TargetPaths, home: Path, worktree: Path
 ) -> None:
-    write(worktree / ".orch-result.json", "{}\n")
+    write(worktree / ".rota-result.json", "{}\n")
     result = run(conn, repo, paths, home, "immediate_exit")
     assert result.status is Outcome.FAILED
     assert result.failure_reason is FailureReason.REPORT_MISSING
@@ -452,13 +452,13 @@ def test_the_agent_sees_only_the_allowed_environment(
         paths,
         home,
         "env_dump",
-        ORCH_FAKE_ENV_FILE=str(dump),
+        ROTA_FAKE_ENV_FILE=str(dump),
         GH_TOKEN="secret",
-        ORCH_SECRET="secret",
+        ROTA_SECRET="secret",
     )
     names = json.loads(dump.read_text(encoding="utf-8"))
     assert "GH_TOKEN" not in names
-    assert "ORCH_SECRET" not in names
+    assert "ROTA_SECRET" not in names
     assert "PATH" in names
 
 
@@ -535,7 +535,7 @@ def test_classification(
     assert row.outcome is outcome
     assert row.failure_reason is reason
     assert row.exit_code == exit_code
-    assert not (worktree / ".orch-result.json").exists()
+    assert not (worktree / ".rota-result.json").exists()
 
 
 @pytest.mark.parametrize(
@@ -618,7 +618,7 @@ def test_a_substitute_report_names_the_log(
     conn: sqlite3.Connection, repo: Path, paths: TargetPaths, home: Path, worktree: Path
 ) -> None:
     result = run(conn, repo, paths, home, "immediate_exit")
-    assert result.log_path == f"~/.orch/sample/logs/{TASK}.1.log"
+    assert result.log_path == f"~/.rota/sample/logs/{TASK}.1.log"
     assert result.verification_command == "true"
     assert result.verification_passed is False
 
@@ -667,12 +667,12 @@ def test_an_agent_that_cannot_start_does_not_strand_the_task(
     add_task(conn, repo, paths, tmp_path / "worktrees", lane=lane)
     if lane is Lane.B:
         environ = make_env(
-            home, "success", ORCH_FAKE_SANDBOX_EXEC=str(home / "missing-sandbox")
+            home, "success", ROTA_FAKE_SANDBOX_EXEC=str(home / "missing-sandbox")
         )
         config = make_config()
     else:
         environ = make_env(home, "success")
-        del environ["ORCH_FAKE_AGENTS"]
+        del environ["ROTA_FAKE_AGENTS"]
         config = make_config(claude_path=home / "missing")
     result = run_task(
         conn,
@@ -760,7 +760,7 @@ def test_each_run_writes_its_own_log(
     result = run(conn, repo, paths, home, "immediate_exit")
     assert result.status is Outcome.FAILED
     assert result.failure_reason is FailureReason.REPORT_MISSING
-    assert result.log_path == f"~/.orch/sample/logs/{TASK}.2.log"
+    assert result.log_path == f"~/.rota/sample/logs/{TASK}.2.log"
     assert (paths.logs / f"{TASK}.1.log").read_text(encoding="utf-8") == first
     assert (paths.logs / f"{TASK}.2.log").exists()
     assert not (paths.logs / f"{TASK}.prev.log").exists()
@@ -796,7 +796,7 @@ def test_the_agent_is_told_this_runs_log(
     monkeypatch.setattr(lanes, "build_command", spy)
     write(paths.logs / f"{TASK}.4.log")
     run(conn, repo, paths, home, "success")
-    assert labels == [f"~/.orch/sample/logs/{TASK}.5.log"]
+    assert labels == [f"~/.rota/sample/logs/{TASK}.5.log"]
 
 
 def test_a_logs_path_that_cannot_be_read_leaves_the_task_reserved(
@@ -1126,7 +1126,7 @@ def test_a_report_does_not_save_a_run_past_its_limit(
     worktree = add_task(conn, repo, paths, tmp_path / "worktrees", timeout_sec=1)
     result = run(conn, repo, paths, home, "report_then_hang")
     assert result.failure_reason is FailureReason.TIMEOUT
-    assert not (worktree / ".orch-result.json").exists()
+    assert not (worktree / ".rota-result.json").exists()
     assert (paths.logs / f"{TASK}.1.rejected-result.json").exists()
 
 
@@ -1141,7 +1141,7 @@ def test_an_agent_ignoring_sigterm_gets_sigkill(
     monkeypatch.setattr(runner, "TERM_GRACE_SEC", 1)
     add_task(conn, repo, paths, tmp_path / "worktrees", timeout_sec=1)
     started = time.monotonic()
-    result = run(conn, repo, paths, home, "ignore_term", ORCH_FAKE_SLEEP="60")
+    result = run(conn, repo, paths, home, "ignore_term", ROTA_FAKE_SLEEP="60")
     assert time.monotonic() - started < 30
     assert result.failure_reason is FailureReason.TIMEOUT
     assert run_of(conn).exit_code == -signal.SIGKILL
@@ -1170,7 +1170,7 @@ def test_children_left_after_a_normal_exit_are_stopped(
 ) -> None:
     pid_file = tmp_path / "pid"
     result = run(
-        conn, repo, paths, home, "leftover_child", ORCH_FAKE_PID_FILE=str(pid_file)
+        conn, repo, paths, home, "leftover_child", ROTA_FAKE_PID_FILE=str(pid_file)
     )
     assert result.status is Outcome.DONE
     assert wait_until_dead(int(pid_file.read_text(encoding="utf-8")))
@@ -1266,7 +1266,7 @@ def test_a_timeout_stops_a_tool_command_in_its_own_session(
     add_task(conn, repo, paths, tmp_path / "worktrees", timeout_sec=2)
     pid_file = tmp_path / "pid"
     result = run(
-        conn, repo, paths, home, "detached_child", ORCH_FAKE_PID_FILE=str(pid_file)
+        conn, repo, paths, home, "detached_child", ROTA_FAKE_PID_FILE=str(pid_file)
     )
     assert result.failure_reason is FailureReason.TIMEOUT
     assert wait_until_dead(int(pid_file.read_text(encoding="utf-8")))
@@ -1302,8 +1302,8 @@ def test_ps_failure_does_not_stop_a_timeout(
 
 def test_log_label_uses_a_tilde_under_the_home() -> None:
     home = Path("/", "somewhere", "me")
-    label = log_label(home / ".orch" / "x.log", {"HOME": str(home)})
-    assert label == "~/.orch/x.log"
+    label = log_label(home / ".rota" / "x.log", {"HOME": str(home)})
+    assert label == "~/.rota/x.log"
 
 
 @pytest.mark.parametrize("environ", [{}, {"HOME": "/other"}])
@@ -1356,7 +1356,7 @@ def test_runs_ending_together_keep_the_state_consistent(
 # Conventions
 
 
-def test_module_uses_only_the_standard_library_and_orch() -> None:
+def test_module_uses_only_the_standard_library_and_rota() -> None:
     tree = ast.parse(Path(runner.__file__).read_text(encoding="utf-8"))
     imported: set[str] = set()
     for node in ast.walk(tree):
@@ -1367,7 +1367,7 @@ def test_module_uses_only_the_standard_library_and_orch() -> None:
             imported.add(node.module.split(".")[0])
         elif isinstance(node, ast.Constant) and node.value == "git":
             pytest.fail("runner.py must not name the git command")
-    assert imported - {"orch"} <= sys.stdlib_module_names
+    assert imported - {"rota"} <= sys.stdlib_module_names
 
 
 # on_started
@@ -1595,7 +1595,7 @@ def test_an_abort_request_wins_over_a_signal_and_a_report(
     thread, outcome = start_run(tmp_path, repo, paths, home, "report_then_hang")
     row = wait_for_pid(conn)
     deadline = time.monotonic() + 10
-    while not (worktree / ".orch-result.json").exists():
+    while not (worktree / ".rota-result.json").exists():
         assert time.monotonic() < deadline
         time.sleep(0.05)
     assert row.run_id is not None
@@ -1642,7 +1642,7 @@ def end_run_as_kill_would(conn: sqlite3.Connection, run_id: int) -> None:
             failure_reason=FailureReason.ABORTED,
         )
         store.transition(
-            conn, TASK, TaskState.RUNNING, TaskState.JUDGING, actor="orch", note="kill"
+            conn, TASK, TaskState.RUNNING, TaskState.JUDGING, actor="rota", note="kill"
         )
 
 
@@ -1715,18 +1715,18 @@ def test_a_run_without_the_hub_files_does_not_start(
     hub: str,
 ) -> None:
     environ = make_env(home, "success")
-    del environ["ORCH_FAKE_AGENTS"]
+    del environ["ROTA_FAKE_AGENTS"]
     if hub == "unset":
-        del environ["ORCH_HUB"]
+        del environ["ROTA_HUB"]
     elif hub == "relative":
-        environ["ORCH_HUB"] = "hub"
+        environ["ROTA_HUB"] = "hub"
     else:
         root = tmp_path / "bare-hub"
         root.mkdir()
         if hub == "rules-only":
             (root / "config").mkdir()
             (root / "config" / "subagent.md").write_text("rules\n", encoding="utf-8")
-        environ["ORCH_HUB"] = str(root)
+        environ["ROTA_HUB"] = str(root)
     with pytest.raises(RunError):
         run_task(
             conn,
@@ -1767,7 +1767,7 @@ def test_a_fake_run_sends_the_hub_rules_to_the_agent(
     assert captured["prompt"].endswith(rules + "\nResult schema:\n" + schema)
 
 
-# Lane B under the orch profile behind the allowlist proxy (m-codex-lane-sandbox)
+# Lane B under the rota profile behind the allowlist proxy (m-codex-lane-sandbox)
 
 PROXY_START_SUMMARY = "프록시를 시작하지 못해 Codex를 실행하지 않았습니다."
 PROXY_STOP_SUMMARY = "프록시가 실행 중에 멈춰 Codex 실행을 중단했습니다."
@@ -1781,8 +1781,8 @@ def proxy_log_of(paths: TargetPaths, n: int = 1) -> Path:
 @pytest.mark.parametrize(
     "extra",
     [
-        {"ORCH_FAKE_PROXY": "fail"},
-        {"ORCH_FAKE_PROXY": "unknown-mode"},
+        {"ROTA_FAKE_PROXY": "fail"},
+        {"ROTA_FAKE_PROXY": "unknown-mode"},
     ],
 )
 def test_a_proxy_that_cannot_start_closes_the_run_without_codex(
@@ -1801,7 +1801,7 @@ def test_a_proxy_that_cannot_start_closes_the_run_without_codex(
         paths,
         home,
         "env_values",
-        ORCH_FAKE_ENV_FILE=str(marker),
+        ROTA_FAKE_ENV_FILE=str(marker),
         **extra,
     )
     assert result.status is Outcome.FAILED
@@ -1823,7 +1823,7 @@ def test_a_proxy_that_stops_during_the_run_stops_codex(
     worktree: Path,
 ) -> None:
     began = time.monotonic()
-    result = run(conn, repo, paths, home, "timeout", ORCH_FAKE_PROXY="die")
+    result = run(conn, repo, paths, home, "timeout", ROTA_FAKE_PROXY="die")
     assert time.monotonic() - began < 30
     assert result.status is Outcome.FAILED
     assert result.failure_reason is FailureReason.ABORTED
@@ -1846,11 +1846,11 @@ def test_a_report_left_when_the_proxy_stops_is_rejected(
         paths,
         home,
         "report_then_hang",
-        ORCH_FAKE_PROXY="die",
-        ORCH_FAKE_READY=str(tmp_path / "ready"),
+        ROTA_FAKE_PROXY="die",
+        ROTA_FAKE_READY=str(tmp_path / "ready"),
     )
     assert result.summary == PROXY_STOP_SUMMARY
-    assert not (worktree / ".orch-result.json").exists()
+    assert not (worktree / ".rota-result.json").exists()
     assert runner.rejected_path(paths.logs / f"{TASK}.1.log").exists()
 
 
@@ -1861,7 +1861,7 @@ def test_a_done_report_without_command_events_is_not_done(
     home: Path,
     worktree: Path,
 ) -> None:
-    result = run(conn, repo, paths, home, "success", ORCH_FAKE_NO_COMMANDS="1")
+    result = run(conn, repo, paths, home, "success", ROTA_FAKE_NO_COMMANDS="1")
     assert result.status is Outcome.FAILED
     assert result.failure_reason is FailureReason.REPORT_MISSING
     assert result.summary == NO_COMMANDS_SUMMARY
@@ -1879,7 +1879,7 @@ def test_a_done_report_without_commands_skips_the_scope_check(
     home: Path,
     worktree: Path,
 ) -> None:
-    result = run(conn, repo, paths, home, "out_of_scope", ORCH_FAKE_NO_COMMANDS="1")
+    result = run(conn, repo, paths, home, "out_of_scope", ROTA_FAKE_NO_COMMANDS="1")
     assert result.failure_reason is FailureReason.REPORT_MISSING
     assert result.summary == NO_COMMANDS_SUMMARY
 
@@ -1891,7 +1891,7 @@ def test_a_partial_report_without_command_events_stays_partial(
     home: Path,
     worktree: Path,
 ) -> None:
-    result = run(conn, repo, paths, home, "partial", ORCH_FAKE_NO_COMMANDS="1")
+    result = run(conn, repo, paths, home, "partial", ROTA_FAKE_NO_COMMANDS="1")
     assert result.status is Outcome.PARTIAL
 
 
@@ -1917,7 +1917,7 @@ def test_lane_c_needs_no_command_events_or_proxy(
     tmp_path: Path,
 ) -> None:
     add_task(conn, repo, paths, tmp_path / "worktrees", lane=Lane.C)
-    result = run(conn, repo, paths, home, "success", ORCH_FAKE_PROXY="fail")
+    result = run(conn, repo, paths, home, "success", ROTA_FAKE_PROXY="fail")
     assert result.status is Outcome.DONE
     assert not proxy_log_of(paths).exists()
 
@@ -1931,7 +1931,7 @@ def test_codex_gets_the_proxy_variables_and_a_run_tmpdir_that_is_removed(
     tmp_path: Path,
 ) -> None:
     dump = tmp_path / "env.json"
-    result = run(conn, repo, paths, home, "env_values", ORCH_FAKE_ENV_FILE=str(dump))
+    result = run(conn, repo, paths, home, "env_values", ROTA_FAKE_ENV_FILE=str(dump))
     assert result.status is Outcome.DONE
     values = json.loads(dump.read_text(encoding="utf-8"))
     for name in (
@@ -1945,7 +1945,7 @@ def test_codex_gets_the_proxy_variables_and_a_run_tmpdir_that_is_removed(
         assert values[name] == "http://127.0.0.1:9"
     assert values["tmpdir_is_dir"] is True
     tmpdir = Path(values["TMPDIR"])
-    assert tmpdir.name.startswith("orch-codex-")
+    assert tmpdir.name.startswith("rota-codex-")
     assert tmpdir == tmpdir.resolve()
     assert not tmpdir.exists()
 
@@ -1984,7 +1984,7 @@ def test_a_denied_connection_is_noted_in_the_result(
     home: Path,
     worktree: Path,
 ) -> None:
-    environ = make_env(home, "slow_success", ORCH_FAKE_PROXY="deny")
+    environ = make_env(home, "slow_success", ROTA_FAKE_PROXY="deny")
     result = run_task(
         conn,
         TASK,
@@ -2014,7 +2014,7 @@ def test_the_denial_note_cuts_the_summary_to_the_limit(
     home: Path,
     worktree: Path,
 ) -> None:
-    environ = make_env(home, "slow_long_summary", ORCH_FAKE_PROXY="deny")
+    environ = make_env(home, "slow_long_summary", ROTA_FAKE_PROXY="deny")
     result = run_task(
         conn,
         TASK,
@@ -2038,7 +2038,7 @@ def test_the_denial_note_cuts_long_unresolved_items_to_the_limit(
     home: Path,
     worktree: Path,
 ) -> None:
-    environ = make_env(home, "slow_long_unresolved", ORCH_FAKE_PROXY="deny")
+    environ = make_env(home, "slow_long_unresolved", ROTA_FAKE_PROXY="deny")
     result = run_task(
         conn,
         TASK,
@@ -2070,8 +2070,8 @@ def test_a_denial_is_noted_on_a_failed_run_too(
         paths,
         home,
         "slow_success",
-        ORCH_FAKE_PROXY="deny",
-        ORCH_FAKE_NO_COMMANDS="1",
+        ROTA_FAKE_PROXY="deny",
+        ROTA_FAKE_NO_COMMANDS="1",
     )
     assert result.summary == NO_COMMANDS_SUMMARY
     assert len(result.unresolved) == 1
@@ -2108,7 +2108,7 @@ def test_a_lane_b_run_without_valid_proxy_hosts_does_not_start(
             '[codex]\nproxy_hosts = ["1.2.3.4"]\n', encoding="utf-8"
         )
     with pytest.raises(RunError):
-        run(conn, repo, paths, home, "success", ORCH_HUB=str(root))
+        run(conn, repo, paths, home, "success", ROTA_HUB=str(root))
     assert task_of(conn).state is TaskState.RESERVED
     assert latest_run(conn, TASK) is None
 
@@ -2127,7 +2127,7 @@ def test_the_run_tmpdir_is_removed_when_the_proxy_fails(
     root = tmp_path / "run-tmp"
     root.mkdir()
     monkeypatch.setattr(tempfile, "tempdir", str(root))
-    result = run(conn, repo, paths, home, "timeout", ORCH_FAKE_PROXY=mode)
+    result = run(conn, repo, paths, home, "timeout", ROTA_FAKE_PROXY=mode)
     assert result.failure_reason is FailureReason.ABORTED
     assert list(root.iterdir()) == []
 

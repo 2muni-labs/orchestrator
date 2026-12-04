@@ -5,9 +5,9 @@ from pathlib import Path
 
 import pytest
 
-from orch import show, store
-from orch.config import TargetPaths, ensure_target
-from orch.models import (
+from rota import show, store
+from rota.config import TargetPaths, ensure_target
+from rota.models import (
     Effort,
     FailureReason,
     Gate,

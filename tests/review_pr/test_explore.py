@@ -12,9 +12,9 @@ from pathlib import Path
 
 import pytest
 
-from orch import review
-from orch.config import Limits, TargetPaths
-from orch.explore import (
+from rota import review
+from rota.config import Limits, TargetPaths
+from rota.explore import (
     EXPLORE_TIMEOUT_SEC,
     QUESTION_LIMIT_BYTES,
     ExploreError,
@@ -116,7 +116,7 @@ def saved_run(repo, paths, home, tmp_path, value: object, **extra) -> ExploreRun
         paths,
         home,
         "explore_answer",
-        ORCH_FAKE_ANSWER_FILE=str(answer_file(tmp_path, value)),
+        ROTA_FAKE_ANSWER_FILE=str(answer_file(tmp_path, value)),
         **extra,
     )
 
@@ -664,7 +664,7 @@ def test_the_agent_gets_the_sandboxed_command_and_the_prompt(
         paths,
         home,
         "review_args",
-        ORCH_FAKE_ARGS_FILE=str(args_file),
+        ROTA_FAKE_ARGS_FILE=str(args_file),
         GH_TOKEN="secret",
     )
     seen = json.loads(args_file.read_text(encoding="utf-8"))
@@ -724,7 +724,7 @@ def test_an_undecodable_answer_is_invalid(
 def test_an_answer_without_command_events_is_invalid(
     repo: Path, paths: TargetPaths, home: Path, tmp_path: Path
 ) -> None:
-    result = saved_run(repo, paths, home, tmp_path, answer(), ORCH_FAKE_NO_COMMANDS="1")
+    result = saved_run(repo, paths, home, tmp_path, answer(), ROTA_FAKE_NO_COMMANDS="1")
     assert result.outcome is ExploreOutcome.INVALID
     assert not result.answer_path.exists()
 
@@ -807,9 +807,9 @@ def test_the_proxy_runs_for_the_whole_run(
         paths,
         home,
         "explore_answer",
-        ORCH_FAKE_ANSWER_FILE=str(answer_file(tmp_path, answer())),
-        ORCH_FAKE_SLEEP="1",
-        ORCH_FAKE_PROXY=mode,
+        ROTA_FAKE_ANSWER_FILE=str(answer_file(tmp_path, answer())),
+        ROTA_FAKE_SLEEP="1",
+        ROTA_FAKE_PROXY=mode,
     )
     if mode == "die":
         assert result.outcome is ExploreOutcome.FAILED
@@ -824,7 +824,7 @@ def test_a_proxy_that_stops_ends_a_hanging_run_quickly(
     repo: Path, paths: TargetPaths, home: Path
 ) -> None:
     started = time.monotonic()
-    result = explore(repo, paths, home, "timeout", ORCH_FAKE_PROXY="die")
+    result = explore(repo, paths, home, "timeout", ROTA_FAKE_PROXY="die")
     assert time.monotonic() - started < 20
     assert result.outcome is ExploreOutcome.FAILED
 
@@ -838,8 +838,8 @@ def test_a_run_without_an_absolute_hub_fails_without_starting_codex(
         paths,
         home,
         "review_args",
-        ORCH_FAKE_ARGS_FILE=str(args_file),
-        ORCH_HUB="relative/hub",
+        ROTA_FAKE_ARGS_FILE=str(args_file),
+        ROTA_HUB="relative/hub",
     )
     assert (result.outcome, result.exit_code) == (ExploreOutcome.FAILED, None)
     assert not args_file.exists()
@@ -849,7 +849,7 @@ def test_the_run_tmpdir_is_removed(
     repo: Path, paths: TargetPaths, home: Path, tmp_path: Path
 ) -> None:
     env_file = tmp_path / "env.json"
-    explore(repo, paths, home, "review_env_values", ORCH_FAKE_ENV_FILE=str(env_file))
+    explore(repo, paths, home, "review_env_values", ROTA_FAKE_ENV_FILE=str(env_file))
     seen = json.loads(env_file.read_text(encoding="utf-8"))
     assert seen["tmpdir_is_dir"] is True
     assert not Path(seen["TMPDIR"]).exists()
@@ -866,8 +866,8 @@ def test_the_slot_is_held_while_codex_runs(
                 paths,
                 home,
                 "explore_answer",
-                ORCH_FAKE_ANSWER_FILE=str(answer_file(tmp_path, answer())),
-                ORCH_FAKE_SLEEP="3",
+                ROTA_FAKE_ANSWER_FILE=str(answer_file(tmp_path, answer())),
+                ROTA_FAKE_SLEEP="3",
             )
         )
     )
@@ -893,7 +893,7 @@ def test_a_busy_run_starts_nothing_and_writes_no_log(
     hold(paths, "b", held)
     args_file = tmp_path / "args.json"
     result = explore(
-        repo, paths, home, "review_args", ORCH_FAKE_ARGS_FILE=str(args_file)
+        repo, paths, home, "review_args", ROTA_FAKE_ARGS_FILE=str(args_file)
     )
     assert result == ExploreRun(
         explore_id=EID,
@@ -945,8 +945,8 @@ def test_a_proxy_that_cannot_start_fails_without_starting_codex(
         paths,
         home,
         "review_args",
-        ORCH_FAKE_ARGS_FILE=str(args_file),
-        ORCH_FAKE_PROXY="broken",
+        ROTA_FAKE_ARGS_FILE=str(args_file),
+        ROTA_FAKE_PROXY="broken",
     )
     assert (result.outcome, result.exit_code) == (ExploreOutcome.FAILED, None)
     assert not args_file.exists()
@@ -1042,7 +1042,7 @@ def test_a_slot_error_refuses_the_run_before_any_log(
                 home,
                 "review_args",
                 question=question,
-                ORCH_FAKE_ARGS_FILE=str(args_file),
+                ROTA_FAKE_ARGS_FILE=str(args_file),
             )
     finally:
         lock.chmod(0o600)

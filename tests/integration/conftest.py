@@ -1,6 +1,6 @@
-"""A sandbox for integration tests: a real orch process with no way to the network.
+"""A sandbox for integration tests: a real rota process with no way to the network.
 
-Every test runs the installed orch command as a separate process, against a bare
+Every test runs the installed rota command as a separate process, against a bare
 repository on disk and a fake gh. The sandbox refuses to start unless it is isolated,
 and it checks for leaked tokens and personal paths when each test ends.
 """
@@ -106,7 +106,7 @@ def require_isolation(
 
 @dataclass(frozen=True, slots=True)
 class Result:
-    """How one orch process ended. data is None for human output."""
+    """How one rota process ended. data is None for human output."""
 
     code: int
     stdout: str
@@ -120,15 +120,15 @@ class Sandbox:
     def __init__(self, root: Path) -> None:
         self.root = root
         self.home = root / "home"
-        self.orch_home = self.home / "orch-runtime"
+        self.rota_home = self.home / "rota-runtime"
         self.hub = root / "hub"
         self.bare = root / "remote.git"
         self.clone = self.home / TARGET
         self.gh_dir = root / "fake-gh-state"
         self.drafts = root / "drafts"
-        self.orch_command = Path(sys.executable).parent / "orch"
-        if not self.orch_command.exists():
-            pytest.fail(f"orch is not installed: {self.orch_command}", pytrace=False)
+        self.rota_command = Path(sys.executable).parent / "rota"
+        if not self.rota_command.exists():
+            pytest.fail(f"rota is not installed: {self.rota_command}", pytrace=False)
         git_command = shutil.which("git")
         if git_command is None:
             pytest.fail("git is not on PATH", pytrace=False)
@@ -137,13 +137,13 @@ class Sandbox:
             "HOME": str(self.home),
             "TMPDIR": str(root),
             "LANG": "en_US.UTF-8",
-            "ORCH_HOME": str(self.orch_home),
-            "ORCH_HUB": str(self.hub),
-            "ORCH_FAKE_AGENTS": "1",
-            "ORCH_FAKE_SCENARIO": "success",
-            "ORCH_FAKE_PYTHON": sys.executable,
-            "ORCH_FAKE_GH_DIR": str(self.gh_dir),
-            "ORCH_FAKE_SANDBOX_EXEC": str(FAKE_SANDBOX_EXEC),
+            "ROTA_HOME": str(self.rota_home),
+            "ROTA_HUB": str(self.hub),
+            "ROTA_FAKE_AGENTS": "1",
+            "ROTA_FAKE_SCENARIO": "success",
+            "ROTA_FAKE_PYTHON": sys.executable,
+            "ROTA_FAKE_GH_DIR": str(self.gh_dir),
+            "ROTA_FAKE_SANDBOX_EXEC": str(FAKE_SANDBOX_EXEC),
             "CODEX_HOME": str(self.home / ".codex"),
             "GIT_CONFIG_NOSYSTEM": "1",
             "GIT_CONFIG_GLOBAL": str(self.home / ".gitconfig"),
@@ -170,7 +170,7 @@ class Sandbox:
             "[init]\n\tdefaultBranch = main\n",
             encoding="utf-8",
         )
-        script = self.orch_home / "bin" / "ghapp-token.sh"
+        script = self.rota_home / "bin" / "ghapp-token.sh"
         script.parent.mkdir(parents=True)
         script.write_text(f"#!/bin/sh\nprintf '%s\\n' '{TOKEN}'\n", encoding="utf-8")
         script.chmod(script.stat().st_mode | stat.S_IXUSR)
@@ -220,7 +220,7 @@ class Sandbox:
             text=True,
         ).stdout.strip()
 
-    def orch(
+    def rota(
         self,
         *args: str,
         stdin: str = "",
@@ -228,16 +228,16 @@ class Sandbox:
         unset: Iterable[str] = (),
         unchecked: bool = False,
     ) -> Result:
-        """Run orch as a process and hold it to the output contract."""
+        """Run rota as a process and hold it to the output contract."""
         variables = {**self.env, **(env or {})}
-        check_call(Path(variables["ORCH_HOME"]) / "state.db", args, unchecked=unchecked)
+        check_call(Path(variables["ROTA_HOME"]) / "state.db", args, unchecked=unchecked)
         for name in unset:
             variables.pop(name, None)
         problems = environment_problems(variables, FAKE_GH)
         if problems:
-            pytest.fail("orch call is not isolated:\n" + "\n".join(problems))
+            pytest.fail("rota call is not isolated:\n" + "\n".join(problems))
         done = subprocess.run(
-            [str(self.orch_command), *args],
+            [str(self.rota_command), *args],
             env=variables,
             input=stdin,
             capture_output=True,
@@ -253,8 +253,8 @@ class Sandbox:
         return Result(done.returncode, done.stdout, done.stderr, data)
 
     def ok(self, *args: str, **options: object) -> dict:
-        """Run an orch command that must succeed."""
-        result = self.orch(*args, **options)
+        """Run an rota command that must succeed."""
+        result = self.rota(*args, **options)
         assert result.code == 0, result
         assert result.data is not None and result.data["ok"] is True, result
         return result.data
@@ -269,7 +269,7 @@ class Sandbox:
         return self.status(task_id)["state"]
 
     def query(self, sql: str, *values: object) -> list[sqlite3.Row]:
-        conn = sqlite3.connect(self.orch_home / "state.db")
+        conn = sqlite3.connect(self.rota_home / "state.db")
         conn.row_factory = sqlite3.Row
         try:
             return conn.execute(sql, values).fetchall()
@@ -465,7 +465,7 @@ class Sandbox:
         assert data["state"] == "reviewing", data
         return worktree
 
-    def orch_review(
+    def rota_review(
         self, task_id: str, findings: Iterable[tuple[str, str]], triage: str | None
     ) -> Result:
         """Act as the fake reviewer: findings are (severity, path) pairs."""
@@ -483,13 +483,13 @@ class Sandbox:
         args = ["review", "save", task_id]
         if triage is not None:
             args.extend(("--triage", triage))
-        return self.orch(*args, stdin=json.dumps(review))
+        return self.rota(*args, stdin=json.dumps(review))
 
     def save_review(
         self, task_id: str, findings: Iterable[tuple[str, str]] = ()
     ) -> Result:
         """Save a review without a triage."""
-        return self.orch_review(task_id, findings, None)
+        return self.rota_review(task_id, findings, None)
 
     def ready(self, task_id: str, **spec: object) -> Path:
         worktree = self.reviewing(task_id, **spec)
@@ -509,7 +509,7 @@ class Sandbox:
         """Return where the token or a personal path has reached."""
         found = []
         token = TOKEN.encode()
-        script = self.orch_home / "bin" / "ghapp-token.sh"
+        script = self.rota_home / "bin" / "ghapp-token.sh"
         for path in self.root.rglob("*"):
             if path == script or path.is_symlink() or not path.is_file():
                 continue

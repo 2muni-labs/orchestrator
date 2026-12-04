@@ -18,8 +18,8 @@ from pathlib import Path
 
 import pytest
 
-from orch import proxy
-from orch.proxy import (
+from rota import proxy
+from rota.proxy import (
     ACCEPT_POLL_SEC,
     ALLOWED_PORT,
     FIELD_LIMIT,
@@ -1017,7 +1017,7 @@ def test_busy_connections_start_no_worker_thread(
         assert read_to_eof(busy) == deny_response("503 Service Unavailable")
     assert wait_until(lambda: len(p.events()) == 6)
     assert [e.reason for e in p.denials()] == ["busy"] * 5
-    assert names.count("orch-proxy-connection") == 1
+    assert names.count("rota-proxy-connection") == 1
 
 
 def test_busy_connections_are_not_tracked_or_counted(h: Harness) -> None:

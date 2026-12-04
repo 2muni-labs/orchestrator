@@ -7,9 +7,9 @@ from pathlib import Path
 
 import pytest
 
-from orch import gate, sandbox
-from orch.gate import GateError, SandboxRunReport, run_sandboxed
-from orch.gitops import create_worktree
+from rota import gate, sandbox
+from rota.gate import GateError, SandboxRunReport, run_sandboxed
+from rota.gitops import create_worktree
 
 SECRET = "contents-that-must-not-leak"
 

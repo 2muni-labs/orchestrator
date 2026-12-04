@@ -19,9 +19,9 @@ from pathlib import Path
 
 import pytest
 
-from orch import latest
-from orch.latest import AgentLatest, LatestError, LatestRecord
-from orch.models import CheckLevel
+from rota import latest
+from rota.latest import AgentLatest, LatestError, LatestRecord
+from rota.models import CheckLevel
 
 NOW = datetime(2026, 11, 24, 12, 0, tzinfo=UTC)
 CLAUDE_URL = "https://downloads.example/claude-code-releases/latest"
@@ -44,7 +44,7 @@ def write_pins(hub: Path, text: str = PINS) -> Path:
     return hub
 
 
-def write_agents(orch_home: Path, claude: str | None, codex: str | None) -> None:
+def write_agents(rota_home: Path, claude: str | None, codex: str | None) -> None:
     agents: dict[str, object] = {}
     for name, version in (("claude", claude), ("codex", codex)):
         if version is None:
@@ -60,8 +60,8 @@ def write_agents(orch_home: Path, claude: str | None, codex: str | None) -> None
             "previous": None,
             "candidate": None,
         }
-    orch_home.mkdir(parents=True, exist_ok=True)
-    (orch_home / "agents.json").write_text(
+    rota_home.mkdir(parents=True, exist_ok=True)
+    (rota_home / "agents.json").write_text(
         json.dumps({"format": 1, "agents": agents}), encoding="utf-8"
     )
 
@@ -106,8 +106,8 @@ def record(
 
 
 @pytest.fixture
-def orch_home(tmp_path: Path) -> Path:
-    path = tmp_path / "orch"
+def rota_home(tmp_path: Path) -> Path:
+    path = tmp_path / "rota"
     path.mkdir()
     return path
 
@@ -127,8 +127,8 @@ def test_constants_follow_the_design() -> None:
     assert latest.LATEST_FORMAT == 1
 
 
-def test_the_record_lives_in_the_orch_home(orch_home: Path) -> None:
-    assert latest.latest_path(orch_home) == orch_home / "latest.json"
+def test_the_record_lives_in_the_rota_home(rota_home: Path) -> None:
+    assert latest.latest_path(rota_home) == rota_home / "latest.json"
 
 
 # load_urls
@@ -219,8 +219,8 @@ def test_versions_compare_numerically(a: str, b: str, expected: int) -> None:
 # read_record and write_record
 
 
-def test_a_written_record_reads_back(orch_home: Path) -> None:
-    path = latest.latest_path(orch_home)
+def test_a_written_record_reads_back(rota_home: Path) -> None:
+    path = latest.latest_path(rota_home)
     value = record(NOW, codex=AgentLatest(None, "fetch"))
     latest.write_record(path, value)
     assert latest.read_record(path) == value
@@ -232,23 +232,23 @@ def test_a_written_record_reads_back(orch_home: Path) -> None:
             "codex": {"latest": None, "error": "fetch"},
         },
     }
-    assert [p.name for p in orch_home.iterdir()] == ["latest.json"]
+    assert [p.name for p in rota_home.iterdir()] == ["latest.json"]
 
 
 def test_a_failed_write_leaves_no_temporary_file(
-    orch_home: Path, monkeypatch: pytest.MonkeyPatch
+    rota_home: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     def broken(src: object, dst: object) -> None:
         raise OSError("replace failed")
 
     monkeypatch.setattr("os.replace", broken)
     with pytest.raises(OSError):
-        latest.write_record(latest.latest_path(orch_home), record(NOW))
-    assert list(orch_home.iterdir()) == []
+        latest.write_record(latest.latest_path(rota_home), record(NOW))
+    assert list(rota_home.iterdir()) == []
 
 
-def test_a_missing_record_reads_as_none(orch_home: Path) -> None:
-    assert latest.read_record(latest.latest_path(orch_home)) is None
+def test_a_missing_record_reads_as_none(rota_home: Path) -> None:
+    assert latest.read_record(latest.latest_path(rota_home)) is None
 
 
 GOOD = {
@@ -302,15 +302,15 @@ GOOD = {
         "bad-version",
     ],
 )
-def test_a_malformed_record_reads_as_none(orch_home: Path, value: object) -> None:
-    path = latest.latest_path(orch_home)
+def test_a_malformed_record_reads_as_none(rota_home: Path, value: object) -> None:
+    path = latest.latest_path(rota_home)
     text = value if isinstance(value, str) else json.dumps(value)
     path.write_text(text, encoding="utf-8")
     assert latest.read_record(path) is None
 
 
-def test_the_good_sample_reads(orch_home: Path) -> None:
-    path = latest.latest_path(orch_home)
+def test_the_good_sample_reads(rota_home: Path) -> None:
+    path = latest.latest_path(rota_home)
     path.write_text(json.dumps(GOOD), encoding="utf-8")
     assert latest.read_record(path) == record(NOW, codex=AgentLatest(None, "http"))
 
@@ -318,23 +318,23 @@ def test_the_good_sample_reads(orch_home: Path) -> None:
 # refresh
 
 
-def test_a_missing_record_is_fetched_and_written(orch_home: Path, hub: Path) -> None:
+def test_a_missing_record_is_fetched_and_written(rota_home: Path, hub: Path) -> None:
     fetch = healthy()
-    value = latest.refresh(orch_home=orch_home, hub=hub, now=NOW, fetch=fetch)
+    value = latest.refresh(rota_home=rota_home, hub=hub, now=NOW, fetch=fetch)
     assert value == record(NOW)
     assert fetch.calls == [(CLAUDE_URL, 10), (CODEX_URL, 10)]
-    assert latest.read_record(latest.latest_path(orch_home)) == value
+    assert latest.read_record(latest.latest_path(rota_home)) == value
 
 
 @pytest.mark.parametrize("age", [timedelta(0), timedelta(hours=23, minutes=59)])
 def test_a_fresh_record_is_used_without_pins_or_fetch(
-    orch_home: Path, tmp_path: Path, age: timedelta
+    rota_home: Path, tmp_path: Path, age: timedelta
 ) -> None:
     stored = record(NOW - age, claude=AgentLatest("2.1.320", None))
-    latest.write_record(latest.latest_path(orch_home), stored)
+    latest.write_record(latest.latest_path(rota_home), stored)
     fetch = healthy()
     no_hub = tmp_path / "no-hub"
-    value = latest.refresh(orch_home=orch_home, hub=no_hub, now=NOW, fetch=fetch)
+    value = latest.refresh(rota_home=rota_home, hub=no_hub, now=NOW, fetch=fetch)
     assert value == stored
     assert fetch.calls == []
 
@@ -345,40 +345,40 @@ def test_a_fresh_record_is_used_without_pins_or_fetch(
     ids=["one-day", "three-days", "future"],
 )
 def test_an_old_or_future_record_is_fetched_again(
-    orch_home: Path, hub: Path, checked_at: datetime
+    rota_home: Path, hub: Path, checked_at: datetime
 ) -> None:
     latest.write_record(
-        latest.latest_path(orch_home), record(checked_at, AgentLatest("1.0.0", None))
+        latest.latest_path(rota_home), record(checked_at, AgentLatest("1.0.0", None))
     )
     fetch = healthy()
-    value = latest.refresh(orch_home=orch_home, hub=hub, now=NOW, fetch=fetch)
+    value = latest.refresh(rota_home=rota_home, hub=hub, now=NOW, fetch=fetch)
     assert value == record(NOW)
     assert len(fetch.calls) == 2
 
 
-def test_a_malformed_record_is_fetched_again(orch_home: Path, hub: Path) -> None:
-    latest.latest_path(orch_home).write_text("{", encoding="utf-8")
+def test_a_malformed_record_is_fetched_again(rota_home: Path, hub: Path) -> None:
+    latest.latest_path(rota_home).write_text("{", encoding="utf-8")
     fetch = healthy()
-    assert latest.refresh(orch_home=orch_home, hub=hub, now=NOW, fetch=fetch) == record(
+    assert latest.refresh(rota_home=rota_home, hub=hub, now=NOW, fetch=fetch) == record(
         NOW
     )
 
 
 def test_failures_are_recorded_so_the_next_fetch_waits_a_day(
-    orch_home: Path, hub: Path
+    rota_home: Path, hub: Path
 ) -> None:
     fetch = FakeFetch({CLAUDE_URL: OSError("offline"), CODEX_URL: (503, b"")})
-    value = latest.refresh(orch_home=orch_home, hub=hub, now=NOW, fetch=fetch)
+    value = latest.refresh(rota_home=rota_home, hub=hub, now=NOW, fetch=fetch)
     assert value == record(NOW, AgentLatest(None, "fetch"), AgentLatest(None, "http"))
     later = NOW + timedelta(minutes=10)
-    again = latest.refresh(orch_home=orch_home, hub=hub, now=later, fetch=fetch)
+    again = latest.refresh(rota_home=rota_home, hub=hub, now=later, fetch=fetch)
     assert again == value
     assert len(fetch.calls) == 2
 
 
-def test_any_fetch_exception_is_a_fetch_error(orch_home: Path, hub: Path) -> None:
+def test_any_fetch_exception_is_a_fetch_error(rota_home: Path, hub: Path) -> None:
     fetch = FakeFetch({CLAUDE_URL: ValueError("odd"), CODEX_URL: TimeoutError()})
-    value = latest.refresh(orch_home=orch_home, hub=hub, now=NOW, fetch=fetch)
+    value = latest.refresh(rota_home=rota_home, hub=hub, now=NOW, fetch=fetch)
     assert value.agents == {
         "claude": AgentLatest(None, "fetch"),
         "codex": AgentLatest(None, "fetch"),
@@ -386,57 +386,57 @@ def test_any_fetch_exception_is_a_fetch_error(orch_home: Path, hub: Path) -> Non
 
 
 def test_unreadable_pins_raise_when_a_fetch_is_due(
-    orch_home: Path, tmp_path: Path
+    rota_home: Path, tmp_path: Path
 ) -> None:
     fetch = healthy()
     with pytest.raises(LatestError):
-        latest.refresh(orch_home=orch_home, hub=tmp_path / "none", now=NOW, fetch=fetch)
+        latest.refresh(rota_home=rota_home, hub=tmp_path / "none", now=NOW, fetch=fetch)
     assert fetch.calls == []
-    assert not latest.latest_path(orch_home).exists()
+    assert not latest.latest_path(rota_home).exists()
 
 
 # current_versions
 
 
-def test_current_versions_come_from_agents_json(orch_home: Path) -> None:
-    write_agents(orch_home, "2.1.319", "0.171.0")
-    assert latest.current_versions(orch_home) == {
+def test_current_versions_come_from_agents_json(rota_home: Path) -> None:
+    write_agents(rota_home, "2.1.319", "0.171.0")
+    assert latest.current_versions(rota_home) == {
         "claude": "2.1.319",
         "codex": "0.171.0",
     }
 
 
-def test_a_missing_agent_has_no_current_version(orch_home: Path) -> None:
-    write_agents(orch_home, "2.1.319", None)
-    assert latest.current_versions(orch_home) == {"claude": "2.1.319", "codex": None}
+def test_a_missing_agent_has_no_current_version(rota_home: Path) -> None:
+    write_agents(rota_home, "2.1.319", None)
+    assert latest.current_versions(rota_home) == {"claude": "2.1.319", "codex": None}
 
 
 @pytest.mark.parametrize("text", [None, "{", '{"format": 9, "agents": {}}'])
 def test_an_unreadable_agents_state_has_no_current_versions(
-    orch_home: Path, text: str | None
+    rota_home: Path, text: str | None
 ) -> None:
     if text is not None:
-        (orch_home / "agents.json").write_text(text, encoding="utf-8")
-    assert latest.current_versions(orch_home) == {"claude": None, "codex": None}
+        (rota_home / "agents.json").write_text(text, encoding="utf-8")
+    assert latest.current_versions(rota_home) == {"claude": None, "codex": None}
 
 
 # check
 
 
 def judge(
-    orch_home: Path, hub: Path, fetch: FakeFetch
+    rota_home: Path, hub: Path, fetch: FakeFetch
 ) -> tuple[CheckLevel, str | None]:
-    return latest.check(orch_home=orch_home, hub=hub, now=NOW, fetch=fetch)
+    return latest.check(rota_home=rota_home, hub=hub, now=NOW, fetch=fetch)
 
 
-def test_up_to_date_agents_are_ok(orch_home: Path, hub: Path) -> None:
-    write_agents(orch_home, "2.1.330", "0.171.0")
-    assert judge(orch_home, hub, healthy()) == (CheckLevel.OK, None)
+def test_up_to_date_agents_are_ok(rota_home: Path, hub: Path) -> None:
+    write_agents(rota_home, "2.1.330", "0.171.0")
+    assert judge(rota_home, hub, healthy()) == (CheckLevel.OK, None)
 
 
-def test_a_current_newer_than_latest_is_ok(orch_home: Path, hub: Path) -> None:
-    write_agents(orch_home, "2.1.331", "0.172.0")
-    assert judge(orch_home, hub, healthy()) == (CheckLevel.OK, None)
+def test_a_current_newer_than_latest_is_ok(rota_home: Path, hub: Path) -> None:
+    write_agents(rota_home, "2.1.331", "0.172.0")
+    assert judge(rota_home, hub, healthy()) == (CheckLevel.OK, None)
 
 
 @pytest.mark.parametrize(
@@ -448,52 +448,52 @@ def test_a_current_newer_than_latest_is_ok(orch_home: Path, hub: Path) -> None:
     ],
 )
 def test_an_agent_behind_latest_warns(
-    orch_home: Path, hub: Path, claude: str, codex: str, detail: str
+    rota_home: Path, hub: Path, claude: str, codex: str, detail: str
 ) -> None:
-    write_agents(orch_home, claude, codex)
-    assert judge(orch_home, hub, healthy()) == (CheckLevel.WARN, detail)
+    write_agents(rota_home, claude, codex)
+    assert judge(rota_home, hub, healthy()) == (CheckLevel.WARN, detail)
 
 
 def test_unknown_latest_and_no_record_are_ok_with_detail(
-    orch_home: Path, hub: Path
+    rota_home: Path, hub: Path
 ) -> None:
-    write_agents(orch_home, None, "0.171.0")
+    write_agents(rota_home, None, "0.171.0")
     fetch = FakeFetch({CLAUDE_URL: (200, b"2.1.330"), CODEX_URL: OSError("offline")})
-    assert judge(orch_home, hub, fetch) == (
+    assert judge(rota_home, hub, fetch) == (
         CheckLevel.OK,
         "claude=no_record,codex=unknown",
     )
 
 
-def test_behind_with_an_unknown_other_still_warns(orch_home: Path, hub: Path) -> None:
-    write_agents(orch_home, "2.1.319", "0.171.0")
+def test_behind_with_an_unknown_other_still_warns(rota_home: Path, hub: Path) -> None:
+    write_agents(rota_home, "2.1.319", "0.171.0")
     fetch = FakeFetch({CLAUDE_URL: (200, b"2.1.330"), CODEX_URL: (404, b"")})
-    assert judge(orch_home, hub, fetch) == (
+    assert judge(rota_home, hub, fetch) == (
         CheckLevel.WARN,
         "claude=behind,codex=unknown",
     )
 
 
-def test_the_detail_holds_no_version_strings(orch_home: Path, hub: Path) -> None:
-    write_agents(orch_home, "2.1.319", "0.160.0")
-    _, detail = judge(orch_home, hub, healthy())
+def test_the_detail_holds_no_version_strings(rota_home: Path, hub: Path) -> None:
+    write_agents(rota_home, "2.1.319", "0.160.0")
+    _, detail = judge(rota_home, hub, healthy())
     assert detail is not None
     assert not any(char.isdigit() for char in detail)
 
 
-def test_check_raises_when_pins_cannot_be_read(orch_home: Path, tmp_path: Path) -> None:
+def test_check_raises_when_pins_cannot_be_read(rota_home: Path, tmp_path: Path) -> None:
     with pytest.raises(LatestError):
-        judge(orch_home, tmp_path / "none", healthy())
+        judge(rota_home, tmp_path / "none", healthy())
 
 
-def test_check_uses_the_stored_record_within_a_day(orch_home: Path, hub: Path) -> None:
-    write_agents(orch_home, "2.1.319", "0.171.0")
+def test_check_uses_the_stored_record_within_a_day(rota_home: Path, hub: Path) -> None:
+    write_agents(rota_home, "2.1.319", "0.171.0")
     latest.write_record(
-        latest.latest_path(orch_home),
+        latest.latest_path(rota_home),
         record(NOW - timedelta(hours=1), AgentLatest("2.1.319", None)),
     )
     fetch = healthy()
-    assert judge(orch_home, hub, fetch) == (CheckLevel.OK, None)
+    assert judge(rota_home, hub, fetch) == (CheckLevel.OK, None)
     assert fetch.calls == []
 
 
@@ -609,12 +609,12 @@ def test_a_redirect_to_https_is_followed(newurl: str) -> None:
 
 
 def test_a_refused_redirect_is_recorded_as_a_fetch_error(
-    orch_home: Path, hub: Path, monkeypatch: pytest.MonkeyPatch
+    rota_home: Path, hub: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     opener, _ = use_opener(
         monkeypatch, urllib.error.URLError("redirect to a non-https URL")
     )
-    result = latest.refresh(orch_home=orch_home, hub=hub, now=NOW)
+    result = latest.refresh(rota_home=rota_home, hub=hub, now=NOW)
     assert result.agents["claude"] == AgentLatest(None, "fetch")
     assert result.agents["codex"] == AgentLatest(None, "fetch")
     assert [url for url, _ in opener.opened] == [CLAUDE_URL, CODEX_URL]
@@ -659,14 +659,14 @@ def test_a_slow_body_hits_the_total_time_limit(
 
 
 def test_a_slow_body_is_recorded_as_a_fetch_error(
-    orch_home: Path, hub: Path, monkeypatch: pytest.MonkeyPatch
+    rota_home: Path, hub: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     clock = iter(range(100000))
     monkeypatch.setattr(latest.time, "monotonic", lambda: float(next(clock)))
 
     response = FakeResponse(200, [b"2"] * 100)
     opener, _ = use_opener(monkeypatch, response)
-    result = latest.refresh(orch_home=orch_home, hub=hub, now=NOW)
+    result = latest.refresh(rota_home=rota_home, hub=hub, now=NOW)
     assert result.agents["claude"] == AgentLatest(None, "fetch")
     assert opener.opened[0] == (CLAUDE_URL, latest.FETCH_TIMEOUT_SEC)
     assert response.sizes, "the body must be read through the opener"
@@ -674,25 +674,25 @@ def test_a_slow_body_is_recorded_as_a_fetch_error(
 
 @pytest.mark.parametrize("version", ["2.1.x", "", "v2.1.330", "2", "2.1.330-beta"])
 def test_a_malformed_current_version_reads_as_no_record(
-    orch_home: Path, version: object
+    rota_home: Path, version: object
 ) -> None:
-    write_agents(orch_home, "2.1.330", "0.171.0")
-    path = orch_home / "agents.json"
+    write_agents(rota_home, "2.1.330", "0.171.0")
+    path = rota_home / "agents.json"
     state = json.loads(path.read_text(encoding="utf-8"))
     state["agents"]["claude"]["current"]["version"] = version
     path.write_text(json.dumps(state), encoding="utf-8")
-    assert latest.current_versions(orch_home) == {"claude": None, "codex": "0.171.0"}
+    assert latest.current_versions(rota_home) == {"claude": None, "codex": "0.171.0"}
 
 
 def test_a_malformed_current_version_does_not_fail_the_check(
-    orch_home: Path, hub: Path
+    rota_home: Path, hub: Path
 ) -> None:
-    write_agents(orch_home, "2.1.330", "0.160.0")
-    path = orch_home / "agents.json"
+    write_agents(rota_home, "2.1.330", "0.160.0")
+    path = rota_home / "agents.json"
     state = json.loads(path.read_text(encoding="utf-8"))
     state["agents"]["claude"]["current"]["version"] = "2.1.x"
     path.write_text(json.dumps(state), encoding="utf-8")
-    assert judge(orch_home, hub, healthy()) == (
+    assert judge(rota_home, hub, healthy()) == (
         CheckLevel.WARN,
         "claude=no_record,codex=behind",
     )
@@ -763,14 +763,14 @@ def test_a_hanging_open_hits_the_total_time_limit(
 
 
 def test_a_hanging_open_is_recorded_as_a_fetch_error(
-    orch_home: Path, hub: Path, monkeypatch: pytest.MonkeyPatch
+    rota_home: Path, hub: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     opener = BlockingOpener()
     monkeypatch.setattr(urllib.request, "build_opener", lambda *handlers: opener)
     monkeypatch.setattr(latest, "FETCH_TIMEOUT_SEC", 0.3)
     started = time.monotonic()
     try:
-        result = latest.refresh(orch_home=orch_home, hub=hub, now=NOW)
+        result = latest.refresh(rota_home=rota_home, hub=hub, now=NOW)
         elapsed = time.monotonic() - started
     finally:
         opener.release.set()

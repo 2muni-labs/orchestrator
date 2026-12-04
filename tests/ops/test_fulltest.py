@@ -1,4 +1,4 @@
-"""orch fulltest: the daily full test run on the default branch tip."""
+"""rota fulltest: the daily full test run on the default branch tip."""
 
 import fcntl
 import io
@@ -14,11 +14,11 @@ from pathlib import Path
 
 import pytest
 
-from orch import config, fulltest, gate, gitops, notify, sandbox, store
-from orch.cli import main
-from orch.config import Target, TargetPaths, target_paths
-from orch.fulltest import FulltestOutcome, FulltestReport, run_fulltest
-from orch.models import Grade, Lane, Task, TaskState
+from rota import config, fulltest, gate, gitops, notify, sandbox, store
+from rota.cli import main
+from rota.config import Target, TargetPaths, target_paths
+from rota.fulltest import FulltestOutcome, FulltestReport, run_fulltest
+from rota.models import Grade, Lane, Task, TaskState
 from transitions import check_call
 
 NAME = "sample"
@@ -88,7 +88,7 @@ def conn(tmp_path: Path) -> Iterator[sqlite3.Connection]:
 
 @pytest.fixture
 def paths(tmp_path: Path) -> TargetPaths:
-    return target_paths(tmp_path / "home" / ".orch", NAME)
+    return target_paths(tmp_path / "home" / ".rota", NAME)
 
 
 def make_target(repo: Path, name: str = NAME) -> Target:
@@ -539,19 +539,19 @@ def env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
         ]
     write(hub / "targets.toml", "\n".join(lines))
     assert sorted(config.load_targets(hub / "targets.toml")) == [ALPHA, BETA]
-    orch_home = home / "runtime"
-    write(config.config_path(orch_home), "[gate]\ntimeout_min = 7\n")
-    assert config.load_config(orch_home).gate_timeout_min == 7
+    rota_home = home / "runtime"
+    write(config.config_path(rota_home), "[gate]\ntimeout_min = 7\n")
+    assert config.load_config(rota_home).gate_timeout_min == 7
     monkeypatch.setenv("HOME", str(home))
-    monkeypatch.setenv("ORCH_HOME", str(orch_home))
-    monkeypatch.setenv("ORCH_HUB", str(hub))
-    for name in ("ORCH_TARGET", "GH_TOKEN", "GITHUB_TOKEN", "ORCH_FAKE_AGENTS"):
+    monkeypatch.setenv("ROTA_HOME", str(rota_home))
+    monkeypatch.setenv("ROTA_HUB", str(hub))
+    for name in ("ROTA_TARGET", "GH_TOKEN", "GITHUB_TOKEN", "ROTA_FAKE_AGENTS"):
         monkeypatch.delenv(name, raising=False)
-    return orch_home
+    return rota_home
 
 
 @pytest.fixture
-def orch(
+def rota(
     env: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> Call:
     def call(*args: str) -> tuple[int, dict[str, object]]:
@@ -627,15 +627,15 @@ def plain(value: FulltestReport) -> dict[str, object]:
     return json.loads(json.dumps(asdict(value)))
 
 
-def test_cli_runs_one_target_from_orch_target(
-    orch: Call,
+def test_cli_runs_one_target_from_rota_target(
+    rota: Call,
     env: Path,
     fake_run: FakeRun,
     fake_send: FakeSend,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setenv("ORCH_TARGET", ALPHA)
-    code, data = orch("fulltest")
+    monkeypatch.setenv("ROTA_TARGET", ALPHA)
+    code, data = rota("fulltest")
     assert (code, data) == (
         0,
         {"ok": True, "results": [plain(report_for(ALPHA, FulltestOutcome.PASSED))]},
@@ -650,18 +650,18 @@ def test_cli_runs_one_target_from_orch_target(
 
 
 def test_cli_runs_one_target_from_the_option(
-    orch: Call, fake_run: FakeRun, fake_send: FakeSend
+    rota: Call, fake_run: FakeRun, fake_send: FakeSend
 ) -> None:
-    code, _ = orch("fulltest", "--target", BETA)
+    code, _ = rota("fulltest", "--target", BETA)
     assert code == 0
     assert [c["target"].name for c in fake_run.calls] == [BETA]  # type: ignore[attr-defined]
 
 
 def test_cli_all_runs_every_target_by_name(
-    orch: Call, fake_run: FakeRun, fake_send: FakeSend
+    rota: Call, fake_run: FakeRun, fake_send: FakeSend
 ) -> None:
     fake_run.outcomes[ALPHA] = FulltestOutcome.BUSY
-    code, data = orch("fulltest", "--all")
+    code, data = rota("fulltest", "--all")
     assert code == 0
     assert data["ok"] is True
     assert [c["target"].name for c in fake_run.calls] == [ALPHA, BETA]  # type: ignore[attr-defined]
@@ -682,14 +682,14 @@ def test_cli_all_runs_every_target_by_name(
     ],
 )
 def test_cli_notifies_and_exits_20_on_a_result_that_did_not_pass(
-    orch: Call,
+    rota: Call,
     env: Path,
     fake_run: FakeRun,
     fake_send: FakeSend,
     outcome: FulltestOutcome,
 ) -> None:
     fake_run.outcomes[BETA] = outcome
-    code, data = orch("fulltest", "--all")
+    code, data = rota("fulltest", "--all")
     assert code == 20
     assert data == {
         "ok": False,
@@ -703,16 +703,16 @@ def test_cli_notifies_and_exits_20_on_a_result_that_did_not_pass(
     [(event, kwargs)] = fake_send.calls
     assert event == "fulltest_failed"
     assert kwargs["target"] == BETA
-    assert kwargs["orch_home"] == env
+    assert kwargs["rota_home"] == env
     assert kwargs.get("task_id", "") == ""
 
 
 def test_cli_a_failed_notification_changes_nothing(
-    orch: Call, fake_run: FakeRun, fake_send: FakeSend
+    rota: Call, fake_run: FakeRun, fake_send: FakeSend
 ) -> None:
     fake_run.outcomes[ALPHA] = FulltestOutcome.FAILED
     fake_send.error = RuntimeError("network")
-    code, data = orch("fulltest", "--all")
+    code, data = rota("fulltest", "--all")
     assert code == 20
     assert data["error"] == "fulltest_failed"
     assert [r["outcome"] for r in data["results"]] == ["failed", "passed"]  # type: ignore[index]
@@ -720,10 +720,10 @@ def test_cli_a_failed_notification_changes_nothing(
 
 
 def test_cli_all_isolates_an_unexpected_error_per_target(
-    orch: Call, env: Path, fake_run: FakeRun, fake_send: FakeSend
+    rota: Call, env: Path, fake_run: FakeRun, fake_send: FakeSend
 ) -> None:
     fake_run.errors[ALPHA] = sqlite3.OperationalError("private detail")
-    code, data = orch("fulltest", "--all")
+    code, data = rota("fulltest", "--all")
     assert code == 20
     assert data == {
         "ok": False,
@@ -738,16 +738,16 @@ def test_cli_all_isolates_an_unexpected_error_per_target(
     [(event, kwargs)] = fake_send.calls
     assert event == "fulltest_failed"
     assert kwargs["target"] == ALPHA
-    assert kwargs["orch_home"] == env
+    assert kwargs["rota_home"] == env
     assert "private" not in json.dumps(data)
 
 
 def test_cli_all_notifies_every_target_that_raised(
-    orch: Call, fake_run: FakeRun, fake_send: FakeSend
+    rota: Call, fake_run: FakeRun, fake_send: FakeSend
 ) -> None:
     fake_run.errors[ALPHA] = ValueError("x")
     fake_run.errors[BETA] = RuntimeError("y")
-    code, data = orch("fulltest", "--all")
+    code, data = rota("fulltest", "--all")
     assert code == 20
     assert data["results"] == [  # type: ignore[comparison-overlap]
         {"target": ALPHA, "outcome": "error", "detail": "ValueError"},
@@ -757,10 +757,10 @@ def test_cli_all_notifies_every_target_that_raised(
 
 
 def test_cli_one_target_still_raises_an_unexpected_error(
-    orch: Call, fake_run: FakeRun, fake_send: FakeSend
+    rota: Call, fake_run: FakeRun, fake_send: FakeSend
 ) -> None:
     fake_run.errors[BETA] = RuntimeError("private detail")
-    code, data = orch("fulltest", "--target", BETA)
+    code, data = rota("fulltest", "--target", BETA)
     assert code == 70
     assert data["ok"] is False and data["error"] == "internal"
     assert fake_send.calls == []
@@ -771,12 +771,12 @@ def test_cli_one_target_still_raises_an_unexpected_error(
     [
         (("fulltest",), {}),
         (("fulltest", "--all", "--target", ALPHA), {}),
-        (("fulltest", "--all"), {"ORCH_TARGET": ALPHA}),
+        (("fulltest", "--all"), {"ROTA_TARGET": ALPHA}),
         (("fulltest", "--bogus"), {}),
     ],
 )
 def test_cli_usage_errors(
-    orch: Call,
+    rota: Call,
     fake_run: FakeRun,
     fake_send: FakeSend,
     monkeypatch: pytest.MonkeyPatch,
@@ -785,16 +785,16 @@ def test_cli_usage_errors(
 ) -> None:
     for key, value in environ.items():
         monkeypatch.setenv(key, value)
-    code, data = orch(*args)
+    code, data = rota(*args)
     assert code == USAGE
     assert data["ok"] is False and data["error"] == "usage"
     assert fake_run.calls == [] and fake_send.calls == []
 
 
 def test_cli_an_unknown_target_is_refused(
-    orch: Call, fake_run: FakeRun, fake_send: FakeSend
+    rota: Call, fake_run: FakeRun, fake_send: FakeSend
 ) -> None:
-    code, data = orch("fulltest", "--target", "gamma")
+    code, data = rota("fulltest", "--target", "gamma")
     assert code == 64
     assert data["ok"] is False
     assert fake_run.calls == []
