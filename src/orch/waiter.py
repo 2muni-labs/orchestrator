@@ -154,6 +154,9 @@ def _check_review(
         review.checks.get(name) != github.CheckResult.PASSED for name in rules.names
     ):
         return None, ()
+    if task is None and review.author_type == "User":
+        notify("user_merge")
+        return None, ()
     if label is None:
         light = False
         if task is not None:
