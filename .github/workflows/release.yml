@@ -1,5 +1,5 @@
 # Tags a version that merged into main and publishes its GitHub Release (ADR 0033).
-# orch upgrade installs only a tag whose release this workflow published. The v*
+# rota upgrade installs only a tag whose release this workflow published. The v*
 # tag ruleset refuses moving or deleting a tag; it cannot let only Actions create
 # one, so this workflow never publishes a release for a tag that already exists.
 # This file is a safety path.
