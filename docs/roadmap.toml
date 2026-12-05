@@ -120,7 +120,7 @@ exit = ["M17~M19 설치 뒤 1주일 무인 운용 중 처리하지 못한 장애
 id = "P5b"
 title = "작업공간"
 status = "planned"
-exit = ["작업공간 v1이 Windows·iPhone·iPad에서 인수 시나리오를 모두 통과"]
+exit = ["작업공간 v1이 Windows에서 인수 시나리오를 모두 통과 (iPhone·iPad는 보류, ADR 0044)"]
 
   [[phase.milestone]]
   id = "M20"
